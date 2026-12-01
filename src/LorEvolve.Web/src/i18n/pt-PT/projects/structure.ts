@@ -45,6 +45,7 @@ const projectsStructure: Dictionary['projects']['structure'] = {
     panelArt: 'Arte da vinheta',
   },
   levels: {
+    arc: 'arco',
     season: 'temporada',
     episode: 'episódio',
     act: 'ato',
