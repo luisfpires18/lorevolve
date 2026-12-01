@@ -1,4 +1,5 @@
 import { apiFetch } from '../lib/api'
+import type { EntryIds } from '../lore/types'
 import type {
   ProjectEntityDetail,
   ProjectEntityImport,
@@ -99,6 +100,22 @@ export function listProjectEntities(
   }
   const query = params.toString() ? `?${params.toString()}` : ''
   return apiFetch<ProjectEntityPage>(`${base(projectId)}/entities${query}`, { signal })
+}
+
+/** Every entry of the project the list matches under these filters, as ids and names with no page: what Select all reads. */
+export function listProjectEntityIds(
+  projectId: string,
+  typeId: string | undefined,
+  filters: { q?: string; includeDescendants?: boolean; exact?: boolean; fields?: string[] },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams()
+  if (typeId) params.set('typeId', typeId)
+  if (filters.q) params.set('q', filters.q)
+  if (filters.includeDescendants) params.set('includeDescendants', 'true')
+  if (filters.exact && filters.q) params.set('exact', 'true')
+  for (const field of filters.fields ?? []) params.append('field', field)
+  return apiFetch<EntryIds>(`${base(projectId)}/entities/ids?${params.toString()}`, { signal })
 }
 
 export function getProjectEntity(projectId: string, entityId: string, signal?: AbortSignal) {

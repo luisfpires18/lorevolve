@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { readLorePageSize } from './api'
-import type { CanonStatusValue, EntitySort } from './types'
+import type { CanonStatusValue, EntityQuery, EntitySort } from './types'
 import type { EntityTypeGroup } from './typeDefinitions'
 import {
   FIELD_FILTER_PARAM,
@@ -171,7 +171,21 @@ export function useLoreEntries({
     { keep: true, keepOnFailure: false },
   )
 
+  // The dataset the list shows, without page, size or sort: what Select all asks the server to name.
+  const query: EntityQuery = {
+    search: settledSearch,
+    entityTypeId,
+    entityTypeGroupId,
+    includeDescendants: true,
+    canonStatus,
+    tag: null,
+    page: 1,
+    fieldFilters,
+    exact,
+  }
+
   return {
+    query,
     types,
     typesFailed,
     groups,

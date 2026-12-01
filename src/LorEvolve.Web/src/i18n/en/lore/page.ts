@@ -49,9 +49,11 @@ const lorePage = {
     'Nothing is filed under {name} or anything inside it. Write the first one, and the rest will have something to point at.',
   emptyType:
     'Nothing is filed under {name} yet. Write the first one, and the rest will have something to point at.',
-  selectHint: 'Select entries on this page to move them to the Trash.',
+  selectHint: 'Select entries to move them to the Trash.',
   selected: '{n} selected',
   moving: 'Moving…',
+  movingProgress: 'Moving {done} of {total}…',
+  selectAllFailed: 'Could not select every entry. {reason}',
   moveSelected: 'Move {n} to Trash',
   moveToTrash: 'Move to Trash',
   selectPage: 'Select page',
@@ -67,6 +69,11 @@ const lorePage = {
     busy: 'Moving…',
     failure: 'Nothing was moved. {reason}',
     tryAgain: 'Try again.',
+    partial: {
+      one: 'Moved {moved} of {total}. 1 entry is still selected. {reason}',
+      other: 'Moved {moved} of {total}. {n} entries are still selected. {reason}',
+    },
+    gone: { one: '1 entry was already gone.', other: '{n} entries were already gone.' },
     moved: { one: '1 entry moved to the Trash.', other: '{n} entries moved to the Trash.' },
   },
 }

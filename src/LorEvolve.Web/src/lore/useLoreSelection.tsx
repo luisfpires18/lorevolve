@@ -1,103 +1,181 @@
 import { useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { ApiError } from '../lib/api'
-import { useEntrySource } from './entrySource'
-import type { EntityPage } from './types'
 import { confirmAction } from '../lib/confirm'
-import { changed } from '../lib/queryParams'
+import type { SelectionItem } from '../lib/selectionState'
 import { useSelection } from '../lib/useSelection'
+import { encodeFieldFilter } from './fieldFilters'
+import { useEntrySource } from './entrySource'
+import { trashInChunks, type TrashRun } from './trashSelectedRun'
+import type { EntityPage, EntityQuery } from './types'
 
-/** Selecting the entries on the page on screen, and moving them to the Trash together. */
+/**
+ * Selecting entries of the list, across pages, and moving them to the Trash together. What is selected belongs to the
+ * dataset (source, type, group, status, search, filters), not to the page, size or sort: paging and sorting keep it,
+ * and another dataset clears it with a notice. Select all names every matching entry through the source.
+ */
 export function useLoreSelection({
-  location,
-  pageSize,
+  query,
   result,
   reread,
 }: {
-  location: { search: string }
-  pageSize: number
+  /** The dataset the list shows; its page is not part of it. */
+  query: EntityQuery
   result: EntityPage | null
   reread: () => void
 }) {
   const { t, tn } = useI18n()
   const entrySource = useEntrySource()
-  // Selecting, to move entries to the Trash together. A mode the author turns on, so ordinary browsing carries no
-  // checkboxes. What is selected belongs to the page on screen: another page, filter, type or size is another list, so
-  // the selection is not carried into it - nothing is ever selected out of sight.
   const pageItems = result?.items ?? []
-  const {
-    isSelecting,
-    setIsSelecting,
-    selectedIds,
-    toggle,
-    selectPage,
-    clear: clearSelection,
-    stop: stopSelecting,
-  } = useSelection({
-    scope: [location.search, pageSize].join('|'),
-    pageIds: pageItems.map((item) => item.id),
-  })
-  const [isTrashing, setIsTrashing] = useState(false)
-  const trashing = useRef(false)
-  const [trashed, setTrashed] = useState<{ text: string; list: string } | null>(null)
+  const scope = [
+    entrySource.href.list(),
+    query.entityTypeId,
+    query.entityTypeGroupId,
+    query.canonStatus,
+    query.search,
+    query.exact,
+    (query.fieldFilters ?? []).map(encodeFieldFilter).join('&'),
+  ].join('|')
+  const scopeNow = useRef(scope)
+  scopeNow.current = scope
 
-  const listKey = changed(new URLSearchParams(location.search), {}).toString()
-  const selected = pageItems.filter((item) => selectedIds.has(item.id))
+  const selection = useSelection<undefined>({
+    scope,
+    pageIds: pageItems.map((item) => item.id),
+    pageItems: pageItems.map((item) => ({ key: item.id, label: item.name, payload: undefined })),
+  })
+  const { selectedItems, drop, stop: stopSelecting } = selection
+  const [isTrashing, setIsTrashing] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [isSelectingAll, setIsSelectingAll] = useState(false)
+  const busy = useRef(false)
+  // Said on the dataset it happened in: a trash result, or the line a problem leaves on the bar.
+  const [trashed, setTrashed] = useState<{ text: string; scope: string } | null>(null)
+  const [problem, setProblem] = useState<{ text: string; scope: string } | null>(null)
+
+  const reason = (error: unknown) =>
+    error instanceof ApiError ? error.message : t('lore.page.trash.tryAgain')
+
+  /** Select all: every entry the list matches, on every page, that the caller may move to the Trash. */
+  async function selectAll() {
+    if (busy.current) return
+    busy.current = true
+    setIsSelectingAll(true)
+    setProblem(null)
+    const startedIn = scope
+    try {
+      const found = await entrySource.listIds(query)
+      // The list changed while the ids were coming: they belong to a list that is no longer shown.
+      if (scopeNow.current !== startedIn) return
+      selection.selectAll(
+        found.items.map((item) => ({ key: item.id, label: item.name, payload: undefined })),
+      )
+    } catch (error) {
+      if (scopeNow.current === startedIn) {
+        setProblem({ text: t('lore.page.selectAllFailed', { reason: reason(error) }), scope })
+      }
+    } finally {
+      busy.current = false
+      setIsSelectingAll(false)
+    }
+  }
 
   /**
-   * Moves what is selected to the Trash, all together or not at all, after one question that says what it means: out of
-   * Lore, not erased, restorable. A failure leaves every entry where it was, still selected.
+   * Moves what is selected to the Trash after one question that says what it means: out of Lore, not erased,
+   * restorable. It goes a chunk at a time; a chunk is all or nothing. A refused chunk stops the run: what moved and what
+   * was already gone leave the selection, everything else stays selected and the bar says how it went.
    */
   async function trashSelected() {
-    const count = selected.length
-    if (trashing.current || count === 0) return
+    const items = selectedItems
+    const count = items.length
+    if (busy.current || count === 0) return
 
-    trashing.current = true
+    busy.current = true
+    setProblem(null)
+    const outcome: { run?: TrashRun } = {}
     try {
       const moved = await confirmAction({
         title: tn('lore.page.trash.title', count, { n: count }),
         message: tn('lore.page.trash.message', count),
         details:
-          count <= 5 ? selected.map((item) => <bdi key={item.id}>{item.name}</bdi>) : undefined,
+          count <= 5 ? items.map((item) => <bdi key={item.key}>{item.label}</bdi>) : undefined,
         confirmLabel: t('lore.page.trash.confirm', { n: count }),
         busyLabel: t('lore.page.trash.busy'),
         variant: 'warning',
-        failure: (error) =>
-          t('lore.page.trash.failure', {
-            reason: error instanceof ApiError ? error.message : t('lore.page.trash.tryAgain'),
-          }),
+        failure: (error) => t('lore.page.trash.failure', { reason: reason(error) }),
         action: async () => {
           setIsTrashing(true)
           try {
-            await entrySource.removeMany(selected.map((item) => item.id))
+            const run = await trashInChunks(
+              items,
+              (ids) => entrySource.removeMany(ids),
+              (done, total) => setProgress({ done, total }),
+            )
+            outcome.run = run
+            // Nothing moved and nothing was gone: the dialog stays open with the reason, to try again.
+            if (run.done.length === 0 && run.gone.length === 0 && run.error) throw run.error
           } finally {
             setIsTrashing(false)
+            setProgress(null)
           }
         },
       })
-      if (!moved) return
-      setTrashed({ text: tn('lore.page.trash.moved', count, { n: count }), list: listKey })
-      stopSelecting()
+      const run = outcome.run
+      if (!moved || !run) return
+
+      const left = run.failed.length - run.gone.length + run.unprocessed.length
+      const goneText =
+        run.gone.length > 0
+          ? tn('lore.page.trash.gone', run.gone.length, { n: run.gone.length })
+          : ''
+      drop([...run.done, ...run.gone].map((item) => item.key))
+      if (left === 0) {
+        const movedText =
+          run.done.length > 0
+            ? tn('lore.page.trash.moved', run.done.length, { n: run.done.length })
+            : ''
+        setTrashed({ text: [movedText, goneText].filter(Boolean).join(' '), scope })
+        stopSelecting()
+      } else {
+        const partial = tn('lore.page.trash.partial', left, {
+          moved: run.done.length,
+          total: count,
+          n: left,
+          reason: reason(run.error),
+        })
+        setProblem({ text: [partial, goneText].filter(Boolean).join(' '), scope })
+      }
       reread()
     } finally {
-      trashing.current = false
+      busy.current = false
     }
   }
 
-  // Said on the list it happened in, and still said when an emptied page falls back to the last one there is.
-  const trashedNotice = trashed?.list === listKey ? trashed.text : null
+  const trashedNotice = trashed?.scope === scope ? trashed.text : null
 
   return {
-    isSelecting,
-    setIsSelecting,
+    isSelecting: selection.isSelecting,
+    setIsSelecting: selection.setIsSelecting,
     isTrashing,
-    selectedIds,
+    progress,
+    isSelectingAll,
+    selectedIds: selection.selectedIds,
     pageItems,
-    selected,
-    toggle,
-    selectPage,
-    clearSelection,
-    stopSelecting,
+    selected: selectedItems as readonly SelectionItem<undefined>[],
+    totalCount: result?.totalCount,
+    clearedNotice: selection.clearedNotice,
+    problem: problem?.scope === scope ? problem.text : null,
+    toggle: selection.toggle,
+    selectPage: selection.selectPage,
+    selectAll,
+    clearSelection: () => {
+      setProblem(null)
+      selection.clear()
+    },
+    stopSelecting: () => {
+      setProblem(null)
+      stopSelecting()
+    },
     trashSelected,
     trashedNotice,
   }

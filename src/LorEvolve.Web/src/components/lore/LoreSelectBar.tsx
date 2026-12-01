@@ -6,13 +6,19 @@ import { SelectionBar } from '../SelectionBar'
 
 type Selection = ReturnType<typeof useLoreSelection>
 
-/** The bar while selecting: how many are selected, Move to Trash, Select page, Clear and Done. */
+/** The bar while selecting: how many are selected, Move to Trash, Select page, Select all, Clear and Done. */
 export function LoreSelectBar({
   isSelecting,
   isTrashing,
+  progress,
+  isSelectingAll,
   pageItems,
   selected,
+  totalCount,
+  clearedNotice,
+  problem,
   selectPage,
+  selectAll,
   clearSelection,
   stopSelecting,
   trashSelected,
@@ -20,9 +26,15 @@ export function LoreSelectBar({
   Selection,
   | 'isSelecting'
   | 'isTrashing'
+  | 'progress'
+  | 'isSelectingAll'
   | 'pageItems'
   | 'selected'
+  | 'totalCount'
+  | 'clearedNotice'
+  | 'problem'
   | 'selectPage'
+  | 'selectAll'
   | 'clearSelection'
   | 'stopSelecting'
   | 'trashSelected'
@@ -46,7 +58,9 @@ export function LoreSelectBar({
           data-testid="lore-trash-selected"
         >
           {isTrashing
-            ? t('lore.page.moving')
+            ? progress
+              ? t('lore.page.movingProgress', progress)
+              : t('lore.page.moving')
             : selected.length > 0
               ? t('lore.page.moveSelected', { n: selected.length })
               : t('lore.page.moveToTrash')}
@@ -55,13 +69,25 @@ export function LoreSelectBar({
       selectedCount={selected.length}
       pageCount={pageItems.length}
       selectPage={selectPage}
+      onSelectAll={() => void selectAll()}
+      selectAllBusy={isSelectingAll}
+      totalCount={totalCount}
+      notice={
+        [clearedNotice ? t('shell.actions.cleared') : null, problem].filter(Boolean).join(' ') ||
+        undefined
+      }
       clearSelection={clearSelection}
       onDone={stopSelecting}
-      labels={{ selectPage: t('lore.page.selectPage'), clear: t('lore.page.clearSelection') }}
+      labels={{
+        selectPage: t('lore.page.selectPage'),
+        selectAll: t('shell.actions.selectAll'),
+        clear: t('lore.page.clearSelection'),
+      }}
       testIds={{
         bar: 'lore-selectbar',
         count: 'lore-selected-count',
         selectPage: 'lore-select-page',
+        selectAll: 'lore-select-all',
         clear: 'lore-clear-selection',
         done: 'lore-select-done',
       }}
