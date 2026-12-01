@@ -21,6 +21,7 @@ const ERROR_BLOCKS = new Map<string, string>([
   ['src/components/LoadError.tsx', 'the shared part'],
   ['src/components/admin/BackupFacts.tsx', 'action error: the backup job reported a problem'],
   ['src/components/lore/MassCreateBar.tsx', 'action error: a create that failed'],
+  ['src/components/lore/LoreStatus.tsx', 'action error: a permanent delete that stopped part way'],
   ['src/components/projects/NewProject.tsx', 'action error: a create that failed'],
   [
     'src/components/DisclosurePanel.tsx',

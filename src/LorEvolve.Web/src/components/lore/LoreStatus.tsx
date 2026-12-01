@@ -25,6 +25,7 @@ export function LoreStatus({
   typesFailed,
   retry,
   trashedNotice,
+  trashedFailed,
   massCreated,
   refreshTypes,
   view,
@@ -36,12 +37,16 @@ export function LoreStatus({
   view: LoadState
   children: ReactNode
 } & Pick<Entries, 'types' | 'typesFailed' | 'retry'> &
-  Pick<Selection, 'trashedNotice'>) {
+  Pick<Selection, 'trashedNotice' | 'trashedFailed'>) {
   const { t, tn, tx } = useI18n()
   const entrySource = useEntrySource()
   return (
     <>
-      {trashedNotice ? (
+      {trashedNotice && trashedFailed ? (
+        <Callout look="notice" tone="error" as="p" role="alert" testId="lore-trashed">
+          {trashedNotice} <Link to={entrySource.href.afterRemove}>{t('lore.page.openTrash')}</Link>
+        </Callout>
+      ) : trashedNotice ? (
         <p className="lore__created" role="status" data-testid="lore-trashed">
           <ActionIcon icon={Check} />
           {trashedNotice} <Link to={entrySource.href.afterRemove}>{t('lore.page.openTrash')}</Link>

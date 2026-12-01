@@ -61,7 +61,9 @@ export function useLoreSelection({
   const [isSelectingAll, setIsSelectingAll] = useState(false)
   const busy = useRef(false)
   // Said on the dataset it happened in: a trash result, or the line a problem leaves on the bar.
-  const [trashed, setTrashed] = useState<{ text: string; scope: string } | null>(null)
+  const [trashed, setTrashed] = useState<{ text: string; scope: string; failed?: boolean } | null>(
+    null,
+  )
   const [problem, setProblem] = useState<{ text: string; scope: string } | null>(null)
 
   const reason = (error: unknown) =>
@@ -193,6 +195,7 @@ export function useLoreSelection({
         setTrashed({
           text: [movedText, inTrashText, why, goneText].filter(Boolean).join(' '),
           scope,
+          failed: erase && inTrash > 0,
         })
         stopSelecting()
       } else {
@@ -220,6 +223,7 @@ export function useLoreSelection({
   }
 
   const trashedNotice = trashed?.scope === scope ? trashed.text : null
+  const trashedFailed = trashed?.scope === scope && !!trashed.failed
 
   return {
     isSelecting: selection.isSelecting,
@@ -249,5 +253,6 @@ export function useLoreSelection({
     trashSelected: () => run(false),
     eraseSelected: () => run(true),
     trashedNotice,
+    trashedFailed,
   }
 }
