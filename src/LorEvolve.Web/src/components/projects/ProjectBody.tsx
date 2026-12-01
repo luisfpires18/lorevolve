@@ -3,9 +3,10 @@ import { EmptyState } from '../EmptyState'
 import { RoleGate } from '../RoleGate'
 import { ProjectSchema } from '../ProjectSchema'
 import { ProjectOutline } from '../ProjectOutline'
+import { ProjectLevels } from './ProjectLevels'
 import { ProjectScript } from '../ProjectScript'
 import { ProjectSeasons } from '../ProjectSeasons'
-import { projectSections } from '../../projects/sections'
+import { projectPath, projectSections } from '../../projects/sections'
 import { ProjectKind, type ProjectDetail } from '../../projects/types'
 import { t, useI18n } from '../../i18n'
 import type { Dispatch, SetStateAction } from 'react'
@@ -119,6 +120,16 @@ export function ProjectBody({
             <ComicCollections universeId={project.universe.id} projectId={project.id} />
           ) : null}
         </>
+      ) : section.segment === 'levels' &&
+        (project.kind === ProjectKind.Series ||
+          project.kind === ProjectKind.Film ||
+          project.kind === ProjectKind.Comic) ? (
+        <ProjectLevels
+          key={project.id}
+          projectId={project.id}
+          canEdit={access.editContent}
+          structureHref={projectPath(project.id, 'structure', project.universe.id)}
+        />
       ) : section.segment === 'script' &&
         (project.kind === ProjectKind.Series ||
           project.kind === ProjectKind.Film ||

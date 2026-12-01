@@ -5,6 +5,7 @@ import { t } from '../i18n'
  * season and episode, #292 segment and shot, #294 issue, chapter, page and panel. An unknown level shows its own word.
  */
 const LEVEL_WORDS: Record<string, () => string> = {
+  arc: () => t('projects.structure.levels.arc'),
   season: () => t('projects.structure.levels.season'),
   episode: () => t('projects.structure.levels.episode'),
   act: () => t('projects.structure.levels.act'),

@@ -3,6 +3,7 @@ import projectsSagas from './projects/sagas'
 import projectsSchema from './projects/schema'
 import projectsSeasons from './projects/seasons'
 import projectsScript from './projects/script'
+import projectsLevels from './projects/levels'
 import projectsStructure from './projects/structure'
 import projectsPages from './projects/pages'
 import projectsEntries from './projects/entries'
@@ -54,6 +55,7 @@ const projects = {
   },
   sections: {
     structure: 'Structure',
+    levels: 'Levels',
     manuscript: 'Manuscript',
     entities: 'Entities',
     types: 'Types',
@@ -157,6 +159,7 @@ const projects = {
     moveToSeason: 'Move to',
   },
   script: projectsScript,
+  levels: projectsLevels,
   structure: projectsStructure,
   volumes: {
     leaveEpisode: 'This chapter has unsaved changes. Leave without saving them?',
