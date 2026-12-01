@@ -9,8 +9,8 @@ namespace LorEvolve.Api.Tests;
 
 /// <summary>
 /// Project level definitions (#614): the default lists reproduce today's rules exactly, default ids are stable, saved
-/// levels shape node create and move for their own project only, and a kind or format change is refused while saved
-/// levels exist. Saved rows are written straight through the DbContext: the API that writes them is #615.
+/// levels shape node create and move for their own project only. Saved rows are written straight through the DbContext;
+/// the levels API and the kind or format change tests are in the ProjectLevel*Tests classes (#615).
 /// </summary>
 public sealed class ProjectLevelTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
@@ -136,41 +136,6 @@ public sealed class ProjectLevelTests(LorEvolveApiFactory factory) : IClassFixtu
         Assert.Equal(4, (await Tree(client, other.Id)).Levels.Count);
     }
 
-    [Fact]
-    public async Task A_kind_or_format_change_is_refused_while_saved_levels_exist()
-    {
-        var (client, universe) = await SignedInWithUniverse(_factory, "lvlguard");
-        var comic = await NewProject(client, universe.Id, ProjectKind.Comic, "manga");
-        var film = await NewProject(client, universe.Id, ProjectKind.Film, "feature-film", "Guarded Film");
-        await SaveLevels(_factory, comic.Id, ("chapter", false), ("page", false), ("panel", false));
-        await SaveLevels(_factory, film.Id, ("act", false), ("scene", false), ("beat", false));
-
-        await AssertLevelsConfigured(await PutProject(client, comic, comic.Kind, "graphic-novel"));
-        await AssertLevelsConfigured(await PutProject(client, film, ProjectKind.Game, null));
-
-        var comicNow = (await client.GetFromJsonAsync<ProjectDetail>($"/api/projects/{comic.Id}"))!;
-        var filmNow = (await client.GetFromJsonAsync<ProjectDetail>($"/api/projects/{film.Id}"))!;
-        Assert.Equal((ProjectKind.Comic, "manga"), (comicNow.Kind, comicNow.Format));
-        Assert.Equal((ProjectKind.Film, "feature-film"), (filmNow.Kind, filmNow.Format));
-        await PlotTestClient.WithDb(_factory, async db =>
-            Assert.Equal(6, await db.Set<ProjectLevel>().CountAsync(level => level.ProjectId == comic.Id || level.ProjectId == film.Id)));
-
-        // Unchanged kind and format: no check, the save goes through.
-        Assert.True((await PutProject(client, comic, comic.Kind, "manga")).IsSuccessStatusCode);
-
-        // Without saved rows the Comic fit check is today's: a fit passes, a misfit is project_structure_conflict.
-        var plain = await NewProject(client, universe.Id, ProjectKind.Comic, "manga", "Plain Comic");
-        var chapter = await Add(client, plain.Id, "chapter");
-        await Add(client, plain.Id, "page", chapter.Id);
-        var response = await PutProject(client, plain, plain.Kind, "graphic-novel");
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        plain = (await response.Content.ReadFromJsonAsync<ProjectDetail>())!;
-        await Add(client, plain.Id, "page");
-        var misfit = await PutProject(client, plain, plain.Kind, "manga");
-        Assert.Equal(HttpStatusCode.Conflict, misfit.StatusCode);
-        Assert.Contains(ProjectLevels.StructureConflictCode, await misfit.Content.ReadAsStringAsync());
-    }
-
     // ---------- helpers ----------
 
     internal static Task SaveLevels(LorEvolveApiFactory factory, Guid projectId, params (string Key, bool IsOptional)[] levels) =>
@@ -204,12 +169,12 @@ public sealed class ProjectLevelTests(LorEvolveApiFactory factory) : IClassFixtu
         return (await response.Content.ReadFromJsonAsync<ProjectDetail>())!;
     }
 
-    private static Task<HttpResponseMessage> PutProject(HttpClient client, ProjectDetail current, ProjectKind kind, string? format) =>
+    internal static Task<HttpResponseMessage> PutProject(HttpClient client, ProjectDetail current, ProjectKind kind, string? format) =>
         client.PutAsJsonAsync(
             $"/api/projects/{current.Id}",
             new ProjectRequest(current.Name, kind, current.Lifecycle, current.Subtype, current.Summary, current.Universe!.Id, current.Version, format));
 
-    private static Task<HttpResponseMessage> Post(HttpClient client, Guid projectId, ProjectNodeRequest request) =>
+    internal static Task<HttpResponseMessage> Post(HttpClient client, Guid projectId, ProjectNodeRequest request) =>
         client.PostAsJsonAsync($"/api/projects/{projectId}/structure", request);
 
     internal static async Task<ProjectNodeDetail> Add(HttpClient client, Guid projectId, string level, Guid? parentId = null)
@@ -222,20 +187,14 @@ public sealed class ProjectLevelTests(LorEvolveApiFactory factory) : IClassFixtu
     internal static async Task<ProjectStructureTree> Tree(HttpClient client, Guid projectId) =>
         (await client.GetFromJsonAsync<ProjectStructureTree>($"/api/projects/{projectId}/structure"))!;
 
-    private static Task<HttpResponseMessage> MoveResponse(HttpClient client, Guid projectId, Guid nodeId, ProjectNodeMove move) =>
+    internal static Task<HttpResponseMessage> MoveResponse(HttpClient client, Guid projectId, Guid nodeId, ProjectNodeMove move) =>
         client.PostAsJsonAsync($"/api/projects/{projectId}/structure/{nodeId}/move", move);
 
-    private static async Task AssertRefused(HttpResponseMessage response, string field)
+    internal static async Task AssertRefused(HttpResponseMessage response, string field)
     {
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{(int)response.StatusCode}: {text}");
         Assert.Contains($"\"{field}\"", text);
     }
 
-    private static async Task AssertLevelsConfigured(HttpResponseMessage response)
-    {
-        var text = await response.Content.ReadAsStringAsync();
-        Assert.True(response.StatusCode == HttpStatusCode.Conflict, $"{(int)response.StatusCode}: {text}");
-        Assert.Contains(ProjectLevels.LevelsConfiguredCode, text);
-    }
 }

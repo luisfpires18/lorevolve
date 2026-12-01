@@ -14,17 +14,24 @@ namespace LorEvolve.Api.Features.ProjectEntities;
 /// </summary>
 public static class ProjectLevels
 {
-    /// <summary>The 409 for a kind or format change while the project has saved levels.</summary>
-    public const string LevelsConfiguredCode = "project_levels_configured";
-
-    /// <summary>The 409 for a Comic format change that would hide authored nodes (#294).</summary>
+    /// <summary>The 409 for a change that would leave authored nodes without a place (#294, #615).</summary>
     public const string StructureConflictCode = "project_structure_conflict";
+
+    /// <summary>The 409 for a level save written over a version that is no longer current (#615).</summary>
+    public const string LevelsChangedCode = "project_levels_changed";
+
+    /// <summary>The 409 for a level write on a Writing story, whose levels are not stored yet (#616).</summary>
+    public const string LevelsNotEditableCode = "project_levels_not_editable";
+
+    /// <summary>A Writing story's levels (ADR 0070): arcs and chapters are optional, a scene holds beats.</summary>
+    private static readonly ProjectStructures.Level[] WritingLevels =
+        [new("arc", IsOptional: true), new("chapter", IsOptional: true), new("scene"), new("beat")];
 
     /// <summary>One resolved level: saved, or a default with a derived id.</summary>
     public sealed record ResolvedLevel(Guid Id, string Key, string? Label, bool IsOptional);
 
     /// <summary>A project's resolved levels and the rules derived from them.</summary>
-    public sealed record ResolvedStructure(IReadOnlyList<ResolvedLevel> Levels, ProjectStructures.Rules Rules);
+    public sealed record ResolvedStructure(IReadOnlyList<ResolvedLevel> Levels, ProjectStructures.Rules Rules, bool IsDefault);
 
     /// <summary>
     /// A name-based UUID version 5 (RFC 9562): SHA-1 over the owner id as namespace and the key. .NET has no built-in
@@ -82,7 +89,7 @@ public static class ProjectLevels
             .ToListAsync(cancellationToken);
 
         IReadOnlyList<ResolvedLevel> levels = saved.Count > 0 ? saved : Defaults(project.Id, project.Format);
-        return new ResolvedStructure(levels, RulesOf(levels));
+        return new ResolvedStructure(levels, RulesOf(levels), saved.Count == 0);
     }
 
     /// <summary>The rules an ordered level list gives (<see cref="ProjectStructures.Derive"/>).</summary>
@@ -93,10 +100,51 @@ public static class ProjectLevels
     public static IReadOnlyList<ProjectLevelSummary> Summaries(IReadOnlyList<ResolvedLevel> levels) =>
         [.. levels.Select((level, order) => new ProjectLevelSummary(level.Id, level.Key, level.Label, level.IsOptional, order))];
 
+    /// <summary>A Writing story's default levels with ids derived from the story id; read-only until #616.</summary>
+    public static IReadOnlyList<ResolvedLevel> WritingDefaults(Guid storyId) =>
+        [.. WritingLevels.Select(level => new ResolvedLevel(DefaultId(storyId, level.Key), level.Key, null, level.IsOptional))];
+
+    /// <summary>A level list's version: lowercase hex of the first 8 bytes of SHA-256 over <c>id|key|label|optional</c> lines.</summary>
+    public static string VersionOf(IReadOnlyList<ResolvedLevel> levels) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(
+            '\n', levels.Select(level => $"{level.Id}|{level.Key}|{level.Label}|{level.IsOptional}"))))[..8]);
+
     /// <summary>
-    /// The check before a project's kind or format changes. Saved levels are the author's configuration and are never
-    /// deleted to make a change fit: with any saved, the change is refused. With none, a Comic format change must not
-    /// hide authored nodes (#294). Null when the change may go ahead.
+    /// Per level key, how many of the project's nodes the rules would not allow where they sit (null rules: every node).
+    /// Nodes have no Trash marker, so every row counts. Empty when everything fits.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<string, int>> StrandedAsync(
+        LorEvolveDbContext db,
+        Guid projectId,
+        ProjectStructures.Rules? rules,
+        CancellationToken cancellationToken) =>
+        (await db.ProjectNodes
+            .Where(node => node.ProjectId == projectId)
+            .Select(node => new { node.Level, ParentLevel = node.Parent == null ? null : node.Parent.Level })
+            .ToListAsync(cancellationToken))
+        .Where(node => rules is null || !ProjectStructures.Allows(rules, node.ParentLevel, node.Level))
+        .GroupBy(node => node.Level, StringComparer.Ordinal)
+        .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+
+    /// <summary>The 409 for a change that would strand nodes, with the counts per level key.</summary>
+    public static IResult StructureConflict(IReadOnlyDictionary<string, int> stranded) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "The structure cannot hold this project.",
+            detail: "This change would leave content without a place. Move or delete it first.",
+            extensions: new Dictionary<string, object?>
+            {
+                ["code"] = StructureConflictCode,
+                ["affectedNodes"] = stranded.Values.Sum(),
+                ["levels"] = stranded.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                    .Select(pair => new { key = pair.Key, nodes = pair.Value }).ToList(),
+            });
+
+    /// <summary>
+    /// The check before a project's kind or format changes. With no saved levels, a Comic format change must not hide
+    /// authored nodes (#294). With saved levels (#615), every node must fit the new kind and format's defaults; then
+    /// the saved rows are marked removed, and the caller's save commits the change and the reset together. Null when
+    /// the change may go ahead.
     /// </summary>
     public static async Task<IResult?> FormatChangeGuardAsync(
         LorEvolveDbContext db,
@@ -110,13 +158,19 @@ public static class ProjectLevels
             return null;
         }
 
-        if (await db.Set<ProjectLevel>().AnyAsync(level => level.ProjectId == project.Id, cancellationToken))
+        var saved = await db.Set<ProjectLevel>().Where(level => level.ProjectId == project.Id).ToListAsync(cancellationToken);
+
+        if (saved.Count > 0)
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "The project has its own structure levels.",
-                detail: "This project has its own structure levels. Restore the default levels before changing its kind or format.",
-                extensions: new Dictionary<string, object?> { ["code"] = LevelsConfiguredCode });
+            var rules = format is not null && ProjectFormats.Allows(kind, format) ? ProjectStructures.For(format) : null;
+
+            if (await StrandedAsync(db, project.Id, rules, cancellationToken) is { Count: > 0 } stranded)
+            {
+                return StructureConflict(stranded);
+            }
+
+            db.RemoveRange(saved);
+            return null;
         }
 
         if (project.Kind == ProjectKind.Comic && kind == ProjectKind.Comic
