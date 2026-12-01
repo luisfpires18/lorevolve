@@ -1,6 +1,7 @@
 using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.Chronology;
 using LorEvolve.Api.Features.Lore;
+using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Relationships;
 using LorEvolve.Api.Features.Search;
 using LorEvolve.Api.Features.Stories;
@@ -52,6 +53,9 @@ public static class UniverseReader
     public const int ChapterLimit = 60;
 
     public const int SceneLimit = 80;
+
+    /// <summary>How many custom-level nodes a story read lists (#617).</summary>
+    public const int NodeLimit = 80;
 
     public const int ArcLimit = 20;
 
@@ -184,6 +188,16 @@ public static class UniverseReader
 
         var numbers = StoryEndpoints.ChapterNumbers(story.Chapters);
 
+        // Custom levels below Beat only (#617): the built-in levels are already the arcs, chapters, scenes and beats above.
+        var nodes = (await db.ProjectNodes.AsNoTracking()
+                .Where(node => node.StoryId == story.Id && node.Beat!.Scene!.DeletedAt == null)
+                .OrderBy(node => node.BeatId).ThenBy(node => node.ParentId).ThenBy(node => node.SortOrder)
+                .Select(node => new StoryNodeReading(node.Id, node.ParentId, node.BeatId!.Value, node.Level, node.Title, node.Summary, node.SortOrder))
+                .ToListAsync(cancellationToken))
+            .Where(node => !ProjectLevels.WritingKeys.Contains(node.Level))
+            .Select(node => node with { Summary = ReadingText.Cut(node.Summary, OutlineLength) })
+            .ToList();
+
         return new StoryReading(
             story.Id,
             story.Title,
@@ -192,7 +206,10 @@ public static class UniverseReader
             [.. story.Chapters.Take(ChapterLimit).Select(chapter => Chapter(chapter, numbers))],
             [.. story.Scenes.Take(SceneLimit).Select(Outline)],
             story.Scenes.Count > SceneLimit,
-            [.. story.Arcs.Take(ArcLimit).Select(arc => new ArcReading(arc.Id, arc.SortOrder + 1, arc.Title, ReadingText.Cut(arc.Description, OutlineLength)))]);
+            [.. story.Arcs.Take(ArcLimit).Select(arc => new ArcReading(arc.Id, arc.SortOrder + 1, arc.Title, ReadingText.Cut(arc.Description, OutlineLength)))],
+            ProjectLevels.Summaries((await ProjectLevels.ResolveStoryAsync(db, story.Id, cancellationToken)).Levels),
+            [.. nodes.Take(NodeLimit)],
+            nodes.Count > NodeLimit);
     }
 
     /// <summary>One live arc of this universe, or null: its chapters in the story's order and their scenes in order.</summary>

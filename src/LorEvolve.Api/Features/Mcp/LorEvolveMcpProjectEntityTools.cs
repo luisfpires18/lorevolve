@@ -48,7 +48,7 @@ public sealed class LorEvolveMcpProjectEntityTools(LorEvolveDbContext db, McpCal
         + "inherits. list_project_entries reads that project's entries, 25 to a page, optionally of one type or matching words. "
         + "get_project_entry reads one entry with its field values and the lore entry it stands for, when the author named one. "
         + "get_project_structure reads how a series, a film or a comic is laid out: seasons of episodes, sequences of scenes, or "
-        + "volumes of chapters with pages and panels; get_project_script reads one episode's, scene's or chapter's script whole.  To change a project's entries, send propose_changes with projectEntry "
+        + "volumes of chapters with pages and panels, plus the project's configured levels (get_story lists a story's levels and custom nodes); get_project_script reads one episode's, scene's or chapter's script whole.  To change a project's entries, send propose_changes with projectEntry "
         + "operations. A project's types and their fields are proposed through propose_changes too, as project_type and "
         + "project_field (create and update), in the same proposal as entries that use them: an entry names a new type with "
         + "typeRef and a new field with fieldRef. Nothing is applied until the person approves it in LorEvolve.";
@@ -329,7 +329,9 @@ public sealed class LorEvolveMcpProjectEntityTools(LorEvolveDbContext db, McpCal
         + "scenes, or a comic's volumes and chapters with the pages and panels beneath them. Says whether an episode or scene "
         + "has a script and how long it is, rather than sending the whole script: read one with get_project_script. A project "
         + "of a kind with no such structure, a novel or a game, says so and lists nothing. A film with a format also lists its "
-        + "nodes: acts, sequences, scenes and beats, each naming its parent; read a node's text with get_project_script.")]
+        + "nodes: acts, sequences, scenes and beats, each naming its parent; read a node's text with get_project_script. levels lists the "
+        + "project's configured levels in order (id, key, label, isOptional, order); a node's level is a level key and a missing label "
+        + "means the built-in word. levels is empty for a kind with no node structure.")]
     public async Task<CallToolResult> GetProjectStructureAsync(
         [Description("The project's id, from list_projects.")] string projectId,
         CancellationToken cancellationToken)
@@ -402,6 +404,8 @@ public sealed class LorEvolveMcpProjectEntityTools(LorEvolveDbContext db, McpCal
             })
             .ToListAsync(cancellationToken);
 
+        var levels = await ProjectLevels.ResolveAsync(db, project, cancellationToken);
+
         // The words a client should use back, so it describes the project the way the author's screen does.
         var (band, unit) = project.Kind switch
         {
@@ -420,6 +424,7 @@ public sealed class LorEvolveMcpProjectEntityTools(LorEvolveDbContext db, McpCal
             hasStructure = bands.Count > 0 || nodes.Count > 0,
             bands,
             nodes,
+            levels = levels is null ? [] : ProjectLevels.Summaries(levels.Levels),
         });
     }
 

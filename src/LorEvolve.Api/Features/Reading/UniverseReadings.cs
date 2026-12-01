@@ -1,4 +1,5 @@
 using LorEvolve.Api.Features.Lore;
+using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Stories;
 using LorEvolve.Api.Features.Timeline;
 
@@ -90,7 +91,13 @@ public sealed record StoryReading(
     IReadOnlyList<ChapterReading> Chapters,
     IReadOnlyList<SceneOutline> Scenes,
     bool MoreScenes,
-    IReadOnlyList<ArcReading> Arcs);
+    IReadOnlyList<ArcReading> Arcs,
+    IReadOnlyList<ProjectLevelSummary> Levels,
+    IReadOnlyList<StoryNodeReading> Nodes,
+    bool MoreNodes);
+
+/// <summary>A node of a custom story level (#617): where it sits and what it says, never its body text.</summary>
+public sealed record StoryNodeReading(Guid Id, Guid? ParentId, Guid BeatId, string Level, string? Title, string? Summary, int Order);
 
 /// <summary>
 /// One live scene. <paramref name="Date"/> is its world date as this universe writes it, or null. <paramref name="Prose"/>

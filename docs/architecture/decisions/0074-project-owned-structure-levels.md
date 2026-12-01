@@ -43,5 +43,5 @@ they are valid, else against its format's defaults.
 ## Consequences
 
 - Every caller of `ProjectStructures` compiles unchanged; node create and move read the resolved rules.
-- The tree read gains `levels` (id, key, label, optional, order). `roots` and `children` stay.
+- The tree read gains `levels` (id, key, label, optional, order). `roots` and `children` stay. MCP `get_project_structure` and `get_story` return the same `levels` (#617); `get_story` also lists custom-level nodes, capped at 80.
 - Writing levels, restoring defaults and the UI are later children of #596 (#615, #616, #617).
