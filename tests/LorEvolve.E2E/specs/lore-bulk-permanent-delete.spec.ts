@@ -181,6 +181,24 @@ test.describe('Lore bulk permanent delete', () => {
     expect(await trashCount(page, universeId)).toBe(COUNT - 1)
   })
 
+  test('picking a row while the run is going changes nothing: the run finishes with the selection it started with', async ({
+    page,
+  }) => {
+    const { universeId, address } = await ownerWorld(page)
+    await startSelecting(page, address)
+    await page.getByTestId('lore-select-all').click()
+    await page.route('**/entities/bulk-trash', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await route.continue()
+    })
+    await erase(page).click()
+    await acceptConfirm(page)
+    await expect(erase(page)).toHaveAttribute('aria-busy', 'true')
+    await page.getByTestId('lore-clear-selection').click({ force: true })
+    await expect(page.getByTestId('lore-trashed')).toContainText('14 entries deleted permanently.')
+    expect(await trashCount(page, universeId)).toBe(0)
+  })
+
   test('an erase refused on the first chunk of 101 keeps all 101 selected, with the reason and the Trash guidance', async ({
     page,
   }) => {

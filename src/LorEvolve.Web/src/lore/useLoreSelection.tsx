@@ -13,6 +13,7 @@ import { TrashKind } from '../trash/types'
 import { useUniverseAccess } from '../universes/access'
 import { encodeFieldFilter } from './fieldFilters'
 import { useEntrySource } from './entrySource'
+import { selectionOutcome } from './selectionOutcome'
 import { trashInChunks, type TrashRun } from './trashSelectedRun'
 import type { EntityPage, EntityQuery } from './types'
 
@@ -165,11 +166,11 @@ export function useLoreSelection({
       const result = outcome.run
       if (!moved || !result) return
 
-      const gone = result.gone.length
-      const inTrash = result.inTrash.length
-      const left = result.failed.length - gone + result.unprocessed.length
-      const goneText = gone > 0 ? tn('lore.page.trash.gone', gone, { n: gone }) : ''
-      const inTrashText = inTrash > 0 ? tn('lore.page.erase.inTrash', inTrash, { n: inTrash }) : ''
+      const {
+        left,
+        notice,
+        problem: line,
+      } = selectionOutcome(erase, count, result, reason(result.error))
       drop([...result.done, ...result.gone].map((item) => item.key))
       if (erase) {
         const keys = stranded.current.scope === scope ? stranded.current.keys : new Set<string>()
@@ -188,34 +189,11 @@ export function useLoreSelection({
           }).catch(() => undefined)
         }
       }
-      const reasonText = reason(result.error)
       if (left === 0) {
-        const done = result.done.length
-        const movedText =
-          done === 0
-            ? ''
-            : erase
-              ? tn('lore.page.erase.done', done, { n: done })
-              : tn('lore.page.trash.moved', done, { n: done })
-        setTrashed({ text: [movedText, goneText].filter(Boolean).join(' '), scope })
+        setTrashed({ text: notice, scope })
         stopSelecting()
       } else {
-        const partial = erase
-          ? [
-              t('lore.page.erase.deletedOf', { done: result.done.length, total: count }),
-              tn('lore.page.erase.stillSelected', left, { n: left }),
-              reasonText,
-              inTrashText,
-            ]
-              .filter(Boolean)
-              .join(' ')
-          : tn('lore.page.trash.partial', left, {
-              moved: result.done.length,
-              total: count,
-              n: left,
-              reason: reasonText,
-            })
-        setProblem({ text: [partial, goneText].filter(Boolean).join(' '), scope })
+        setProblem({ text: line, scope })
       }
       reread()
     } finally {
@@ -241,20 +219,24 @@ export function useLoreSelection({
     problem: problem?.scope === scope ? problem.text : null,
     // A row picked from the list is live in Lore (it may have been restored from the Trash since), so it is moved first again.
     toggle: (key: string, item?: SelectionItem<undefined>) => {
+      if (busy.current) return
       stranded.current.keys.delete(key)
       selection.toggle(key, item)
     },
     selectPage: () => {
+      if (busy.current) return
       pageItems.forEach((item) => stranded.current.keys.delete(item.id))
       selection.selectPage()
     },
     selectAll,
     clearSelection: () => {
+      if (busy.current) return
       stranded.current.keys.clear()
       setProblem(null)
       selection.clear()
     },
     stopSelecting: () => {
+      if (busy.current) return
       stranded.current.keys.clear()
       setProblem(null)
       stopSelecting()
