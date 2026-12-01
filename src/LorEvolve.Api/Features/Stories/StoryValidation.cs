@@ -109,9 +109,16 @@ public static class StoryValidation
             return;
         }
 
+        var ids = new HashSet<Guid>();
+
         for (var index = 0; index < beats.Count; index++)
         {
             var beat = beats[index];
+            if (beat?.Id is { } id && !ids.Add(id))
+            {
+                errors[$"beats[{index}].id"] = ["This beat is in the list twice."];
+            }
+
             if (beat is null || string.IsNullOrWhiteSpace(beat.Title))
             {
                 errors[$"beats[{index}].title"] = ["Give the beat a title, like \"Marcus reads the orders\"."];

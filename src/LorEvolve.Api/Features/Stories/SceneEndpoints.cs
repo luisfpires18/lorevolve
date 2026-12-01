@@ -167,7 +167,10 @@ public static class SceneEndpoints
             scene.EntityLinks.Add(new SceneEntityLink { EntityId = id, SortOrder = place });
         }
 
-        ApplyBeats(scene, request.Beats, now);
+        if ((await SceneBeats.ApplyAsync(db, scene, request.Beats, now, cancellationToken)).Refused is { } beatsRefused)
+        {
+            return beatsRefused;
+        }
 
         db.Scenes.Add(scene);
         story.UpdatedAt = now;
@@ -276,7 +279,13 @@ public static class SceneEndpoints
 
         // Only a save that changes what the form edits moves the version on, and only once - a move between chapters
         // included, which the placement below would otherwise count again.
-        var beatsChanged = ApplyBeats(scene, request.Beats, now);
+        var (beatsChanged, beatsRefused) = await SceneBeats.ApplyAsync(db, scene, request.Beats, now, cancellationToken);
+
+        if (beatsRefused is not null)
+        {
+            return beatsRefused;
+        }
+
         var changed = before != Edited(scene)
             || !entityIds.SequenceEqual(storedOrder)
             || request.ChapterId != scene.ChapterId
@@ -584,59 +593,6 @@ public static class SceneEndpoints
     private static (string, string?, string?, Guid?, Guid?, int?, int?, Guid?, int?) Edited(Scene scene) =>
         (scene.Title, scene.Summary, scene.Notes, scene.PovEntityId, scene.EraId, scene.Year, scene.Month, scene.MonthId, scene.Day);
 
-    /// <summary>
-    /// Makes the scene's beats exactly <paramref name="wanted"/>, in that order, and says whether anything changed (ADR 0070).
-    /// Null leaves them as they are. Beats are matched by place: the first keeps its row and takes the first title, and so
-    /// on, extras are added at the end or removed from it - so no two rows ever reach for the same place in one save.
-    /// </summary>
-    private static bool ApplyBeats(Scene scene, IReadOnlyList<SceneBeatInput>? wanted, DateTime now)
-    {
-        if (wanted is null)
-        {
-            return false;
-        }
-
-        var current = scene.Beats.OrderBy(beat => beat.SortOrder).ToList();
-        var changed = current.Count != wanted.Count;
-
-        for (var index = 0; index < wanted.Count; index++)
-        {
-            var title = StoryValidation.Normalize(wanted[index].Title)!;
-            var note = StoryValidation.Normalize(wanted[index].Note);
-
-            if (index < current.Count)
-            {
-                var beat = current[index];
-                if (beat.Title != title || beat.Note != note)
-                {
-                    beat.Title = title;
-                    beat.Note = note;
-                    beat.UpdatedAt = now;
-                    changed = true;
-                }
-            }
-            else
-            {
-                // No id here: a new row added through a tracked scene is only inserted when its key is left to EF.
-                scene.Beats.Add(new SceneBeat
-                {
-                    SceneId = scene.Id,
-                    Title = title,
-                    Note = note,
-                    SortOrder = index,
-                    CreatedAt = now,
-                    UpdatedAt = now,
-                });
-            }
-        }
-
-        foreach (var extra in current.Skip(wanted.Count))
-        {
-            scene.Beats.Remove(extra);
-        }
-
-        return changed;
-    }
 
     private static void Apply(Scene scene, SceneRequest request)
     {

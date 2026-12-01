@@ -117,9 +117,9 @@ internal sealed class RestoreIdentity
             yield return node.Id;
         }
 
-        foreach (var level in payload.ProjectLevels ?? [])
+        foreach (var id in (payload.ProjectLevels ?? []).Select(level => level.Id).Concat(BackupStoryStructure.Ids(payload)))
         {
-            yield return level.Id;
+            yield return id;
         }
 
         foreach (var collection in payload.ComicCollections ?? [])
@@ -1193,7 +1193,7 @@ internal sealed partial class UniverseRestore(
 
         db.ProjectCovers.AddRange(_projectCovers);
 
-        BackupProjectStructure.RestoreLevels(db, payload.ProjectLevels, ids);
+        BackupProjectStructure.RestoreLevels(db, payload, ids);
         BackupProjectStructure.RestoreNodes(db, payload.ProjectNodes, ids);
 
         db.ProjectNodeImages.AddRange(_nodeImages);

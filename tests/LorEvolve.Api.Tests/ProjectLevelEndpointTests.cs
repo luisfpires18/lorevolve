@@ -151,7 +151,7 @@ public sealed class ProjectLevelEndpointTests(LorEvolveApiFactory factory) : ICl
     }
 
     [Fact]
-    public async Task A_writing_story_reads_its_defaults_and_refuses_writes()
+    public async Task A_writing_story_reads_its_defaults_and_saves_them_with_the_same_ids()
     {
         var (client, universe) = await SignedInWithUniverse(_factory, "lvlstory");
         var story = await CreateStory(client, universe.Id, "Levels Tale");
@@ -164,10 +164,12 @@ public sealed class ProjectLevelEndpointTests(LorEvolveApiFactory factory) : ICl
         Assert.Equal(levels.Levels.Select(level => ProjectLevels.DefaultId(story, level.Key)), levels.Levels.Select(level => level.Id));
         Assert.Equal(story, levels.ProjectId);
         Assert.True(levels.IsDefault);
-        Assert.False(levels.IsEditable);
+        Assert.True(levels.IsEditable);
 
-        await Conflict(await PutLevels(client, story, levels.Version, [.. levels.Levels.Select(Keep)]), ProjectLevels.LevelsNotEditableCode);
-        await Conflict(await Restore(client, story, levels.Version), ProjectLevels.LevelsNotEditableCode);
+        var saved = await Saved(await PutLevels(client, story, levels.Version, [.. levels.Levels.Select(Keep)]));
+        Assert.Equal(levels.Levels, saved.Levels);
+        Assert.False(saved.IsDefault);
+        AssertSame(levels, await Saved(await Restore(client, story, saved.Version)));
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"/api/projects/{story}/levels")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await PutLevels(outsider, story, levels.Version, [.. levels.Levels.Select(Keep)])).StatusCode);
     }
