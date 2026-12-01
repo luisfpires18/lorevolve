@@ -5,6 +5,7 @@ using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.Progression;
 using LorEvolve.Api.Features.Publishing;
 using LorEvolve.Api.Features.Relationships;
+using LorEvolve.Api.Features.Restore;
 using LorEvolve.Api.Features.RuleValidation;
 using LorEvolve.Api.Features.Stories;
 using LorEvolve.Api.Features.Timeline;
@@ -393,8 +394,13 @@ public sealed record UniverseBackup(
     /// outcome, the versions, the trace and the evidence, ids translated on restore. Not ignorable, for the reason
     /// version 46 is not: a version 58 reader would restore the universe and report each one again. A file at version
     /// 58 or earlier has none, and restores with none.
+    ///
+    /// 60 - A project carries the structure levels its author saved (#614, ADR 0074).
+    /// <see cref="UniverseBackupPayload.ProjectLevels"/> holds one record per saved level, and a node may sit at a level
+    /// only those allow. Not ignorable: a version 59 reader would restore nodes its format's defaults refuse. A file at
+    /// version 59 or earlier has none, and every project restores with its format's defaults.
     /// </summary>
-    public const int CurrentVersion = 59;
+    public const int CurrentVersion = 60;
 
     public static UniverseBackup Of(UniverseBackupPayload payload, DateTime generatedAt) =>
         new(FormatName, CurrentVersion, generatedAt, payload);
@@ -473,7 +479,8 @@ public sealed record UniverseBackupPayload(
     IReadOnlyList<BackupProjectNode>? ProjectNodes = null,
     IReadOnlyList<BackupCinemaSaga>? CinemaSagas = null,
     IReadOnlyList<BackupComicCollection>? ComicCollections = null,
-    IReadOnlyList<BackupDismissedMachineFinding>? DismissedMachineFindings = null);
+    IReadOnlyList<BackupDismissedMachineFinding>? DismissedMachineFindings = null,
+    IReadOnlyList<BackupProjectLevel>? ProjectLevels = null);
 
 /// <summary>
 /// One Comic Story Arc, Event or Volume of this universe (since version 53, #296; volumes since 55, #297). It lists the nodes it references by this
@@ -1108,29 +1115,6 @@ public sealed record BackupTypeTemplateField(
     IReadOnlyList<BackupTypeTemplateFieldOption> Options);
 
 public sealed record BackupTypeTemplateFieldOption(Guid Id, string Value, int DisplayOrder);
-
-/// <summary>
-/// One node of a project's structure (since version 51, #290), flat, naming its parent node (null for a root) by this
-/// file's own ids. Which levels may sit where is the project format's rules (<see cref="Projects.ProjectStructures"/>).
-/// Since version 54 (#295) a panel's script and a page's or panel's picture; the picture's
-/// <see cref="BackupFieldImage.FieldDefinitionId"/> is the node's own id.
-/// </summary>
-public sealed record BackupProjectNode(
-    Guid Id,
-    Guid ProjectId,
-    Guid? ParentId,
-    string Level,
-    string? Title,
-    string? Summary,
-    string? Body,
-    int SortOrder,
-    DateTime CreatedAt,
-    DateTime UpdatedAt,
-    string? Dialogue = null,
-    string? Caption = null,
-    string? Sfx = null,
-    string? Notes = null,
-    BackupFieldImage? Image = null);
 
 public sealed record BackupProjectEntity(
     Guid Id,

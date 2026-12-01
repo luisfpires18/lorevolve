@@ -2,6 +2,7 @@ using System.Security.Claims;
 using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.CinemaSagas;
 using LorEvolve.Api.Features.Covers;
+using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Universes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -396,21 +397,10 @@ public static class ProjectEndpoints
             && project.Summary == summary
             && project.UniverseId == request.UniverseId!.Value;
 
-        // A Comic format change must not hide authored nodes (#294): refuse rather than convert or drop them.
-        if (project.Kind == ProjectKind.Comic && request.Kind == ProjectKind.Comic && project.Format != format
-            && !ProjectStructures.Fits(
-                ProjectStructures.For(format),
-                (await db.ProjectNodes
-                    .Where(node => node.ProjectId == id)
-                    .Select(node => new { node.Level, ParentLevel = node.Parent == null ? null : node.Parent.Level })
-                    .ToListAsync(cancellationToken))
-                .Select(node => (node.Level, node.ParentLevel))))
+        // Saved levels refuse a kind or format change (#614); a Comic format change must not hide nodes (#294).
+        if (await ProjectLevels.FormatChangeGuardAsync(db, project, request.Kind, format, cancellationToken) is { } conflict)
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "The format cannot hold this project.",
-                detail: "This project has content that the new format cannot hold. Move or delete it first.",
-                extensions: new Dictionary<string, object?> { ["code"] = "project_structure_conflict" });
+            return conflict;
         }
 
         if (!unchanged)

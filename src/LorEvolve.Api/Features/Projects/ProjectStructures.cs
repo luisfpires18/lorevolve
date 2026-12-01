@@ -2,7 +2,8 @@ namespace LorEvolve.Api.Features.Projects;
 
 /// <summary>
 /// Which structure levels a format holds and where (#290). The only thing a later format issue edits: #291 adds
-/// tv-show and limited-series, #292 trailer, #294 the comic formats. The engine
+/// tv-show and limited-series, #292 trailer, #294 the comic formats. Since #614 each format is an ordered default
+/// level list and its rules are derived from it; a project may save its own list (<c>ProjectLevels</c>). The engine
 /// (<see cref="ProjectEntities.StructureEndpoints"/>), the backup validation and the outline UI all read this map, and
 /// the UI receives it with the tree, so it holds no copy.
 ///
@@ -14,54 +15,68 @@ public static class ProjectStructures
     /// <summary>Roots: the levels allowed with no parent. Children: level to the levels it may hold.</summary>
     public sealed record Rules(string[] Roots, IReadOnlyDictionary<string, string[]> Children);
 
-    private static readonly Rules SceneBeat = new(["scene"], new Dictionary<string, string[]>
-    {
-        ["scene"] = ["beat"],
-        ["beat"] = [],
-    });
+    /// <summary>One level of an ordered list: its key and whether a parent may skip it (#614).</summary>
+    public sealed record Level(string Key, bool IsOptional = false);
 
-    // #291: what an episode holds, shared by both series formats. An act is optional (episode lists act and scene).
-    private static readonly Dictionary<string, string[]> EpisodeLevels = new()
-    {
-        ["episode"] = ["act", "scene"],
-        ["act"] = ["scene"],
-        ["scene"] = ["beat"],
-        ["beat"] = [],
-    };
+    private static Level L(string key) => new(key);
 
-    // The page and panel tail every Comic format shares (#294).
-    private static Dictionary<string, string[]> ComicTail(Dictionary<string, string[]> upper)
-    {
-        upper["page"] = ["panel"];
-        upper["panel"] = [];
-        return upper;
-    }
+    private static Level Optional(string key) => new(key, IsOptional: true);
 
-    private static readonly Dictionary<string, Rules> ByFormat = new(StringComparer.Ordinal)
+    private static readonly Level[] SceneBeat = [L("scene"), L("beat")];
+
+    /// <summary>Each format's default levels, top first (#614). Each list reproduces the map it replaced.</summary>
+    private static readonly Dictionary<string, Level[]> DefaultsByFormat = new(StringComparer.Ordinal)
     {
-        ["western-comic"] = new(["issue"], ComicTail(new() { ["issue"] = ["page"] })),
-        ["manga"] = new(["chapter"], ComicTail(new() { ["chapter"] = ["page"] })),
-        ["graphic-novel"] = new(["chapter", "page"], ComicTail(new() { ["chapter"] = ["page"] })),
-        ["one-shot"] = new(["page"], ComicTail([])),
-        ["webcomic"] = new(["episode"], ComicTail(new() { ["episode"] = ["page"] })),
-        ["feature-film"] = new(["act"], new Dictionary<string, string[]>
-        {
-            ["act"] = ["sequence", "scene"],
-            ["sequence"] = ["scene"],
-            ["scene"] = ["beat"],
-            ["beat"] = [],
-        }),
+        ["western-comic"] = [L("issue"), L("page"), L("panel")],
+        ["manga"] = [L("chapter"), L("page"), L("panel")],
+        ["graphic-novel"] = [Optional("chapter"), L("page"), L("panel")],
+        ["one-shot"] = [L("page"), L("panel")],
+        ["webcomic"] = [L("episode"), L("page"), L("panel")],
+        ["feature-film"] = [L("act"), Optional("sequence"), L("scene"), L("beat")],
         ["short-film"] = SceneBeat,
         ["special"] = SceneBeat,
         // Trailer and Teaser share one format (#292): segments of shots.
-        ["trailer"] = new(["segment"], new Dictionary<string, string[]>
-        {
-            ["segment"] = ["shot"],
-            ["shot"] = [],
-        }),
-        ["tv-show"] = new(["season"], new Dictionary<string, string[]>(EpisodeLevels) { ["season"] = ["episode"] }),
-        ["limited-series"] = new(["episode"], EpisodeLevels),
+        ["trailer"] = [L("segment"), L("shot")],
+        ["tv-show"] = [L("season"), L("episode"), Optional("act"), L("scene"), L("beat")],
+        ["limited-series"] = [L("episode"), Optional("act"), L("scene"), L("beat")],
     };
+
+    private static readonly Dictionary<string, Rules> ByFormat = DefaultsByFormat.ToDictionary(
+        pair => pair.Key, pair => Derive(pair.Value), StringComparer.Ordinal);
+
+    /// <summary>A format's default levels, top first, or null when it has no node structure.</summary>
+    public static IReadOnlyList<Level>? DefaultLevels(string? format) =>
+        format is not null && DefaultsByFormat.TryGetValue(format, out var levels) ? levels : null;
+
+    /// <summary>
+    /// The rules an ordered level list gives (#614): the roots are the first level plus the next while the current one
+    /// is optional; level i holds level i+1 plus the next while that one is optional; the last level holds nothing.
+    /// </summary>
+    public static Rules Derive(IReadOnlyList<Level> levels)
+    {
+        string[] From(int index)
+        {
+            var keys = new List<string>();
+            for (var i = index; i < levels.Count; i++)
+            {
+                keys.Add(levels[i].Key);
+                if (!levels[i].IsOptional)
+                {
+                    break;
+                }
+            }
+
+            return [.. keys];
+        }
+
+        var children = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        for (var i = 0; i < levels.Count; i++)
+        {
+            children[levels[i].Key] = From(i + 1);
+        }
+
+        return new Rules(From(0), children);
+    }
 
     /// <summary>The rules of a format, or null when it has no node structure (no format, or not supported yet).</summary>
     public static Rules? For(string? format) => format is not null && ByFormat.TryGetValue(format, out var rules) ? rules : null;

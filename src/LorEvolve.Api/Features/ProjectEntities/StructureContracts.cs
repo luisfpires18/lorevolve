@@ -60,4 +60,9 @@ public sealed record ProjectStructureTree(
     string Format,
     string[] Roots,
     IReadOnlyDictionary<string, string[]> Children,
-    IReadOnlyList<ProjectNodeSummary> Nodes);
+    IReadOnlyList<ProjectNodeSummary> Nodes,
+    IReadOnlyList<ProjectLevelSummary> Levels);
+
+/// <summary>One level of a project's structure (#614): a stable id, the key nodes hold, the author's label (null for the
+/// built-in word), whether a parent may skip it, and its place, 0 at the top.</summary>
+public sealed record ProjectLevelSummary(Guid Id, string Key, string? Label, bool IsOptional, int Order);

@@ -117,6 +117,11 @@ internal sealed class RestoreIdentity
             yield return node.Id;
         }
 
+        foreach (var level in payload.ProjectLevels ?? [])
+        {
+            yield return level.Id;
+        }
+
         foreach (var collection in payload.ComicCollections ?? [])
         {
             yield return collection.Id;
@@ -1188,33 +1193,8 @@ internal sealed partial class UniverseRestore(
 
         db.ProjectCovers.AddRange(_projectCovers);
 
-        // The projects' structure nodes (version 51, #290), parents before children so every parent row exists first.
-        var nodesById = (payload.ProjectNodes ?? []).ToDictionary(node => node.Id);
-
-        int Depth(BackupProjectNode node) =>
-            node.ParentId is { } parentId && nodesById.TryGetValue(parentId, out var parent) ? 1 + Depth(parent) : 0;
-
-        foreach (var node in nodesById.Values.OrderBy(Depth))
-        {
-            db.ProjectNodes.Add(new ProjectNode
-            {
-                Id = ids.Map(node.Id),
-                ProjectId = ids.Map(node.ProjectId),
-                ParentId = node.ParentId is { } parentId ? ids.Map(parentId) : null,
-                Level = node.Level,
-                Title = node.Title,
-                Summary = node.Summary,
-                Body = node.Body,
-                Dialogue = node.Dialogue,
-                Caption = node.Caption,
-                Sfx = node.Sfx,
-                Notes = node.Notes,
-                SortOrder = node.SortOrder,
-                CreatedAt = node.CreatedAt,
-                UpdatedAt = node.UpdatedAt,
-                Version = 1,
-            });
-        }
+        BackupProjectStructure.RestoreLevels(db, payload.ProjectLevels, ids);
+        BackupProjectStructure.RestoreNodes(db, payload.ProjectNodes, ids);
 
         db.ProjectNodeImages.AddRange(_nodeImages);
 

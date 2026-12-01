@@ -112,15 +112,8 @@ internal static class BackupNormalization
                 SortOrder = null,
                 Cover = null,
             })],
-        // Structure nodes arrived at version 51 (#290): an older file has none, even when it carries some.
-        // A panel's script and a page's or panel's picture arrived at version 54 (#295).
-        ProjectNodes = version >= 54 || payload.ProjectNodes is null
-            ? payload.ProjectNodes
-            : version >= 51
-                ? [.. payload.ProjectNodes.Select(node => node is null
-                    ? null!
-                    : node with { Dialogue = null, Caption = null, Sfx = null, Notes = null, Image = null })]
-                : null,
+        ProjectNodes = BackupProjectStructure.NormalizeNodes(payload, version),
+        ProjectLevels = BackupProjectStructure.NormalizeLevels(payload, version),
         RelationshipTypes = version >= 14 || payload.RelationshipTypes is null
             ? payload.RelationshipTypes!
             : [.. payload.RelationshipTypes.Select(type => type is null ? null! : ProjectRelationshipType(type, version))],

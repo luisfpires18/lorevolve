@@ -1,0 +1,33 @@
+# ADR 0074 - A project owns its structure levels; the rules are derived from them
+
+Status: accepted (2026-12-01)
+
+## Context
+
+Film, Series and Comic projects keep their hierarchy in one generic node table (`ProjectNodes`, #290). Which level
+may sit where was a static map keyed by format (`ProjectStructures`). The owner wants an author to rename, add and
+remove levels per project (#596): remove Act so Chapter becomes the root, add Speech after Beat. A level must have a
+stable id, existing projects must open with the hierarchy they have today, and nothing may be lost silently.
+
+## Decision
+
+1. **Lazy storage with derived default ids, no seeding migration.** A project's levels are stored (`ProjectLevels`)
+   only once the author changes them (#615). Until then the project resolves to its format's default list, and each
+   default level's id is a name-based UUID v5 over the project id and the key. The ids are stable from the first read
+   and are kept when the defaults are saved. The migration only creates an empty table.
+2. **Keys are immutable, labels rename.** A node keeps its `Level` key, so a rename touches one row and no node.
+3. **An ordered list with an optional flag, not an explicit child map.** The roots are the first level plus the next
+   while the current one is optional; level i holds level i+1 plus the next while that one is optional. All eleven
+   current formats are such a list, and each default list derives exactly the map it replaced.
+4. **Project owner only, and saved levels are never deleted to make a change fit.** A kind or format change is refused
+   with 409 `project_levels_configured` while saved levels exist; the author restores the defaults first (#615).
+   Writing keeps its own tables; story-owned levels are #616.
+
+Universe backup format 60 carries saved levels; a node in a backup is checked against its project's saved levels when
+they are valid, else against its format's defaults.
+
+## Consequences
+
+- Every caller of `ProjectStructures` compiles unchanged; node create and move read the resolved rules.
+- The tree read gains `levels` (id, key, label, optional, order). `roots` and `children` stay.
+- Writing levels, restoring defaults and the UI are later children of #596 (#615, #616, #617).

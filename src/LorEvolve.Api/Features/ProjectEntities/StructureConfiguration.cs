@@ -9,6 +9,12 @@ public static class StructureLimits
 {
     public const int LevelMaxLength = 24;
 
+    /// <summary>The cap on an author's label for a level (#614).</summary>
+    public const int LevelLabelMaxLength = 40;
+
+    /// <summary>How many levels one project may define (#614).</summary>
+    public const int MaxLevels = 12;
+
     /// <summary>How many nodes one project may hold in all, so one project cannot grow without bound.</summary>
     public const int MaxNodesPerProject = 5_000;
 
@@ -66,5 +72,25 @@ public sealed class ProjectNodeImageConfiguration : IEntityTypeConfiguration<Pro
             .WithOne()
             .HasForeignKey<ProjectNodeImage>(image => image.NodeId)
             .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class ProjectLevelConfiguration : IEntityTypeConfiguration<ProjectLevel>
+{
+    public void Configure(EntityTypeBuilder<ProjectLevel> builder)
+    {
+        builder.ToTable("ProjectLevels");
+        builder.HasKey(level => level.Id);
+
+        builder.Property(level => level.Key).IsRequired().HasMaxLength(StructureLimits.LevelMaxLength);
+        builder.Property(level => level.Label).HasMaxLength(StructureLimits.LevelLabelMaxLength);
+
+        builder.HasOne(level => level.Project)
+            .WithMany()
+            .HasForeignKey(level => level.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(level => new { level.ProjectId, level.Key }).IsUnique();
+        builder.HasIndex(level => new { level.ProjectId, level.SortOrder });
     }
 }
