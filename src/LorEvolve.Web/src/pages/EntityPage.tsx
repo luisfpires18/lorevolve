@@ -89,7 +89,7 @@ function EntityScreen({ view, entityId }: { view: EntryView; entityId: string | 
   // The universe's types, read with it. The page still works without them; a link field searches for itself.
   const typesRead = Array.isArray(typesFound)
   const types = typesRead ? typesFound : NO_TYPES
-  const state = useEntryState({ isNew })
+  const state = useEntryState({ isNew, entityId })
   const { isFormOpen, isSuggesting, status, setStatus, setReads, detail } = state
   const { isWritingArticle, isViewing, setIsViewing } = state
 

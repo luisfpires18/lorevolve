@@ -15,7 +15,14 @@ const projectsEntries = {
     emptyNone: 'The lore has no entities yet.',
     add: 'Import',
     failed: 'This lore entity could not be imported.',
-    skipped: 'Imported from {name}. Not imported: {fields}.',
+    done: 'Imported from {name}: {fields}.',
+    doneSkipped: 'Imported from {name}: {fields}. Not imported: {skipped}.',
+    nothing:
+      'Nothing was imported from {name}. Only field values that have the same name and kind as one of this entry’s fields are copied.',
+    nothingSkipped:
+      'Nothing was imported from {name}. Not imported: {skipped}. Only field values that have the same name and kind as one of this entry’s fields are copied.',
+    changedElsewhere:
+      'This entry changed after you opened it, so nothing was imported. It now shows the latest version. Try the import again if you still want it.',
   },
 }
 
