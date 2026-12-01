@@ -650,8 +650,7 @@ internal static partial class BackupValidation
             ? 0L
             : 1L + (template.Fields ?? []).Sum(field => field is null ? 0L : 1L + (field.Options?.Count ?? 0)));
         count += (payload.ProjectNodes ?? []).Sum(node => node?.Image is null ? 1L : 2L);
-        count += (payload.ProjectLevels ?? []).Count;
-        count += (payload.StoryLevels ?? []).Count + (payload.StoryNodes ?? []).Count;
+        count += (payload.ProjectLevels ?? []).Count + StoryStructureCount(payload);
 
         // Covers (version 58): one row each.
         count += (payload.Stories ?? []).Count(story => story?.Cover is not null);
@@ -778,11 +777,7 @@ internal static partial class BackupValidation
             RegisterProjectNodes(Required(payload.ProjectNodes, "the list of project structure nodes", since: 51));
             RegisterComicCollections(Required(payload.ComicCollections, "the list of Comic story arcs and events", since: 53));
             RegisterRelationshipTypes(relationshipTypes);
-            RegisterStories(stories);
-            CheckStoryStructure(
-                Required(payload.StoryLevels, "the list of story structure levels", since: 61),
-                Required(payload.StoryNodes, "the list of story structure nodes", since: 61),
-                stories);
+            RegisterStoriesAndStructure(payload, stories);
             RegisterValidationTerms(terms);
             CheckKnowledge(knowledge, stories);
             CheckMaps(maps);

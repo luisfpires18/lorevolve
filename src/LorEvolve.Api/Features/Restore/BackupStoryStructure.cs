@@ -1,4 +1,5 @@
 using LorEvolve.Api.Data;
+using LorEvolve.Api.Features.Export;
 using LorEvolve.Api.Features.ProjectEntities;
 using Microsoft.EntityFrameworkCore;
 
@@ -82,6 +83,10 @@ internal static class BackupStoryStructure
                 node.CreatedAt,
                 node.UpdatedAt))
             .ToListAsync(cancellationToken);
+
+    /// <summary>Every id this file's story structure takes, for the restore's id map.</summary>
+    internal static IEnumerable<Guid> Ids(UniverseBackupPayload payload) =>
+        (payload.StoryLevels ?? []).Select(level => level.Id).Concat((payload.StoryNodes ?? []).Select(node => node.Id));
 
     /// <summary>The stories' levels, then their nodes, parents before children, every id through the restore's map.</summary>
     internal static void Restore(

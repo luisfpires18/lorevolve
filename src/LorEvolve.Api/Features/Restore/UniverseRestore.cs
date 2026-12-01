@@ -117,19 +117,9 @@ internal sealed class RestoreIdentity
             yield return node.Id;
         }
 
-        foreach (var level in payload.ProjectLevels ?? [])
+        foreach (var id in (payload.ProjectLevels ?? []).Select(level => level.Id).Concat(BackupStoryStructure.Ids(payload)))
         {
-            yield return level.Id;
-        }
-
-        foreach (var level in payload.StoryLevels ?? [])
-        {
-            yield return level.Id;
-        }
-
-        foreach (var node in payload.StoryNodes ?? [])
-        {
-            yield return node.Id;
+            yield return id;
         }
 
         foreach (var collection in payload.ComicCollections ?? [])
@@ -1203,7 +1193,7 @@ internal sealed partial class UniverseRestore(
 
         db.ProjectCovers.AddRange(_projectCovers);
 
-        BackupProjectStructure.RestoreLevels(db, payload.ProjectLevels, ids);
+        BackupProjectStructure.RestoreLevels(db, payload, ids);
         BackupProjectStructure.RestoreNodes(db, payload.ProjectNodes, ids);
 
         db.ProjectNodeImages.AddRange(_nodeImages);
@@ -2099,9 +2089,6 @@ internal sealed partial class UniverseRestore(
                 });
             }
         }
-
-        // A Writing story's own levels and the custom nodes under its beats (version 61, #616), after the beats.
-        BackupStoryStructure.Restore(db, payload.StoryLevels, payload.StoryNodes, ids);
     }
 
     /// <summary>

@@ -7,8 +7,22 @@ namespace LorEvolve.Api.Features.Restore;
 /// <summary>The Writing story part of a backup's content checks (version 61, #616): saved story levels and nodes.</summary>
 internal static partial class BackupValidation
 {
+    /// <summary>The story structure records a file holds, toward its record count.</summary>
+    private static int StoryStructureCount(UniverseBackupPayload payload) =>
+        (payload.StoryLevels ?? []).Count + (payload.StoryNodes ?? []).Count;
+
     private sealed partial class ContentChecks
     {
+        /// <summary>The stories, then their saved levels and custom nodes (version 61), which name their beats.</summary>
+        private void RegisterStoriesAndStructure(UniverseBackupPayload payload, IReadOnlyList<BackupStory> stories)
+        {
+            RegisterStories(stories);
+            CheckStoryStructure(
+                Required(payload.StoryLevels, "the list of story structure levels", since: 61),
+                Required(payload.StoryNodes, "the list of story structure nodes", since: 61),
+                stories);
+        }
+
         /// <summary>
         /// Each story's saved levels, then its custom nodes. A story's levels must pass the Writing rules (built-ins in
         /// order, Arc the only one left out, custom levels after Beat with a name) and may leave Arc out only while the
