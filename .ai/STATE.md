@@ -47,7 +47,7 @@ example and Literata. Still open there: the step 4 screenshot shows an empty sce
 deferred.
 
 ## In flight
-- **#605 grid selection Select all** (M16, children #625 server ids, #626 hook and bar, #627 Lore, #628 Trash; plan PR #621): #625 adds `GET entities/ids`, project `entities/ids` and `trash/keys` (nothing calls them yet).
+- **#605 grid selection Select all** (M16, children #625 server ids, #626 hook and bar, #627 Lore, #628 Trash; plan PR #621): #625 adds `GET entities/ids`, project `entities/ids` and `trash/keys` (nothing calls them yet). #626 adds `selectionState`, `chunkedRun`, a dataset-scoped `useSelection` and optional Select all on `SelectionBar` (no consumer moved yet).
 - **#614** (M16, PR #618): project level definitions, table `ProjectLevels`, backup format 60; owner DEV check (film, series, comic outline unchanged; backup restore) deferred to milestone end.
 - **#615** (M16, PR #623): levels API `GET`/`PUT`/`DELETE /api/projects/{id}/levels`, format change resets saved levels when nodes fit (ADR 0074 amended); no migration; owner DEV check (Film levels read, Structure pages unchanged) deferred to milestone end.
 - **M16 #604** (PR #613, branch `feat/permanent-delete-in-trash-dialogs`): single-item move-to-Trash dialogs offer Delete permanently to the owner (`permanentOption`, second destructive stage). Owner DEV checks: owner sees it on an entry, a scene, a relationship; an Editor sees none.

@@ -106,5 +106,5 @@ test('Select page is useSelection', () => {
   assert.ok(buildsSelectPage('function selectPage() {\n  setSelection({ ids: new Set(ids) })\n}'))
   assert.ok(buildsSelectPage('const selectPage = () => setSelection({ ids: new Set(ids) })\n'))
   assert.ok(!buildsSelectPage('function selectPage() {\n  selecting.selectPage()\n}'))
-  only(tsFiles, buildsSelectPage, ['src/lib/useSelection.ts'], 'use useSelection')
+  only(tsFiles, buildsSelectPage, [], 'use useSelection')
 })
