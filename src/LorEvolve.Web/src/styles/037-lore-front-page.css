@@ -133,14 +133,4 @@
   position: absolute;
   inset-block-end: 0.375rem;
   inset-inline-start: var(--space-5);
-  width: 3rem;
-  min-height: 1.5rem;
-  justify-content: center;
-  gap: 0.125rem;
-  padding-inline: 0;
-}
-
-.lorecatalog__expand svg {
-  width: 1rem;
-  height: 1rem;
 }

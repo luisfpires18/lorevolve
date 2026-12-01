@@ -89,6 +89,18 @@ const entityTypesPage = {
   deleteType: 'Delete type',
   showEntries: 'Show its entries in Lore',
   openTrash: 'Open the Trash',
+  showNestedOf: {
+    one: 'Show 1 type nested directly in {name}',
+    other: 'Show {n} types nested directly in {name}',
+  },
+  hideNestedOf: {
+    one: 'Hide 1 type nested directly in {name}',
+    other: 'Hide {n} types nested directly in {name}',
+  },
+  search: {
+    label: 'Find a type',
+    none: 'No type matches “{term}”.',
+  },
   nested: {
     one: '+ {n} nested type',
     other: '+ {n} nested types',
