@@ -20,6 +20,8 @@ export type RecoveryMode = 'move' | 'create'
  */
 export function useTypeRecovery(universeId: string) {
   const [item, setItem] = useState<TrashItem | null>(null)
+  // The author's "restore private" answer, taken before the drawer opened.
+  const [keepPrivate, setKeepPrivate] = useState(false)
   const [preview, setPreview] = useState<TrashTypeRecoveryPreview | null>(null)
   const [readError, setReadError] = useState<string | null>(null)
   const [mode, setMode] = useState<RecoveryMode>('move')
@@ -47,8 +49,9 @@ export function useTypeRecovery(universeId: string) {
     }
   }
 
-  function open(entry: TrashItem) {
+  function open(entry: TrashItem, privately = false) {
     creates.cancel()
+    setKeepPrivate(privately)
     setCreating(false)
     setItem(entry)
     setPreview(null)
@@ -115,6 +118,7 @@ export function useTypeRecovery(universeId: string) {
 
   return {
     item,
+    keepPrivate,
     preview,
     readError,
     mode,

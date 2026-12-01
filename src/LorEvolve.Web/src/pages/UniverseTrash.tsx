@@ -134,7 +134,8 @@ export default function UniverseTrash() {
         <RestoreTypeDrawer
           recovery={recovery}
           onRestored={(restored) => {
-            if (recovery.item) rowActions.recovered(recovery.item, restored)
+            if (recovery.item)
+              void rowActions.recovered(recovery.item, restored, recovery.keepPrivate)
             recovery.close()
           }}
           onCancel={() => {

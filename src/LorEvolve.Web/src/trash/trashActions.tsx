@@ -47,7 +47,7 @@ export function trashActions({
   user: ReturnType<typeof useAuth>['user']
   load: (signal?: AbortSignal) => void
   /** Opens the recovery drawer for an entry whose type was deleted (#610). */
-  recover: (item: TrashItem) => void
+  recover: (item: TrashItem, keepPrivate?: boolean) => void
 }) {
   function askToErase(item: TrashItem) {
     setBlocked(null)
@@ -70,10 +70,15 @@ export function trashActions({
 
   function askToRestore(item: TrashItem) {
     // Its type was deleted: the author chooses another one first, in the recovery drawer. Every other row is unchanged.
+    // A selected entry still gets the publication question first; the answer rides through the recovery.
     if (item.blockedBy === TrashBlock.TypeDeleted) {
       setBlocked(null)
       setOutcome(null)
-      recover(item)
+      if (item.publication !== TrashPublication.None && access.publish) {
+        setConfirming(item)
+      } else {
+        recover(item)
+      }
       return
     }
     // Someone who cannot publish has no choice to make: the server restores whatever was selected as private (ADR 0041).
@@ -92,6 +97,10 @@ export function trashActions({
    */
   async function restore(item: TrashItem, keepPrivate = false) {
     setConfirming(null)
+    if (item.blockedBy === TrashBlock.TypeDeleted) {
+      recover(item, keepPrivate)
+      return
+    }
     setRestoring(item.id)
     setBlocked(null)
     setOutcome(null)
@@ -150,7 +159,18 @@ export function trashActions({
   }
 
   /** A recovery restore went through (#610): the usual outcome, naming what the author chose not to keep. */
-  function recovered(item: TrashItem, restored: TrashRecoveryRestored) {
+  async function recovered(item: TrashItem, restored: TrashRecoveryRestored, keepPrivate = false) {
+    let privateNote: ReactNode = null
+    if (!access.publish && item.publication !== TrashPublication.None) {
+      privateNote = ` ${t('data.trash.outcome.restoredPrivately')}`
+    } else if (keepPrivate) {
+      try {
+        await unpublishContent(universe.id, 'entry', item.id)
+        privateNote = ` ${t('data.trash.outcome.nowPrivate')}`
+      } catch {
+        privateNote = ` ${t('data.trash.outcome.privateFailed')}`
+      }
+    }
     const values = restored.discardedValues.join(', ')
     const pictures = restored.discardedPictures.join(', ')
     setOutcome({
@@ -159,6 +179,7 @@ export function trashActions({
           {backText(item)}
           {values ? ` ${t('data.trash.outcome.keptInHistory', { fields: values })}` : null}
           {pictures ? ` ${t('data.trash.outcome.picturesDeleted', { fields: pictures })}` : null}
+          {privateNote}
         </>
       ),
       link: {
