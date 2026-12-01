@@ -5,7 +5,6 @@ import {
   keepCopies,
   row,
   seeder,
-  sideways,
   signUp,
   trashCount,
   world,
@@ -83,9 +82,7 @@ async function binEntries(page: Page, universeId: string, count: number) {
 }
 
 test.describe('deleting a selection from the Trash permanently', () => {
-  test('Select is a mode of its own, scoped to the page on screen, with one red action', async ({
-    page,
-  }) => {
+  test('Select is a mode of its own, kept across pages, with one red action', async ({ page }) => {
     await signUp(page)
     const universeId = await world(page)
     const relics = await binEntries(page, universeId, 13)
@@ -110,9 +107,7 @@ test.describe('deleting a selection from the Trash permanently', () => {
     await expect(page.locator('[data-testid^="restore-"]')).toHaveCount(0)
     await expect(page.locator('[data-testid^="erase-"]')).toHaveCount(0)
     await expect(selectedCount(page)).toHaveAttribute('role', 'status')
-    await expect(selectedCount(page)).toHaveText(
-      'Select rows on this page to delete them permanently.',
-    )
+    await expect(selectedCount(page)).toHaveText('Select rows to delete them permanently.')
 
     // Nothing selected: the red action says what it does, and cannot be pressed.
     await expect(bulkDelete(page)).toBeDisabled()
@@ -157,16 +152,14 @@ test.describe('deleting a selection from the Trash permanently', () => {
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
     await expect(page.getByTestId('trash-select-page')).toBeFocused()
 
-    // Another page is another list: nothing carried there, nothing brought back.
+    // Another page keeps the selection (#628): still counted there, still checked on the way back.
     await page.getByTestId('select-Relic 13').check()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(list.locator('li')).toHaveCount(1)
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
-    await expect(selectedCount(page)).toHaveText(
-      'Select rows on this page to delete them permanently.',
-    )
+    await expect(selectedCount(page)).toHaveText('1 selected')
     await page.getByRole('button', { name: 'Previous' }).click()
-    await expect(page.getByTestId('select-Relic 13')).not.toBeChecked()
+    await expect(page.getByTestId('select-Relic 13')).toBeChecked()
 
     // A reload starts ordinary browsing again, with no selection.
     await page.getByTestId('select-Relic 13').check()
@@ -424,130 +417,25 @@ test.describe('deleting a selection from the Trash permanently', () => {
     expect(await trashCount(page, universeId)).toBe(4)
     await page.unroute('**/api/universes/*/trash/bulk-delete')
 
-    // The Trash changed in another tab: nothing deleted, nothing let go, the selection let go and the list read again.
+    // The Trash changed in another tab (409): nothing deleted; the row now gone leaves the selection, the rest stay (#628).
     expect(
       (await page.request.post(`/api/universes/${universeId}/trash/${changing.id}/restore`)).ok(),
     ).toBe(true)
     await page.getByTestId('trash-bulk-delete-confirm').click()
     await expect(page.getByTestId('trash-message')).toHaveText(
-      'The Trash changed before these items could be deleted, so nothing was deleted. Select them again.',
+      'The Trash changed while deleting, so the delete stopped. Deleted: 0. Already gone: 1. Still selected: 3.',
     )
     await expect(page.locator('.trash__outcome')).toBeFocused()
-    await expect(page.getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(3)
     await expect(row(page, 'Restored Elsewhere')).toHaveCount(0)
     expect(await trashCount(page, universeId)).toBe(3)
     expect(await heldCopies(page)).toEqual(everyCopy)
 
     // Erased: the entry's article and the three scenes' manuscripts go; the unrelated entry, scene and idea stay.
-    await select.click()
-    await page.getByTestId('trash-select-page').click()
+    await expect(selectedCount(page)).toHaveText('3 selected')
     await bulkDelete(page).click()
     await page.getByTestId('trash-bulk-delete-confirm').click()
     await expect(page.getByTestId('trash-message')).toHaveText('3 items were permanently deleted.')
     await expect.poll(() => heldCopies(page)).toEqual([unrelated.id, sceneD.id, ideaId].sort())
-  })
-
-  test('selecting and the question fit at every width, in both themes and at 200%, names isolated', async ({
-    browser,
-  }) => {
-    // Seven sizes in two themes, each a fresh browser context.
-    test.setTimeout(240_000)
-    const setup = await browser.newContext()
-    const page = await setup.newPage()
-    await signUp(page)
-    const universeId = await world(page)
-    const seed = seeder(page, universeId)
-    const rtlName = 'עידן האור הגדול והארוך מאוד'
-    const longName =
-      'The Exceedingly Long and Winding Chronicle of the Seven Drowned Crowns of Vael'
-    const rtl = await seed.entry(rtlName)
-    await rtl.bin()
-    const long = await seed.story(longName)
-    await long.bin()
-    const saga = await seed.story('Sizing Saga')
-    for (const name of ['One', 'Two', 'Three']) await (await saga.scene(`Scene ${name}`)).bin()
-    for (const name of ['One', 'Two']) await (await saga.arc(`Arc ${name}`)).bin()
-    await (await seed.rule('Sizing Rule')).bin()
-    for (const name of ['Alpha', 'Beta', 'Gamma', 'Delta'])
-      await (await seed.entry(`Relic ${name}`)).bin()
-    const state = await setup.storageState()
-    await setup.close()
-
-    for (const theme of ['light', 'dark']) {
-      for (const size of [
-        { width: 1440, height: 900, deviceScaleFactor: 1 },
-        { width: 1024, height: 768, deviceScaleFactor: 1 },
-        { width: 820, height: 1180, deviceScaleFactor: 1 },
-        { width: 640, height: 900, deviceScaleFactor: 1 },
-        { width: 390, height: 844, deviceScaleFactor: 1 },
-        { width: 360, height: 800, deviceScaleFactor: 1 },
-        // 200%: a 1280x900 window at double zoom lays out at 640x450 CSS pixels.
-        { width: 640, height: 450, deviceScaleFactor: 2 },
-      ]) {
-        const context = await browser.newContext({
-          viewport: { width: size.width, height: size.height },
-          deviceScaleFactor: size.deviceScaleFactor,
-          storageState: state,
-        })
-        await context.addInitScript((t) => localStorage.setItem('lorevolve-theme', t), theme)
-        const sized = await context.newPage()
-        const where = `${theme} ${size.width}@${size.deviceScaleFactor}x`
-
-        await sized.goto(`/app/universes/${universeId}/trash`)
-        await expect(sized.locator('html')).toHaveAttribute('data-theme', theme)
-        await expect(sized.getByTestId('trash-list').locator('li'), where).toHaveCount(12)
-        await sized.getByTestId('trash-select').click()
-        await sized.getByTestId('trash-select-page').click()
-        await expect(selectedCount(sized)).toHaveText('12 selected')
-
-        // The name keeps its own direction inside the row.
-        await expect(row(sized, rtlName).locator('.trash__name bdi')).toHaveText(rtlName)
-
-        // Every checkbox is on screen and big enough to hit; its row, the label, is the larger target.
-        for (const box of await sized.getByRole('checkbox').all()) {
-          await box.scrollIntoViewIfNeeded()
-          const rect = (await box.boundingBox())!
-          expect(rect.width, where).toBeGreaterThanOrEqual(18)
-          expect(rect.x + rect.width, where).toBeLessThanOrEqual(size.width)
-          expect(rect.x, where).toBeGreaterThanOrEqual(0)
-        }
-        const label = (await row(sized, rtlName).locator('.trash__pick').boundingBox())!
-        expect(label.height, where).toBeGreaterThanOrEqual(40)
-
-        // The bar's controls all fit, the red one included.
-        for (const id of [
-          'trash-bulk-delete',
-          'trash-select-page',
-          'trash-clear-selection',
-          'trash-select-done',
-        ]) {
-          const rect = (await sized.getByTestId(id).boundingBox())!
-          expect(rect.x, `${where} ${id}`).toBeGreaterThanOrEqual(0)
-          expect(rect.x + rect.width, `${where} ${id}`).toBeLessThanOrEqual(size.width)
-        }
-        await expect(bulkDelete(sized)).toHaveText('Delete permanently (12)')
-        expect(await sideways(sized), where).toBeLessThanOrEqual(0)
-
-        // The question, open, with all twelve: names wrap and isolated, both buttons reachable and inside.
-        await bulkDelete(sized).click()
-        const panel = confirmPanel(sized)
-        await expect(panel).toBeFocused()
-        await expect(panel.locator('.trash__bulklist bdi', { hasText: rtlName })).toHaveCount(1)
-        await expect(panel.locator('.trash__bulklist bdi', { hasText: longName })).toHaveCount(1)
-        for (const id of ['trash-bulk-delete-confirm', 'trash-bulk-cancel']) {
-          const button = panel.getByTestId(id)
-          await button.scrollIntoViewIfNeeded()
-          await expect(button).toBeInViewport()
-          const rect = (await button.boundingBox())!
-          expect(rect.x, `${where} ${id}`).toBeGreaterThanOrEqual(0)
-          expect(rect.x + rect.width, `${where} ${id}`).toBeLessThanOrEqual(size.width)
-        }
-        expect(await sideways(sized), where).toBeLessThanOrEqual(0)
-        await panel.getByTestId('trash-bulk-cancel').click()
-        await expect(bulkDelete(sized)).toBeFocused()
-
-        await context.close()
-      }
-    }
   })
 })

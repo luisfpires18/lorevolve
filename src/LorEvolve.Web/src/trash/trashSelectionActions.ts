@@ -1,14 +1,21 @@
 import { t, useI18n } from '../i18n'
 import { ApiError } from '../lib/api'
 import { discardDraft } from '../lib/localDrafts'
-import { bulkDeleteFromTrash, TRASH_SELECTION_CHANGED } from './api'
+import { bulkDeleteFromTrash, listTrashKeys, TRASH_SELECTION_CHANGED } from './api'
+import {
+  eraseInChunks,
+  keyOf,
+  reconcile,
+  toSelected,
+  type EraseRun,
+  type TrashSelected,
+} from './bulkEraseRun'
 import type { TrashItem } from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import type { useAuth } from '../auth/useAuth'
-import { keyOf } from './trashText'
 import type { useTrashState } from './useTrashState'
 
-/** Selecting rows and erasing them together: toggling, the page, clearing, starting and stopping, and the bulk erase. */
+/** Selecting rows and erasing them together: toggling, the page, Select all, clearing, starting and stopping, and the bulk erase. */
 export function trashSelectionActions({
   universe,
   user,
@@ -17,6 +24,10 @@ export function trashSelectionActions({
   selected,
   selectionLocked,
   selecting,
+  universeNow,
+  isSelectingAll,
+  setIsSelectingAll,
+  setBarNotice,
   setIsSelecting,
   setBulkConfirming,
   bulkBusy,
@@ -32,7 +43,7 @@ export function trashSelectionActions({
   user: ReturnType<typeof useAuth>['user']
   tn: ReturnType<typeof useI18n>['tn']
   load: (signal?: AbortSignal) => void
-  selected: TrashItem[]
+  selected: readonly TrashSelected[]
   selectionLocked: boolean
 }) {
   function toggle(item: TrashItem) {
@@ -48,11 +59,13 @@ export function trashSelectionActions({
 
   function clearSelection() {
     selecting.clear()
+    setBarNotice(null)
     requestAnimationFrame(() => selectPageRef.current?.focus())
   }
 
   function stopSelecting() {
     selecting.stop()
+    setBarNotice(null)
     setBulkConfirming(false)
     setBulkError(null)
   }
@@ -79,51 +92,96 @@ export function trashSelectionActions({
     requestAnimationFrame(() => bulkDeleteRef.current?.focus())
   }
 
+  /** Select all: every row of the Trash, on every page. A late answer for another universe is dropped. */
+  async function selectAll() {
+    if (selectionLocked || isSelectingAll) return
+    setIsSelectingAll(true)
+    setBarNotice(null)
+    const startedIn = universe.id
+    try {
+      const found = await listTrashKeys(universe.id)
+      if (universeNow.current !== startedIn) return
+      selecting.selectAll(found.items.map(toSelected))
+      requestAnimationFrame(() => bulkDeleteRef.current?.focus())
+    } catch {
+      if (universeNow.current === startedIn) setBarNotice(t('data.trash.bar.selectAllFailed'))
+    } finally {
+      setIsSelectingAll(false)
+    }
+  }
+
+  /** Lets go of the recovery copies of exactly what the server erased: each entry's article, each scene's manuscript. */
+  function discardCopies({ erasedEntryIds, erasedSceneIds }: EraseRun['erased']) {
+    if (!user) return
+    const scopes = [
+      ...erasedEntryIds.map((contentId) => ({ kind: 'article' as const, contentId })),
+      ...erasedSceneIds.map((contentId) => ({ kind: 'manuscript' as const, contentId })),
+    ]
+    for (const scope of scopes) {
+      void discardDraft({ accountId: user.id, universeId: universe.id, ...scope }).catch(
+        () => undefined,
+      )
+    }
+  }
+
   /**
-   * Erases every selected row in one request, every one or none. A failure the list is still right about keeps the
-   * selection and the question for another try; a Trash that changed underneath (409) deleted nothing, and the selection,
-   * now naming rows that may not be there, is let go.
+   * Erases every selected row, on any page, in chunks of 100; each chunk is every row or none. A failure before anything
+   * went keeps the question and the selection for another try. A run that stops part way (a Trash that changed underneath,
+   * 409, or a failure after some chunks went) lets go of what was erased, rereads the Trash to let go of rows no longer in
+   * it, keeps the rest selected, and says how many of each.
    */
   async function bulkErase() {
-    if (bulkWorking.current || selected.length === 0) return
+    const rows = selected
+    if (bulkWorking.current || rows.length === 0) return
     bulkWorking.current = true
     setBulkBusy(true)
     setBulkError(null)
 
     try {
-      const erased = await bulkDeleteFromTrash(universe.id, selected)
+      const run = await eraseInChunks(rows, (items) => bulkDeleteFromTrash(universe.id, items))
+      discardCopies(run.erased)
+      const changed = run.error instanceof ApiError && run.error.code === TRASH_SELECTION_CHANGED
 
-      // Only now that the server has erased them: exactly the recovery copies of what went - each erased entry's article,
-      // each erased scene's manuscript, a story's scenes among them - and nothing else. Best effort, as for one row.
-      if (user) {
-        const scopes = [
-          ...erased.erasedEntryIds.map((contentId) => ({ kind: 'article' as const, contentId })),
-          ...erased.erasedSceneIds.map((contentId) => ({ kind: 'manuscript' as const, contentId })),
-        ]
-        for (const scope of scopes) {
-          void discardDraft({ accountId: user.id, universeId: universe.id, ...scope }).catch(
-            () => undefined,
-          )
-        }
-      }
-
-      stopSelecting()
-      setOutcome({
-        text: tn('data.trash.outcome.bulkDeleted', erased.deleted, { n: erased.deleted }),
-        link: null,
-      })
-      load()
-    } catch (error: unknown) {
-      if (error instanceof ApiError && error.code === TRASH_SELECTION_CHANGED) {
+      if (!run.error) {
         stopSelecting()
         setOutcome({
-          text: t('data.trash.outcome.bulkChanged'),
+          text: tn('data.trash.outcome.bulkDeleted', run.erased.deleted, { n: run.erased.deleted }),
           link: null,
         })
         load()
-      } else {
-        setBulkError(t('data.trash.outcome.bulkFailed'))
+        return
       }
+      if (!changed && run.done.length === 0) {
+        setBulkError(t('data.trash.outcome.bulkFailed'))
+        return
+      }
+
+      const stopped = [...run.failed, ...run.unprocessed]
+      let gone: typeof stopped = []
+      if (changed) {
+        // Best effort: if the reread fails too, the rows stay selected and the next try says what changed.
+        gone = await listTrashKeys(universe.id).then(
+          (trash) => reconcile(stopped, trash.items).gone,
+          () => [],
+        )
+      }
+      const left = stopped.length - gone.length
+      selecting.drop([...run.done, ...gone].map((row) => row.key))
+      setBulkConfirming(false)
+      if (left === 0) stopSelecting()
+      // The focus goes to the message (OutcomeNotice), which says what went and what is still selected.
+      setOutcome({
+        text: [
+          t(changed ? 'data.trash.outcome.bulkChanged' : 'data.trash.outcome.bulkStopped'),
+          t('data.trash.outcome.bulkCounts', {
+            erased: run.erased.deleted,
+            gone: gone.length,
+            left,
+          }),
+        ].join(' '),
+        link: null,
+      })
+      load()
     } finally {
       bulkWorking.current = false
       setBulkBusy(false)
@@ -136,6 +194,7 @@ export function trashSelectionActions({
     clearSelection,
     stopSelecting,
     startSelecting,
+    selectAll,
     askToBulkErase,
     cancelBulkErase,
     bulkErase,

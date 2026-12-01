@@ -135,8 +135,9 @@ const data = {
         one: '{n} item was permanently deleted.',
         other: '{n} items were permanently deleted.',
       },
-      bulkChanged:
-        'The Trash changed before these items could be deleted, so nothing was deleted. Select them again.',
+      bulkChanged: 'The Trash changed while deleting, so the delete stopped.',
+      bulkStopped: 'The rest could not be deleted just now. Try again.',
+      bulkCounts: 'Deleted: {erased}. Already gone: {gone}. Still selected: {left}.',
       bulkFailed:
         'Nothing was deleted. The selected items could not be deleted just now. Try again.',
     },
@@ -154,12 +155,13 @@ const data = {
       hint: 'Anything you remove from your lore, your stories or your world rules waits here.',
     },
     bar: {
-      hint: 'Select rows on this page to delete them permanently.',
+      hint: 'Select rows to delete them permanently.',
       selected: '{n} selected',
       delete: 'Delete permanently ({n})',
       deleteNone: 'Delete permanently',
       selectPage: 'Select page',
       clear: 'Clear selection',
+      selectAllFailed: 'Could not select every row just now. Try again.',
     },
     publish: {
       titleVisible: 'Restoring {name} makes it public again.',
