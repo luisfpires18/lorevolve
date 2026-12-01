@@ -112,6 +112,7 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
             ("over 8 MB, length known", new { entry, image_file = File() }, _ => Ok(big)),
             ("over 8 MB, length unknown", new { entry, image_file = File() }, _ => new HttpResponseMessage { Content = new Unsized(big) }),
             ("not a picture", new { entry, image_file = File() }, _ => Ok("not a picture"u8.ToArray())),
+            ("neither field", new { entry }, null),
             ("invalid base64", new { entry, image_base64 = "%%%" }, null),
             ("base64 over 8 MB", new { entry, image_base64 = new string('A', 12 * 1024 * 1024) }, null),
         };
@@ -124,6 +125,7 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
             output.WriteLine($"E {label}: request {call.Request} B, response {call.Response} B, error {text.GetProperty("error").GetString()}, mentions base64 {call.Text.Contains("base64", StringComparison.OrdinalIgnoreCase)}: {text.GetProperty("message").GetString()}");
             Assert.InRange(call.Response, 1, 1024);
             if (label is "expired link (404)" or "download failed") Assert.Contains("try the file again", text.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+            if (label == "neither field") Assert.Matches("image_file.*image_base64", text.GetProperty("message").GetString());
             if (arguments.GetType().GetProperty("image_file") is not null) Assert.DoesNotContain("base64", call.Text, StringComparison.OrdinalIgnoreCase);
         }
     }

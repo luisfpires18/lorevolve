@@ -240,7 +240,7 @@ public sealed class LorEvolveMcpEntryImageTools(
     {
         if (string.IsNullOrWhiteSpace(base64))
         {
-            return (null, "Send the picture as image_file. Nothing was staged.");
+            return (null, "Send the picture as image_file, or image_base64 if you already hold its bytes. Nothing was staged.");
         }
 
         var data = base64.Trim();
