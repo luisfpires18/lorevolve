@@ -160,6 +160,7 @@ public static class TrashTypeRecovery
                 var sources = await TrashTypeMapping.SourcesAsync(db, entityId, token);
                 var targets = await TrashTypeMapping.TargetFieldsAsync(db, universeId, entity.ProjectId, request.EntityTypeId, token);
                 var (plan, refused) = TrashTypeMapping.Check(sources, targets, request.Fields ?? []);
+                refused ??= await TrashTypeMapping.LinkRefusalAsync(db, universeId, entity.ProjectId, sources, targets, request.Fields ?? [], token);
 
                 return refused ?? await TrashTypeRestore.RestoreCoreAsync(
                     db, universeId, entity, request.EntityTypeId, plan!, keepPublication, actor, token);
