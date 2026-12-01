@@ -59,6 +59,8 @@ const shell = {
     cancel: 'Cancel',
     close: 'Close',
     done: 'Done',
+    selectAll: 'Select all',
+    cleared: 'The list changed, so the selection was cleared.',
     discard: 'Discard changes',
     save: 'Save',
     moveUp: 'Move up',
