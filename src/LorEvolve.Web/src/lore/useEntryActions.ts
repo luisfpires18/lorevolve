@@ -101,8 +101,10 @@ export function useEntryActions({
           } catch {
             /* The message below still holds; the page shows what it last read. */
           }
+          setImportOutcome(null)
           setMessage(t('entity.page.canon.changedElsewhere'))
         } else {
+          setImportOutcome(null)
           setMessage(t('entity.page.canon.failed'))
         }
       }
@@ -115,6 +117,7 @@ export function useEntryActions({
    */
   async function moveToTrash() {
     if (isNew) return
+    setImportOutcome(null)
     const trashed = await confirmAction({
       title: t('entity.page.trash.title'),
       message: t('entity.page.trash.message'),
