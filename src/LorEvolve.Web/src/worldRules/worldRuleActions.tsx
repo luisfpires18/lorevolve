@@ -3,6 +3,8 @@ import { ApiError } from '../lib/api'
 import { createWorldRule, deleteWorldRule, saveWorldRule } from './api'
 import type { WorldRuleDetail } from './types'
 import { confirmAction } from '../lib/confirm'
+import { permanentOption } from '../trash/permanentOption'
+import { TrashKind } from '../trash/types'
 import { t, type useI18n } from '../i18n'
 import { fieldsOf, sameFields, storedFrom, type Fields } from './ruleDraft'
 import type { useWorldRuleState } from './useWorldRuleState'
@@ -30,6 +32,7 @@ export function worldRuleActions({
   setConflict,
   setAnnouncement,
   titleInput,
+  canErase,
 }: ReturnType<typeof useWorldRuleState> & {
   retry: () => void
   universeId: string
@@ -39,6 +42,7 @@ export function worldRuleActions({
   tx: ReturnType<typeof useI18n>['tx']
   isDirty: boolean
   isTooLong: boolean
+  canErase: boolean
 }) {
   const isNew = ruleId === null
 
@@ -138,6 +142,14 @@ export function worldRuleActions({
           ? t('canon.editor.trash.gone')
           : t('canon.editor.trash.failed'),
       action: () => deleteWorldRule(universeId, ruleId),
+      permanent: permanentOption({
+        can: canErase,
+        universeId,
+        kind: TrashKind.WorldRule,
+        id: ruleId,
+        name: title,
+        trash: () => deleteWorldRule(universeId, ruleId),
+      }),
     })
     if (trashed) onDeleted({ id: ruleId, title })
   }

@@ -24,6 +24,7 @@ import { LoadError } from '../components/LoadError'
 import { ReadGate } from '../components/ReadGate'
 import { EmptyState } from '../components/EmptyState'
 import { Announce } from '../components/Announce'
+import { useAuth } from '../auth/useAuth'
 import { Callout } from '../components/Callout'
 
 /**
@@ -62,6 +63,7 @@ export default function StoryPage({ view = 'scenes' }: { view?: StoryViewName })
 function StoryView({ view }: { view: StoryViewName }) {
   const { t, tx } = useI18n()
   const access = useUniverseAccess()
+  const { user } = useAuth()
   const { universe, chronology, refreshProjects } = useOutletContext<WorkspaceContext>()
   const { storyId, sceneId } = useParams<{ storyId: string; sceneId?: string }>()
   const navigate = useNavigate()
@@ -201,6 +203,8 @@ function StoryView({ view }: { view: StoryViewName }) {
     scenes,
     hasChapters,
     groups,
+    canErase: access.permanentlyDelete,
+    accountId: user?.id,
   })
 
   const shared = {

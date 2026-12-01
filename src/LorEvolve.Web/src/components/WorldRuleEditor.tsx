@@ -14,6 +14,7 @@ import { EditorHead } from './DocumentHead'
 import { EditorNotices } from './EditorNotices'
 import { WorldRuleForm } from './worldRules/WorldRuleForm'
 import { Announce } from './Announce'
+import { useUniverseAccess } from '../universes/access'
 import { ReadGate } from './ReadGate'
 
 interface WorldRuleEditorProps {
@@ -60,6 +61,7 @@ export function WorldRuleEditor({
   const isNew = ruleId === null
 
   const state = useWorldRuleState({ announceOnOpen })
+  const canErase = useUniverseAccess().permanentlyDelete
   const {
     stored,
     draft,
@@ -96,6 +98,7 @@ export function WorldRuleEditor({
     tx,
     isDirty,
     isTooLong,
+    canErase,
   })
   // Ctrl+S and Cmd+S save the rule.
   useSaveShortcut(() => void save(stored.updatedAt))
