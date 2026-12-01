@@ -71,7 +71,7 @@ public static class ComicCollectionEndpoints
                     .Select(entry => new
                     {
                         entry.NodeId,
-                        entry.Node!.ProjectId,
+                        ProjectId = entry.Node!.ProjectId!.Value,
                         ProjectName = entry.Node.Project!.Name,
                         ProjectKind = entry.Node.Project.Kind,
                         ProjectUniverseId = entry.Node.Project.UniverseId,
@@ -92,7 +92,7 @@ public static class ComicCollectionEndpoints
             .ThenBy(node => node.ProjectId)
             .ThenBy(node => node.SortOrder)
             .ThenBy(node => node.CreatedAt)
-            .Select(node => new ComicNodeResponse(node.Id, node.ProjectId, node.Project!.Name, node.Level, node.Title))
+            .Select(node => new ComicNodeResponse(node.Id, node.ProjectId!.Value, node.Project!.Name, node.Level, node.Title))
             .ToListAsync(cancellationToken);
 
         // Guard on read: an entry whose node no longer fits (project kind, level or universe changed) is flagged, not deleted.

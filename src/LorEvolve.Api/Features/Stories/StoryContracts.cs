@@ -105,7 +105,9 @@ public sealed record SceneRequest(
     IReadOnlyList<SceneBeatInput>? Beats = null);
 
 /// <summary>One beat as a scene save sends it: a title, and an optional note under it.</summary>
-public sealed record SceneBeatInput(string? Title, string? Note);
+/// <remarks><paramref name="Id"/> (#616): a kept beat's id. Once any beat in a save has one, rows match by id, id-less
+/// entries are new and unlisted rows go; with none, beats match by place as before.</remarks>
+public sealed record SceneBeatInput(string? Title, string? Note, Guid? Id = null);
 
 /// <summary>One beat of a scene. <paramref name="SortOrder"/> is its place in the scene, from 0.</summary>
 public sealed record SceneBeatResponse(Guid Id, int SortOrder, string Title, string? Note);

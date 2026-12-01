@@ -29,7 +29,15 @@ stable id, existing projects must open with the hierarchy they have today, and n
    as the change, so the project resolves to the new defaults. Nodes are never moved or dropped. `project_levels_configured`
    is gone. Restoring defaults is `DELETE /api/projects/{id}/levels`, under the same fit check.
 
-Universe backup format 60 carries saved levels; a node in a backup is checked against its project's saved levels when
+   **Amended by #616.** A Writing story saves its own levels in `ProjectLevels` (`StoryId`, `ProjectId` null): the
+   built-ins `arc, chapter, scene, beat` stay first in that order with their own optional flags (Arc alone may be left
+   out, and only while the story has no arc, live or in the Trash), and custom levels follow Beat. A custom level's
+   nodes are `ProjectNodes` rows owned by the story (`StoryId`) and anchored to a beat (`BeatId`, every node of a
+   subtree carries its root's beat). The existing `/structure` and `/levels` routes resolve a story id with the
+   story's access; `project_levels_not_editable` is gone. A scene save may name its beats' ids so nodes follow a
+   reordered beat; removing a beat that holds nodes is 409 `project_structure_conflict`.
+
+Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 
 ## Consequences

@@ -54,7 +54,7 @@ public sealed class ProjectLevelAccessTests(LorEvolveApiFactory factory) : IClas
             var levels = await Levels(client, film.Id);
             Assert.True(levels.IsEditable);
             var storyLevels = await Levels(client, story);
-            Assert.False(storyLevels.IsEditable);
+            Assert.True(storyLevels.IsEditable);
 
             var put = await PutLevels(client, film.Id, levels.Version, [.. levels.Levels.Select(level => Keep(level) with { Label = $"{who} {level.Key}" })]);
             var restore = await Restore(client, film.Id, mayWrite ? (await Saved(put)).Version : levels.Version);
@@ -64,8 +64,8 @@ public sealed class ProjectLevelAccessTests(LorEvolveApiFactory factory) : IClas
             if (mayWrite)
             {
                 await Saved(restore);
-                await Conflict(storyPut, ProjectLevels.LevelsNotEditableCode);
-                await Conflict(storyRestore, ProjectLevels.LevelsNotEditableCode);
+                await Saved(storyPut);
+                await Saved(storyRestore);
             }
             else
             {
@@ -77,6 +77,6 @@ public sealed class ProjectLevelAccessTests(LorEvolveApiFactory factory) : IClas
         }
 
         await PlotTestClient.WithDb(_factory, async db =>
-            Assert.False(await db.Set<ProjectLevel>().AnyAsync(level => level.ProjectId == film.Id || level.ProjectId == story)));
+            Assert.False(await db.Set<ProjectLevel>().AnyAsync(level => level.ProjectId == film.Id || level.StoryId == story)));
     }
 }
