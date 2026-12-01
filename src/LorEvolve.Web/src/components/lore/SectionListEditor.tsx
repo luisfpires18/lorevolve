@@ -28,6 +28,7 @@ export function SectionListEditor<Item extends { key: string } = DraftSection>({
   words,
   testIds,
   listId,
+  canRemove,
 }: {
   sections: readonly Item[]
   errors?: Record<string, string>
@@ -53,6 +54,8 @@ export function SectionListEditor<Item extends { key: string } = DraftSection>({
   }
   /** The list's id, for a caller that moves the focus into its rows. */
   listId?: string
+  /** A row that may not be removed has no Remove button (a built-in level); default every row. */
+  canRemove?: (section: Item, index: number) => boolean
 }) {
   const { t } = useI18n()
   const ids = testIds ?? {
@@ -110,17 +113,19 @@ export function SectionListEditor<Item extends { key: string } = DraftSection>({
                 testIds={{ up: ids.up(index), down: ids.down(index) }}
                 onMove={(step) => move(index, step)}
               />
-              <Button
-                tone="danger-quiet"
-                size="sm"
-                icon={Trash2}
-                className="fieldlist__delete"
-                onClick={() => remove(section.key)}
-                aria-label={said.removeLabel(section, index)}
-                data-testid={ids.remove(index)}
-              >
-                {said.remove}
-              </Button>
+              {canRemove && !canRemove(section, index) ? null : (
+                <Button
+                  tone="danger-quiet"
+                  size="sm"
+                  icon={Trash2}
+                  className="fieldlist__delete"
+                  onClick={() => remove(section.key)}
+                  aria-label={said.removeLabel(section, index)}
+                  data-testid={ids.remove(index)}
+                >
+                  {said.remove}
+                </Button>
+              )}
             </span>
           </li>
         ))}
