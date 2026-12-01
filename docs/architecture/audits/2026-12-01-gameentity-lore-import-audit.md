@@ -24,7 +24,7 @@ copy. Not an API failure, not a persistence or rendering failure.
 
 | # | Hypothesis | Result |
 | --- | --- | --- |
-| 1 | Silent no-op when nothing matches | **Held.** Reproduced in the UI and the API (cases A1, A6). Root cause above. |
+| 1 | Silent no-op when nothing matches | **Held.** Reproduced in the UI and the API (cases A1, A6, A7). Root cause above. |
 | 2 | Name, summary, article, aliases, tags not copied | **Held, by design.** The lore entity's summary, alias and tag did not arrive (A1). It adds to the confusion of 1. |
 | 3 | Game template field names differ from lore field names | **Held.** Starter lore types have 0 fields each; Game types have 1 or 2. Nothing can match by default. |
 | 4 | Link fields skipped when the project has no type of the target's type name | **Held, by design, and named.** `Home` (to a Location) is skipped and listed in `skipped` (A8). |
@@ -62,7 +62,7 @@ Steps are the plan's step 4. "UI" means through the page in the browser; "API" m
 | A4 | Option partly matching: `Grunt` (2 and 9) into a Map | API | `200`, `imported: [Supported players, Notes]`; the field holds only "2". "9" is dropped and not named. | "9" named as not imported | **Minor UI/API gap** |
 | A5 | Same name, different kind: `Short Relic` (`Notes`, `Cost` as ShortText) into the Unit after A2 | API | `200`, `imported: []`, `skipped: [Cost, Notes]`; the Unit keeps A2's values; `CanonEntityId` keeps Grunt (the first import) | As observed | Pass |
 | A6 | No field values: `Empty Soldier` into a Unit | API | `200`, both lists empty, no change | Message, as A1 | **UI failure** (same as A1) |
-| A7 | Picture only | Code | `ProjectEntityImportMapping.cs:54`: an Image field is never mapped and not added to `skipped`. A picture-only entity therefore takes the A6 path. Not run live (needs an upload). | Message, as A1 | Same as A1 |
+| A7 | Picture only: lore `Portrait Only` (Soldier) with a picture in its `Portrait` Image field and a profile picture, no other values, into a new Unit entry `UI Portrait` | UI | Both uploads `PUT .../field-images/{fieldId}` and `PUT .../image` -> `200`. Import `{"loreEntityId":"0871...","expectedVersion":1}` -> `200`, `imported: []`, `skipped: []`, `copied: []`. Page unchanged, no message. DB: the lore entity has 1 `EntityFieldImages` row and 1 `EntityImages` row; the game entry has 0 of each, 0 field values, `Version` 1, 1 revision, `CanonEntityId` = the lore id. A field picture lives in `EntityFieldImages`, not `EntityFieldValues`, so the import never sees it (the Image branch at `ProjectEntityImportMapping.cs:54` is not even reached). | Message, as A1 | **UI failure** (same as A1) |
 | A8 | Link field, target type exists (`Weapon` -> Item) and does not (`Home` -> Location) | API | `Weapon` imported and linked to the project entry `Game Sword`, which A1 had already made the copy of `Starter Sword` (`CanonEntityId`), so `copied: []` and no new copy. `Home` skipped and named. Second import: same, no duplicate copy. | As observed | Pass |
 | A9 | Re-import of the same lore entity | API | `200`, same lists, `Version` stays 2 (no change, no new revision) | As observed | Pass |
 | A10 | Stale version, two tabs | UI | Other tab imports `Grunt` (version 1 -> 2); this tab then imports `Starter Sword` with version 1 -> `409 project_entity_changed`. The page reloads the latest entry, but the message is the canon status text: "This entry changed after you opened it, so the status wasn't changed ... Choose the status again". | An import-specific message | **Minor UI failure** (wrong text) |
@@ -102,7 +102,8 @@ starter types, and the unversioned `CanonEntityId` change (noted here; low impac
 ## Regression tests for the fix
 
 - API, `tests/LorEvolve.Api.Tests/ProjectEntityImportTests.cs`: a lore entity with no values answers both lists empty
-  and leaves the entry unchanged; a picture-only entity likewise; a partly matching multi-select imports the match and
+  and leaves the entry unchanged; a picture-only entity (field picture and profile picture) likewise, with no picture
+  rows on the project entry; a partly matching multi-select imports the match and
   names the rest; a same-name different-kind field is skipped and named.
 - Playwright, one focused spec: open a game entry, press `import-lore-entity`, pick in `import-lore-picker`, and check
   the message and the entry for the empty case and the matching case.
@@ -112,4 +113,4 @@ starter types, and the unversioned `CanonEntityId` change (noted here; low impac
 - Text evidence: the request and response bodies and DB rows quoted above.
 - Screenshots (draft release `evidence-607-gameentity-lore-import`): `607-01-default-before.png`,
   `607-02-default-after.png`, `607-03-default-reload.png` (A1), `607-04-valid-after.png` (A2),
-  `607-05-stale-message.png` (A10).
+  `607-05-stale-message.png` (A10), `607-06-picture-only-after.png` (A7).
