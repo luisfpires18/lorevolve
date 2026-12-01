@@ -40,6 +40,8 @@ public sealed class ProjectNodeConfiguration : IEntityTypeConfiguration<ProjectN
         builder.Property(node => node.Caption).HasMaxLength(StructureLimits.ScriptFieldMaxLength);
         builder.Property(node => node.Sfx).HasMaxLength(StructureLimits.ScriptFieldMaxLength);
         builder.Property(node => node.Notes).HasMaxLength(StructureLimits.ScriptFieldMaxLength);
+        // No HasDefaultValue: it would read Idea (0) as unset. The migration sets Draft for existing rows.
+        builder.Property(node => node.CanonStatus).HasConversion<int>();
 
         builder.HasOne(node => node.Project)
             .WithMany()

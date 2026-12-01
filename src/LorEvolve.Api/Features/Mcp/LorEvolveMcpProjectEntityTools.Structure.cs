@@ -88,6 +88,7 @@ public sealed partial class LorEvolveMcpProjectEntityTools
                 node.Summary,
                 bodyLength = node.Body != null ? node.Body.Length : 0,
                 order = node.SortOrder,
+                node.CanonStatus,
             })
             .ToListAsync(cancellationToken);
 

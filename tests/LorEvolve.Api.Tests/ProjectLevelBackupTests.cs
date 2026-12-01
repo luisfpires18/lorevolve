@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Projects;
 using LorEvolve.Api.Features.Restore;
@@ -108,6 +109,53 @@ public sealed class ProjectLevelBackupTests(LorEvolveApiFactory factory) : IClas
 
         // With no saved levels the format's defaults apply, and they refuse the speech node.
         await AssertRefused(BackupIssueCodes.InvalidValue, levels => levels.Clear());
+    }
+
+    [Fact]
+    public async Task Each_node_status_round_trips_an_older_file_restores_draft_and_an_unknown_one_is_refused()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "nodestatusbackup");
+        var film = await NewProject(client, universe.Id, ProjectKind.Film, "feature-film");
+        var act = await Add(client, film.Id, "act");
+        var scene = await Add(client, film.Id, "scene", act.Id);
+        await Add(client, film.Id, "beat", scene.Id);
+        await WithDb(_factory, async db =>
+        {
+            foreach (var node in await db.ProjectNodes.Where(node => node.ProjectId == film.Id).ToListAsync())
+            {
+                node.CanonStatus = node.Level switch { "act" => CanonStatus.Idea, "beat" => CanonStatus.Canon, _ => CanonStatus.Draft };
+            }
+
+            await db.SaveChangesAsync();
+        });
+
+        async Task<Dictionary<string, CanonStatus>> StatusesOf(Guid universeId)
+        {
+            var statuses = new Dictionary<string, CanonStatus>();
+            await WithDb(_factory, async db =>
+            {
+                var copy = await db.CreativeProjects.AsNoTracking().SingleAsync(each => each.UniverseId == universeId);
+                foreach (var node in await db.ProjectNodes.AsNoTracking().Where(node => node.ProjectId == copy.Id).ToListAsync())
+                {
+                    statuses[node.Level] = node.CanonStatus;
+                }
+            });
+            return statuses;
+        }
+
+        var archive = await RawArchive(client, universe.Id);
+        var restored = await RestoreArchive(client, archive, "Status restored");
+        Assert.Equal(
+            new Dictionary<string, CanonStatus> { ["act"] = CanonStatus.Idea, ["scene"] = CanonStatus.Draft, ["beat"] = CanonStatus.Canon },
+            await StatusesOf(restored.Id));
+
+        // Version 62 knew no node status: every node restores Draft, even one the file says is Canon.
+        var older = await RestoreArchive(client, Downgrade(archive, 62), "Status older");
+        Assert.All((await StatusesOf(older.Id)).Values, status => Assert.Equal(CanonStatus.Draft, status));
+
+        var refusal = await Refused(await Validate(client, Rewrite(archive, root =>
+            Payload(root)["projectNodes"]![0]!["canonStatus"] = 7)));
+        Assert.Contains(BackupIssueCodes.InvalidValue, refusal.IssueCodes);
     }
 
     private static void RemoveSpeech(JsonObject payload)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Drawer } from '../Drawer'
 import { Field } from '../Field'
+import { CanonStatusPicker } from '../CanonStatusPicker'
 import { ComicArt, ComicPageEditor } from '../ComicPageEditor'
 import { ScriptField } from './ScriptPartFields'
 import { ART_LEVELS, PANEL_SCRIPT, type ProjectNodeSummary } from '../../projectEntities/structure'
@@ -45,6 +46,7 @@ export function NodeEditor({
         summary: draft.summary || null,
         body: draft.body,
         script: draft.script,
+        canonStatus: draft.canonStatus,
       },
       onSaved,
     )
@@ -92,6 +94,14 @@ export function NodeEditor({
             readOnly={!canEdit}
             onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
             data-testid="project-node-summary"
+          />
+          <CanonStatusPicker
+            field={{ label: t('projects.structure.statusLabel') }}
+            value={draft.canonStatus}
+            onChange={(canonStatus) => setDraft({ ...draft, canonStatus })}
+            optionTestId="project-node-canon-"
+            disabled={!canEdit}
+            testId="project-node-canon"
           />
           <Field
             label={

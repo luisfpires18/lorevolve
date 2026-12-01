@@ -349,6 +349,7 @@ Repository index. Paths and one-line responsibilities only.
 | `Features/DatabaseBackups/DatabaseBackupSetup.cs` | Registration and the store from settings (a half-configured store is a problem, never a fallback); Admin routes `GET /api/admin/database-backups`, `POST .../run` (202, 409 busy or not configured); `DatabaseBackupService`, the 15-minute schedule inside the web process. |
 | `Features/DatabaseBackups/DatabaseBackupCli.cs` | `LorEvolve.Api database-backup run \| list \| restore-drill`: the drill checks both SHA-256s, integrity and foreign keys, refuses unknown migrations, migrates the copy, reads every universe whole, optionally confirms media originals, times each step, never writes over the live file. |
 | `Features/Export/UniverseBackup.cs` | The backup format, as records. The contract the restore reads. |
+| `Features/Export/UniverseBackup.Versions.cs`, `UniverseBackup.VersionsEarly.cs` | `CurrentVersion` and the format's version history (32 onward, then 2 to 31). |
 | `Features/Export/UniverseBackupArchive.cs` | Archive layout, the media list, and the deterministic ZIP writer; `WriteMediaAsync` (originals by archive path, refusing a missing one) is shared with the readable export. |
 | `Features/Export/UniverseBackupBuilder.cs` | Reads one universe and its media in a single transaction, and orders every collection. |
 | `Features/Export/UniverseExportEndpoints.cs` | The export routes - `/export` (backup) and `/export/readable` (issue #11, ADR 0063), owner only - the download filenames, and the one failure both can have. |

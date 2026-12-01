@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ActionMenuItem } from '../ActionMenu'
+import { CanonBadge } from '../CanonBadge'
 import { TypeRow } from '../TypeRow'
 import { TypeRowActions } from '../TypeRowActions'
 import { useFold } from '../fold'
@@ -72,6 +73,7 @@ function OutlineNode({
       }}
       lead={leaf ? <span aria-hidden="true">{index + 1}</span> : undefined}
       count={capital(levelWord(node.level))}
+      badges={<CanonBadge status={node.canonStatus} testId={`project-node-canon-${node.id}`} />}
       actions={
         <>
           {levels.map((level) => (

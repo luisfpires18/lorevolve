@@ -164,6 +164,11 @@ public static partial class StructureEndpoints
             return Problems.Field(tooLong, "That text is too long.");
         }
 
+        if (request.CanonStatus is { } status && !Enum.IsDefined(status))
+        {
+            return Problems.Field("canonStatus", "That is not a canon status LorEvolve knows.");
+        }
+
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
         var node = await db.ProjectNodes
@@ -197,6 +202,7 @@ public static partial class StructureEndpoints
         node.Title = LoreValidation.Normalize(request.Title);
         node.Summary = LoreValidation.Normalize(request.Summary);
         node.Body = LoreValidation.Normalize(request.Body);
+        node.CanonStatus = request.CanonStatus ?? node.CanonStatus;
         node.UpdatedAt = DateTime.UtcNow;
         node.Version++;
 

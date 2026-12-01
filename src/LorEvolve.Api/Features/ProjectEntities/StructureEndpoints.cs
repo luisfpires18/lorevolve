@@ -65,6 +65,7 @@ public static partial class StructureEndpoints
                 node.Body != null ? node.Body.Length : 0,
                 node.SortOrder,
                 node.Version,
+                node.CanonStatus,
                 null,
                 node.BeatId))
             .ToListAsync(cancellationToken);
@@ -122,6 +123,7 @@ public static partial class StructureEndpoints
         node.CreatedAt,
         node.UpdatedAt,
         node.Version,
+        node.CanonStatus,
         node.Dialogue,
         node.Caption,
         node.Sfx,
