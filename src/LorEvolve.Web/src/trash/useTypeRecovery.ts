@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { errorText } from '../lib/errorText'
 import { t } from '../i18n'
 import { createRecoveryType, restoreWithType, typeRecovery } from './api'
-import { initialMapping, toRequest, type RecoveryMapping } from './trashTypeMapping'
+import { initialMapping, latestOnly, toRequest, type RecoveryMapping } from './trashTypeMapping'
 import type { TrashItem, TrashRecoveryRestored, TrashTypeRecoveryPreview } from './types'
 
 export type RecoveryMode = 'move' | 'create'
@@ -21,16 +21,21 @@ export function useTypeRecovery(universeId: string) {
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
   const [mapping, setMapping] = useState<RecoveryMapping>({})
+  // Reads overlap when the author changes the type quickly: only the newest may land.
+  const [reads] = useState(latestOnly)
 
   async function read(entry: TrashItem, entityTypeId?: string) {
+    const ticket = reads.next()
     setReadError(null)
     try {
       const next = await typeRecovery(universeId, entry.id, entityTypeId)
+      if (!reads.isCurrent(ticket)) return null
       setPreview(next)
       setMapping(next.target ? initialMapping(next.target.suggested) : {})
       return next
     } catch (error: unknown) {
-      setReadError(errorText(error, t('data.trash.recovery.readFailed')))
+      if (reads.isCurrent(ticket))
+        setReadError(errorText(error, t('data.trash.recovery.readFailed')))
       return null
     }
   }
@@ -46,6 +51,7 @@ export function useTypeRecovery(universeId: string) {
   }
 
   function close() {
+    reads.cancel()
     setItem(null)
     setPreview(null)
   }
@@ -53,6 +59,8 @@ export function useTypeRecovery(universeId: string) {
   function pickType(id: string) {
     setTypeId(id)
     setMapping({})
+    // The previous type's fields go at once, so Restore cannot send them while the new ones load.
+    setPreview((current) => (current ? { ...current, target: null } : current))
     if (item) void read(item, id || undefined)
   }
 
@@ -79,7 +87,10 @@ export function useTypeRecovery(universeId: string) {
 
   /** Restores into the picked type with the author's mapping. A refusal rejects, so the drawer keeps its message. */
   function restore(): Promise<TrashRecoveryRestored> {
-    if (!item || !preview?.target) return Promise.reject(new Error('Nothing to restore.'))
+    // Only the preview of the type now chosen: never one an older read left behind.
+    if (!item || !preview?.target || preview.target.entityTypeId !== typeId) {
+      return Promise.reject(new Error(t('data.trash.recovery.restoreFailed')))
+    }
     return restoreWithType(
       universeId,
       item.id,

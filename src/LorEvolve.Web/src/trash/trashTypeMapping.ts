@@ -56,3 +56,18 @@ export function toRequest(
     toFieldId: mapping[source.id] ?? null,
   }))
 }
+
+/**
+ * Lets only the newest of overlapping reads land: `next()` before a read, `isCurrent(ticket)` after it, and `cancel()`
+ * when the drawer closes, so an older answer never replaces the preview of the entry or type now chosen.
+ */
+export function latestOnly() {
+  let newest = 0
+  return {
+    next: () => ++newest,
+    isCurrent: (ticket: number) => ticket === newest,
+    cancel: () => {
+      newest += 1
+    },
+  }
+}

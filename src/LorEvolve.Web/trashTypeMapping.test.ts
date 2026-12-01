@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   choicesFor,
   initialMapping,
+  latestOnly,
   mappingState,
   toRequest,
 } from './src/trash/trashTypeMapping.ts'
@@ -76,4 +77,14 @@ test('a source field is offered same-kind targets only', () => {
     choicesFor(sources[1], targets).map((field) => field.id),
     ['badge'],
   )
+})
+
+test('an older read that answers late does not land, and none lands after close', () => {
+  const reads = latestOnly()
+  const first = reads.next()
+  const second = reads.next()
+  assert.equal(reads.isCurrent(first), false)
+  assert.equal(reads.isCurrent(second), true)
+  reads.cancel()
+  assert.equal(reads.isCurrent(second), false)
 })
