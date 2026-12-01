@@ -52,7 +52,7 @@ namespace LorEvolve.Api.Features.Trash;
 /// </summary>
 internal static class TrashPermanentDelete
 {
-    /// <summary>The most rows one bulk delete may name. A Trash page is at most 50; this leaves room without a second limit.</summary>
+    /// <summary>The most rows one bulk delete may name. A selection of any size goes in batches of this size.</summary>
     public const int BulkDeleteMaxItems = 100;
 
     /// <summary>The 409's code when a selected row is no longer in the Trash as what it was selected as.</summary>
