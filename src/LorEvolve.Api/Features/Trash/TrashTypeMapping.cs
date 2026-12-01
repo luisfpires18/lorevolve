@@ -25,15 +25,24 @@ internal static class TrashTypeMapping
         List<string> DiscardedValues,
         List<string> DiscardedPictures);
 
-    internal static async Task<List<Source>> SourcesAsync(LorEvolveDbContext db, Guid entityId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The entry's fields to map. A picture in an archived field is one too unless the target's lineage still holds that
+    /// field (the type change keeps it there): a parent can archive an inherited field after the tombstone, and the move
+    /// would otherwise delete that picture without the author choosing it. <paramref name="lineage"/> null (no target yet)
+    /// lists every such picture.
+    /// </summary>
+    internal static async Task<List<Source>> SourcesAsync(
+        LorEvolveDbContext db, Guid entityId, IReadOnlyCollection<Guid>? lineage, CancellationToken cancellationToken)
     {
         var values = await db.EntityFieldValues.AsNoTracking()
             .Include(value => value.FieldDefinition)
             .Include(value => value.Option)
             .Where(value => value.EntityId == entityId && value.FieldDefinition!.ArchivedAt == null)
             .ToListAsync(cancellationToken);
+        List<Guid> kept = [.. lineage ?? []];
         var pictured = await db.EntityFieldImages.AsNoTracking()
-            .Where(image => image.EntityId == entityId && image.FieldDefinition!.ArchivedAt == null)
+            .Where(image => image.EntityId == entityId
+                && (image.FieldDefinition!.ArchivedAt == null || !kept.Contains(image.FieldDefinition.EntityTypeId)))
             .Select(image => image.FieldDefinition!)
             .ToListAsync(cancellationToken);
 
@@ -56,10 +65,8 @@ internal static class TrashTypeMapping
 
     /// <summary>The active fields a type has, its own and every ancestor's, with their options.</summary>
     internal static async Task<List<EntityFieldDefinition>> TargetFieldsAsync(
-        LorEvolveDbContext db, Guid universeId, Guid? projectId, Guid typeId, CancellationToken cancellationToken)
+        LorEvolveDbContext db, List<Guid> lineage, CancellationToken cancellationToken)
     {
-        var lineage = await EntityEndpoints.FieldLineageAsync(db, universeId, typeId, cancellationToken, projectId);
-
         return await db.EntityFieldDefinitions.AsNoTracking()
             .Include(field => field.Options)
             .Where(field => lineage.Contains(field.EntityTypeId) && field.ArchivedAt == null)
@@ -71,15 +78,17 @@ internal static class TrashTypeMapping
     /// The pairings offered before the author decides: a field the target also has (an inherited one) maps to itself,
     /// otherwise the first unused target field of the same kind and name whose options cover every chosen text.
     /// </summary>
-    internal static List<TrashRecoveryFieldMapping> Suggest(List<Source> sources, List<EntityFieldDefinition> targets)
+    internal static List<TrashRecoveryFieldMapping> Suggest(
+        List<Source> sources, List<EntityFieldDefinition> targets, IReadOnlyCollection<(Guid From, Guid To)> refused)
     {
         var taken = new HashSet<Guid>();
         var suggested = new List<TrashRecoveryFieldMapping>();
 
         foreach (var source in sources)
         {
-            var match = targets.FirstOrDefault(target => target.Id == source.Field.Id)
+            var match = targets.FirstOrDefault(target => target.Id == source.Field.Id && !refused.Contains((source.Field.Id, target.Id)))
                 ?? targets.FirstOrDefault(target => !taken.Contains(target.Id)
+                    && !refused.Contains((source.Field.Id, target.Id))
                     && target.Kind == source.Field.Kind
                     && string.Equals(target.Name, source.Field.Name, StringComparison.OrdinalIgnoreCase)
                     && OptionIds(source, target) is not null);

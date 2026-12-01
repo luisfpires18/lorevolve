@@ -319,15 +319,13 @@ public sealed partial class NestedTypeTests(LorEvolveApiFactory factory) : IClas
         var detail = JsonDocument.Parse(await both.Content.ReadAsStringAsync()).RootElement.GetProperty("detail").GetString()!;
         Assert.StartsWith("Runes can't be deleted because 1 entry still uses it, and it still contains 3 nested types.", detail, StringComparison.Ordinal);
 
-        // Once the children and the entry are gone - the Trash still counting - it goes.
+        // Once the children are gone and the entry is in the Trash, it goes: the Trash keeps it as a deleted type (#610).
         foreach (var child in children.Skip(1))
         {
             (await client.DeleteAsync(TypePath(u, child.Id))).EnsureSuccessStatusCode();
         }
 
         (await client.DeleteAsync($"/api/universes/{u}/entities/{entry}")).EnsureSuccessStatusCode();
-        Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync(TypePath(u, runes.Id))).StatusCode);
-        (await client.DeleteAsync($"/api/universes/{u}/trash/{entry}")).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(TypePath(u, runes.Id))).StatusCode);
     }
 

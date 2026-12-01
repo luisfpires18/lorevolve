@@ -562,7 +562,7 @@ public sealed class TrashEndpointTests(LorEvolveApiFactory factory) : IClassFixt
     // ---------- What a type deletion has to notice ----------
 
     [Fact]
-    public async Task A_type_still_used_only_by_a_trashed_entry_cannot_be_deleted()
+    public async Task A_type_used_only_by_a_trashed_entry_is_deleted_and_the_entry_waits_for_another_type()
     {
         var (client, universe, _) = await World("trtype");
 
@@ -575,17 +575,12 @@ public sealed class TrashEndpointTests(LorEvolveApiFactory factory) : IClassFixt
         var entry = await Create(client, universe.Id, relic, "The Grey Key");
         await Trashed(client, universe.Id, entry.Id);
 
-        var refused = await client.DeleteAsync($"/api/universes/{universe.Id}/entity-types/{relic}");
-
-        // The foreign key is Restrict precisely so a type cannot be pulled out from under lore
-        // that is still restorable. The wording has to say the Trash counts, or the author is
-        // told to move something they cannot see.
+        // Entries in the Trash keep a deleted type as a tombstone (#610): the delete goes through, and the plain restore
+        // refuses the entry until the author chooses another type for it.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/universes/{universe.Id}/entity-types/{relic}")).StatusCode);
+        var refused = await client.PostAsync($"/api/universes/{universe.Id}/trash/{entry.Id}/restore", null);
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Contains("Trash", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
-
-        // And the entry it was protecting still restores whole.
-        await Restored(client, universe.Id, entry.Id);
-        Assert.Equal("The Grey Key", (await Detail(client, universe.Id, entry.Id)).Name);
+        Assert.Contains(TrashTypeRecovery.TypeDeletedCode, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]

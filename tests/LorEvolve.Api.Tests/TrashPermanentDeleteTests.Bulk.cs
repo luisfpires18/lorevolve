@@ -422,7 +422,7 @@ public sealed partial class TrashPermanentDeleteTests
     }
 
     [Fact]
-    public async Task Bulk_frees_a_type_held_only_by_the_erased_entries()
+    public async Task Bulk_erasing_the_last_entries_of_a_deleted_type_purges_it()
     {
         var (client, universe) = await SignedInWithUniverse(_factory, "pdbtype");
         var u = universe.Id;
@@ -432,11 +432,11 @@ public sealed partial class TrashPermanentDeleteTests
         await Deleted(client, EntityPath(u, first.Id));
         await Deleted(client, EntityPath(u, second.Id));
 
-        Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}")).StatusCode);
 
         (await Bulk(client, u, new(TrashItemKind.Entry, first.Id), new(TrashItemKind.Entry, second.Id))).EnsureSuccessStatusCode();
 
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}")).StatusCode);
+        await WithDb(_factory, async db => Assert.False(await db.EntityTypes.IgnoreQueryFilters().AnyAsync(type => type.Id == location)));
     }
 
     // ---------- World rules ----------

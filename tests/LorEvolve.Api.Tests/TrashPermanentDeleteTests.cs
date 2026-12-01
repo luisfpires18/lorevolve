@@ -277,9 +277,6 @@ public sealed partial class TrashPermanentDeleteTests(LorEvolveApiFactory factor
 
         await Deleted(client, EntityPath(u, harbour.Id));
 
-        var typeInUse = await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}");
-        Assert.Equal(HttpStatusCode.Conflict, typeInUse.StatusCode);
-        Assert.Contains("entity_type_in_use", await typeInUse.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.Equal(
             HttpStatusCode.Conflict,
             (await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}/fields/{climate}")).StatusCode);

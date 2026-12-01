@@ -1,6 +1,8 @@
 import { t, useI18n } from '../i18n'
 import { useUniverseAccess } from '../universes/access'
+import { useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
+import { useConfirmFocus } from '../lib/useConfirmFocus'
 import { useAuth } from '../auth/useAuth'
 import { EmptyState } from '../components/EmptyState'
 import type { WorkspaceContext } from './UniverseWorkspace'
@@ -10,11 +12,13 @@ import { TrashNotices } from '../components/trash/TrashNotices'
 import { PagedList } from '../components/Pager'
 import { TrashRow } from '../components/trash/TrashRow'
 import { TrashSelectBar } from '../components/trash/TrashSelectBar'
+import { RestoreTypeDrawer } from '../components/trash/RestoreTypeDrawer'
 import { trashActions } from '../trash/trashActions'
 import { trashSelectionActions } from '../trash/trashSelectionActions'
 import { keyOf } from '../trash/trashText'
 import { useTrashReads } from '../trash/useTrashReads'
 import { useTrashState } from '../trash/useTrashState'
+import { useTypeRecovery } from '../trash/useTypeRecovery'
 
 /**
  * What this universe has thrown away, and the one thing to do about each of it.
@@ -50,7 +54,23 @@ export default function UniverseTrash() {
     bulkPanelRef,
   } = trash
   const { load } = useTrashReads({ ...trash, universe })
-  const rowActions = trashActions({ ...trash, access, universe, refreshProjects, user, load })
+  const recovery = useTypeRecovery(universe.id)
+  // Cancelling a recovery hands the focus back to the Restore button that asked, once the drawer has gone.
+  const recoveryPanel = useRef<HTMLElement | null>(null)
+  useConfirmFocus(recovery.item, recoveryPanel, () => {
+    const id = trash.returnFocusTo.current
+    trash.returnFocusTo.current = null
+    return id ? trash.restoreButtons.current.get(id) : null
+  })
+  const rowActions = trashActions({
+    ...trash,
+    access,
+    universe,
+    refreshProjects,
+    user,
+    load,
+    recover: recovery.open,
+  })
 
   const result = state.kind === 'ready' ? state.value : null
   const pageItems = result?.items ?? []
@@ -72,7 +92,8 @@ export default function UniverseTrash() {
   })
   const { bulkErase, cancelBulkErase } = selectionActions
 
-  const busy = restoring !== null || confirming !== null || erasing !== null
+  const busy =
+    restoring !== null || confirming !== null || erasing !== null || recovery.item !== null
 
   return (
     <article className="trash">
@@ -115,6 +136,20 @@ export default function UniverseTrash() {
           }
           onPage={setPage}
           disabled={selectionLocked}
+        />
+      ) : null}
+
+      {recovery.item ? (
+        <RestoreTypeDrawer
+          recovery={recovery}
+          onRestored={(restored) => {
+            if (recovery.item) rowActions.recovered(recovery.item, restored, recovery.keepPrivate)
+            recovery.close()
+          }}
+          onCancel={() => {
+            if (recovery.item) rowActions.recoveryCancelled(recovery.item)
+            recovery.close()
+          }}
         />
       ) : null}
 

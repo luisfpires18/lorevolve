@@ -29,12 +29,13 @@ public sealed record TrashRecoverySourceField(
 /// <summary>A live type of the entry's scope it can be restored into.</summary>
 public sealed record TrashRecoveryTypeOption(Guid Id, string Name, string? Icon, string? AccentColor);
 
-/// <summary>The picked type's active fields (own and inherited), the suggested pairings and the required fields none fills.</summary>
+/// <summary>The picked type's active fields (own and inherited), the suggested pairings, the required fields none fills and the pairs whose link the field's limit refuses.</summary>
 public sealed record TrashRecoveryTarget(
     Guid EntityTypeId,
     IReadOnlyList<TrashRecoveryTargetField> Fields,
     IReadOnlyList<TrashRecoveryFieldMapping> Suggested,
-    IReadOnlyList<Guid> RequiredUnmapped);
+    IReadOnlyList<Guid> RequiredUnmapped,
+    IReadOnlyList<TrashRecoveryFieldMapping> Refused);
 
 public sealed record TrashRecoveryTargetField(
     Guid Id,
@@ -53,7 +54,8 @@ public sealed record TrashRecoveryTypeRequest(string? Name);
 public sealed record TrashRecoveryTypeCreated(Guid Id, string Name);
 
 /// <summary>Restore into <c>EntityTypeId</c>, naming every source field once.</summary>
-public sealed record TrashRecoveryRestoreRequest(Guid EntityTypeId, IReadOnlyList<TrashRecoveryFieldMapping>? Fields);
+public sealed record TrashRecoveryRestoreRequest(
+    Guid EntityTypeId, IReadOnlyList<TrashRecoveryFieldMapping>? Fields, bool KeepPrivate = false);
 
 /// <summary>The restored entry, and what the author chose not to keep: values stay readable in History, pictures are gone.</summary>
 public sealed record TrashRecoveryRestored(

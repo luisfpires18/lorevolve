@@ -520,6 +520,7 @@ public static class ProjectEntityTypeEndpoints
             return denied;
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var type = await EntityTypeTombstones.ProjectTypes(db, projectId)
             .FirstOrDefaultAsync(candidate => candidate.Id == typeId, cancellationToken);
 
@@ -528,10 +529,9 @@ public static class ProjectEntityTypeEndpoints
             return Results.NotFound();
         }
 
-        // An entry of this type, in the Trash or not, keeps it: deleting the type would leave the entry pointing at
-        // nothing. The entries are moved to another type first, which is the author's decision and not this route's.
+        // A live entry keeps it; entries in the Trash keep a deleted type as a tombstone (#610), the shared core's call.
         var entries = await db.Entities.IgnoreQueryFilters()
-            .CountAsync(entry => entry.EntityTypeId == typeId, cancellationToken);
+            .CountAsync(entry => entry.EntityTypeId == typeId && entry.DeletedAt == null, cancellationToken);
 
         if (entries > 0)
         {
@@ -544,7 +544,7 @@ public static class ProjectEntityTypeEndpoints
                 extensions: new Dictionary<string, object?> { ["code"] = TypeInUseCode });
         }
 
-        var children = await db.EntityTypes.IgnoreQueryFilters()
+        var children = await EntityTypeTombstones.ProjectTypes(db, projectId)
             .CountAsync(candidate => candidate.ParentId == typeId, cancellationToken);
 
         if (children > 0)
@@ -558,10 +558,9 @@ public static class ProjectEntityTypeEndpoints
                 extensions: new Dictionary<string, object?> { ["code"] = TypeHasChildrenCode });
         }
 
-        db.EntityTypes.Remove(type);
-        await db.SaveChangesAsync(cancellationToken);
-
-        return Results.NoContent();
+        var deleted = await EntityTypeTombstones.DeleteAsync(db, type, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return deleted;
     }
 
     private static async Task<IResult> AddFieldAsync(

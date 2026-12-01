@@ -41,6 +41,102 @@ public static class EntityTypeTombstones
             .ExecuteDeleteAsync(cancellationToken);
     }
 
+    /// <summary>The marker on the 409 for deleting a type that something only the Trash holds still needs (#610).</summary>
+    public const string TrashBlockedCode = "entity_type_trash_blocked";
+
+    /// <summary>
+    /// The delete both type routes share (Lore and project, #610), called inside the route's transaction once it has refused
+    /// live entries and live nested types. A live type's link field limited to this one refuses as it always did. Then what
+    /// only the Trash holds: a deleted nested type or a deleted type's link field (a hard delete would orphan the one and
+    /// break the other's key), or a trashed entry whose archived-field values or era values no move could keep. Otherwise
+    /// the type goes: removed when nothing uses it, tombstoned when trashed entries do, so they stay recoverable.
+    /// </summary>
+    public static async Task<IResult> DeleteAsync(LorEvolveDbContext db, EntityType type, CancellationToken cancellationToken)
+    {
+        var typeId = type.Id;
+
+        // Unfiltered, so a deleted type's link field is seen too. A field of this type linking to its own kind goes with it.
+        // An archived field counts and says so (Issue #39): its limit and links are kept.
+        var targeting = await db.EntityFieldDefinitions.AsNoTracking()
+            .Where(field => field.TargetEntityTypeId == typeId && field.EntityTypeId != typeId)
+            .Join(
+                db.EntityTypes.IgnoreQueryFilters(),
+                field => field.EntityTypeId,
+                owner => owner.Id,
+                (field, owner) => new { field.Name, Owner = owner.Name, Archived = field.ArchivedAt != null, Deleted = owner.Tombstone != null })
+            .ToListAsync(cancellationToken);
+        var live = targeting.Where(field => !field.Deleted)
+            .OrderBy(field => field.Owner, StringComparer.Ordinal)
+            .ThenBy(field => field.Name, StringComparer.Ordinal)
+            .ToList();
+
+        if (live.Count > 0)
+        {
+            var first = live[0];
+            var others = live.Count - 1;
+            return Results.Problem(
+                title: "Type is in use",
+                detail: $"{type.Name} can't be deleted because the field \"{first.Name}\"{EntityTypeEndpoints.ArchivedMark(first.Archived)} on {first.Owner}"
+                    + (others == 0 ? string.Empty : others == 1 ? " and 1 other field" : $" and {others} other fields")
+                    + " can only link to it. Change those fields to allow another type first.",
+                statusCode: StatusCodes.Status409Conflict,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["code"] = EntityTypeEndpoints.TypeTargetedCode,
+                    ["fieldCount"] = live.Count,
+                });
+        }
+
+        // The routes refused live nested types, so any child left is a deleted one.
+        if (targeting.Count > 0
+            || await db.EntityTypes.IgnoreQueryFilters().AnyAsync(child => child.ParentId == typeId, cancellationToken))
+        {
+            return TrashBlocked(
+                $"{type.Name} can't be deleted because entries in the Trash still depend on it: a deleted type that holds them "
+                    + "is nested in it or links to it. Delete those entries from the Trash, or restore them into another type, first.",
+                null);
+        }
+
+        // The retype a recovery runs refuses these (entity_type_change_archived, entity_type_change_progression), so a
+        // tombstone would hold an entry no restore could bring back.
+        var held = await db.Entities.IgnoreQueryFilters()
+            .CountAsync(
+                entity => entity.EntityTypeId == typeId
+                    && (db.EntityFieldValues.Any(value => value.EntityId == entity.Id && value.FieldDefinition!.ArchivedAt != null)
+                        || db.EntityFieldImages.Any(image => image.EntityId == entity.Id
+                            && db.EntityFieldDefinitions.Any(field => field.Id == image.FieldDefinitionId && field.ArchivedAt != null))
+                        || db.EntityEraFieldValues.Any(value => value.EntityEra!.EntityId == entity.Id)),
+                cancellationToken);
+
+        if (held > 0)
+        {
+            return TrashBlocked(
+                held == 1
+                    ? $"{type.Name} can't be deleted because 1 entry in the Trash holds values only this type can show: an archived field's value or picture, or an era's own value. Restore it and clear those values, or delete it from the Trash, first."
+                    : $"{type.Name} can't be deleted because {held} entries in the Trash hold values only this type can show: an archived field's value or picture, or an era's own value. Restore them and clear those values, or delete them from the Trash, first.",
+                held);
+        }
+
+        if (await db.Entities.IgnoreQueryFilters().AnyAsync(entity => entity.EntityTypeId == typeId, cancellationToken))
+        {
+            await TombstoneAsync(db, type, DateTime.UtcNow, cancellationToken);
+        }
+        else
+        {
+            db.EntityTypes.Remove(type);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static IResult TrashBlocked(string detail, int? entryCount) =>
+        Results.Problem(
+            title: "Type is in use",
+            detail: detail,
+            statusCode: StatusCodes.Status409Conflict,
+            extensions: new Dictionary<string, object?> { ["code"] = TrashBlockedCode, ["entryCount"] = entryCount });
+
     /// <summary>Every tombstone of the universe through <see cref="PurgeUnusedAsync(LorEvolveDbContext, IReadOnlyCollection{Guid}, CancellationToken)"/>: after an erase.</summary>
     public static async Task PurgeUnusedAsync(LorEvolveDbContext db, Guid universeId, CancellationToken cancellationToken) =>
         await PurgeUnusedAsync(

@@ -53,7 +53,10 @@ public static class TrashTypeRecovery
         }
 
         var (entity, type) = found;
-        var sources = await TrashTypeMapping.SourcesAsync(db, entityId, cancellationToken);
+        var lineage = entityTypeId is { } chosen
+            ? await EntityEndpoints.FieldLineageAsync(db, universeId, chosen, cancellationToken, entity.ProjectId)
+            : null;
+        var sources = await TrashTypeMapping.SourcesAsync(db, entityId, lineage, cancellationToken);
         var eligible = await TrashTypeMapping.Eligible(db, universeId, entity.ProjectId)
             .OrderBy(candidate => candidate.DisplayOrder).ThenBy(candidate => candidate.Name)
             .Select(candidate => new TrashRecoveryTypeOption(candidate.Id, candidate.Name, candidate.Icon, candidate.AccentColor))
@@ -70,15 +73,19 @@ public static class TrashTypeRecovery
                 });
             }
 
-            var fields = await TrashTypeMapping.TargetFieldsAsync(db, universeId, entity.ProjectId, picked, cancellationToken);
-            var suggested = TrashTypeMapping.Suggest(sources, fields);
+            var fields = await TrashTypeMapping.TargetFieldsAsync(db, lineage!, cancellationToken);
+            var refused = await TrashTypeLinks.RefusedAsync(
+                db, universeId, entity.ProjectId, sources, fields,
+                sources.SelectMany(source => fields.Select(field => (source.Field.Id, field.Id))), cancellationToken);
+            var suggested = TrashTypeMapping.Suggest(sources, fields, refused);
             target = new TrashRecoveryTarget(
                 picked,
                 [.. fields.Select(field => new TrashRecoveryTargetField(
                     field.Id, field.Name, field.Kind, field.IsRequired,
                     [.. field.Options.OrderBy(option => option.DisplayOrder).Select(option => option.Value)], field.TargetEntityTypeId))],
                 suggested,
-                [.. fields.Where(field => field.IsRequired && suggested.All(pair => pair.ToFieldId != field.Id)).Select(field => field.Id)]);
+                [.. fields.Where(field => field.IsRequired && suggested.All(pair => pair.ToFieldId != field.Id)).Select(field => field.Id)],
+                [.. refused.Select(pair => new TrashRecoveryFieldMapping(pair.From, pair.To))]);
         }
 
         var projectName = entity.ProjectId is { } projectId
@@ -136,7 +143,8 @@ public static class TrashTypeRecovery
         }
 
         // Whoever may restore but not publish gets the entry back private, as the plain restore does (ADR 0041 amendment).
-        var keepPublication = UniverseAccess.Allows(role, UniverseCapability.Publish);
+        // The author's "restore private" answer rides in the request, so the restore and the private choice commit together.
+        var keepPublication = UniverseAccess.Allows(role, UniverseCapability.Publish) && !request.KeepPrivate;
         var actor = principal.RequireUserId();
 
         var result = await gate.RunAsync(
@@ -157,8 +165,10 @@ public static class TrashTypeRecovery
                     });
                 }
 
-                var sources = await TrashTypeMapping.SourcesAsync(db, entityId, token);
-                var targets = await TrashTypeMapping.TargetFieldsAsync(db, universeId, entity.ProjectId, request.EntityTypeId, token);
+                // Sources are read here too: a picture field archived since the preview must be mapped or knowingly dropped.
+                var lineage = await EntityEndpoints.FieldLineageAsync(db, universeId, request.EntityTypeId, token, entity.ProjectId);
+                var sources = await TrashTypeMapping.SourcesAsync(db, entityId, lineage, token);
+                var targets = await TrashTypeMapping.TargetFieldsAsync(db, lineage, token);
                 var (plan, refused) = TrashTypeMapping.Check(sources, targets, request.Fields ?? []);
                 refused ??= await TrashTypeLinks.LinkRefusalAsync(db, universeId, entity.ProjectId, sources, targets, request.Fields ?? [], token);
 

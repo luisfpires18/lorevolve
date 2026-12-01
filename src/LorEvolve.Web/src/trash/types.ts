@@ -63,6 +63,8 @@ export const TrashBlock = {
   // 2 was "its arc is in the Trash", which only a plot beat could be (ADR 0070).
   /** An entry a relationship connects is in the Trash: that entry comes back first. */
   EntryInTrash: 3,
+  /** Its type was deleted while it waited here: restoring it asks for another type (#610). */
+  TypeDeleted: 4,
 } as const
 
 export type TrashBlockValue = (typeof TrashBlock)[keyof typeof TrashBlock]
@@ -130,4 +132,54 @@ export interface TrashBulkErased {
   deleted: number
   erasedEntryIds: string[]
   erasedSceneIds: string[]
+}
+
+/** Mirrors `TrashRecoverySourceField`: a field of the deleted type the entry holds a value or picture in. */
+export interface TrashRecoverySourceField {
+  id: string
+  name: string
+  kind: number
+  value: string | null
+  optionTexts: string[]
+  linkTargetTypeId: string | null
+  hasPicture: boolean
+}
+
+/** Mirrors `TrashRecoveryTargetField`: an active field of the picked type, own or inherited. */
+export interface TrashRecoveryTargetField {
+  id: string
+  name: string
+  kind: number
+  isRequired: boolean
+  options: string[]
+  linkTargetTypeId: string | null
+}
+
+/** One source field and where it goes; `toFieldId: null` is the author's "do not keep". */
+export interface TrashRecoveryFieldMapping {
+  fromFieldId: string
+  toFieldId: string | null
+}
+
+/** Mirrors `TrashTypeRecoveryPreview`: what the entry holds and where it may go. */
+export interface TrashTypeRecoveryPreview {
+  originalTypeName: string
+  scope: { projectId: string | null; projectName: string | null }
+  sourceFields: TrashRecoverySourceField[]
+  eligibleTypes: { id: string; name: string; icon: string | null; accentColor: string | null }[]
+  target: {
+    entityTypeId: string
+    fields: TrashRecoveryTargetField[]
+    suggested: TrashRecoveryFieldMapping[]
+    requiredUnmapped: string[]
+    /** Pairs whose link the target field's type or group limit refuses, by the API's one rule. */
+    refused: TrashRecoveryFieldMapping[]
+  } | null
+}
+
+/** What a recovery restore answers: the entry's id, and the fields the author chose not to keep. */
+export interface TrashRecoveryRestored {
+  entry: { id: string }
+  discardedValues: string[]
+  discardedPictures: string[]
 }

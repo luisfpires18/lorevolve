@@ -89,7 +89,7 @@ function projectComponents(): string[] {
 // taken off. Stage 10a took off TemplateFields, SchemaTypeFields and FieldForm; stage 10b ProjectCard, Production and
 // SagasUnassigned; stage 11a OutlineItem, ArcSection, ChapterSection, FoldToggle, LoreReference and LoreReorderHandle; stage 11b
 // SceneBeatsField and StoryPartPublication. The story drawers lane merged ChapterForm and PlotArcForm into StoryPartForm,
-// and moved NameSummaryDrawer's and PickOneDrawer's shared shell into SimpleFormDrawer.
+// and moved NameSummaryDrawer's and PickOneDrawer's shared shell into SimpleFormDrawer, shared with the Trash since #639.
 const PROJECT_COMPONENTS: string[] = [
   'src/components/ChapterPages.tsx',
   'src/components/CinemaSagas.tsx',
@@ -115,7 +115,6 @@ const PROJECT_COMPONENTS: string[] = [
   'src/components/SceneContext.tsx',
   'src/components/SceneForm.tsx',
   'src/components/ShelfCard.tsx',
-  'src/components/SimpleFormDrawer.tsx',
   'src/components/StoryForm.tsx',
   'src/components/StoryPartForm.tsx',
   'src/components/StoryRedirect.tsx',
