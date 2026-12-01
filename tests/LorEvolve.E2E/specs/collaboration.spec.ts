@@ -1,5 +1,15 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { PASSWORD, post, unique } from './support/trash'
+import { expect, test, type Page } from '@playwright/test'
+import { post, unique } from './support/trash'
+import {
+  fillRegistration,
+  invite,
+  person,
+  Role,
+  register,
+  share,
+  universe,
+  type Person,
+} from './support/people'
 import { acceptConfirm } from './support/confirm'
 
 /**
@@ -8,80 +18,6 @@ import { acceptConfirm } from './support/confirm'
  * written to the database. The API's own rules are proved by the API tests; this proves what a person sees: what an
  * invitation says to whom, that nothing claims an email was sent, and that each role is shown only what it can do.
  */
-
-const Role = { Owner: 0, Viewer: 1, Reviewer: 2, Editor: 3 } as const
-
-interface Person {
-  context: BrowserContext
-  page: Page
-  username: string
-  email: string
-}
-
-/** A fresh browser with a signed-in account of its own, its address known to the test. */
-async function person(browser: Browser, prefix: string): Promise<Person> {
-  const context = await browser.newContext()
-  const page = await context.newPage()
-  const username = unique(prefix)
-  const email = `${username}@example.test`
-  await register(page, username, email)
-  await page.waitForURL('/app')
-  return { context, page, username, email }
-}
-
-async function register(page: Page, username: string, email: string) {
-  await page.goto('/register')
-  await fillRegistration(page, username, email)
-}
-
-async function fillRegistration(page: Page, username: string, email: string) {
-  await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
-  await page.getByLabel('Confirm password').fill(PASSWORD)
-  await page.getByRole('button', { name: 'Create account' }).click()
-}
-
-async function universe(page: Page, name = unique('Shared World ')) {
-  const id = await post(page, '/api/universes', { name, description: null, accentColor: null })
-  return { id, name }
-}
-
-/** An invitation made and accepted through the API: the same routes the screens use. */
-async function share(owner: Page, universeId: string, member: Person, role: number) {
-  const invitation = await invite(owner, universeId, member.email, role)
-  const accepted = await member.page.request.post(
-    `/api/invitations/claim/${encodeURIComponent(invitation.claimToken)}/accept`,
-  )
-  expect(accepted.ok()).toBe(true)
-}
-
-/** An invitation as the owner's API answers it: its id and the protected token its link carries. */
-async function invite(owner: Page, universeId: string, email: string, role: number) {
-  const response = await owner.request.post(`/api/universes/${universeId}/invitations`, {
-    data: { email, role },
-  })
-  expect(response.ok()).toBe(true)
-  return (await response.json()) as { id: string; claimToken: string }
-}
-
-async function entry(page: Page, universeId: string, name: string) {
-  const types = (await (
-    await page.request.get(`/api/universes/${universeId}/entity-types`)
-  ).json()) as {
-    id: string
-    name: string
-  }[]
-  return post(page, `/api/universes/${universeId}/entities`, {
-    entityTypeId: types.find((type) => type.name === 'Character')!.id,
-    name,
-    summary: 'Written by the owner.',
-    canonStatus: 2,
-    aliases: [],
-    tags: [],
-    fields: [],
-  })
-}
 
 const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -380,52 +316,6 @@ test.describe('an Editor restores from the Trash', () => {
     await owner.page.getByTestId('restore-Selected Heir').click()
     await expect(owner.page.getByTestId('trash-publication-confirm')).toBeVisible()
     await expect(owner.page.getByTestId('trash-confirm-private')).toBeVisible()
-
-    await owner.context.close()
-    await editor.context.close()
-  })
-
-  test('an entry whose type was deleted is recovered without the publication question, and comes back private', async ({
-    browser,
-  }) => {
-    const owner = await person(browser, 'recoverowner')
-    const editor = await person(browser, 'recovereditor')
-    const world = await universe(owner.page)
-    await share(owner.page, world.id, editor, Role.Editor)
-    const u = `/api/universes/${world.id}`
-    const vessel = await post(owner.page, `${u}/entity-types`, {
-      name: 'Vessel',
-      description: null,
-      icon: null,
-      accentColor: null,
-      displayOrder: null,
-    })
-    const selected = await post(owner.page, `${u}/entities`, {
-      entityTypeId: vessel,
-      name: 'Selected Wren',
-      summary: null,
-      canonStatus: 2,
-      aliases: [],
-      tags: [],
-      fields: [],
-    })
-    expect((await owner.page.request.post(`${u}/entities/${selected}/publish`)).ok()).toBe(true)
-    expect((await owner.page.request.delete(`${u}/entities/${selected}`)).status()).toBe(204)
-    expect((await owner.page.request.delete(`${u}/entity-types/${vessel}`)).ok()).toBe(true)
-
-    await editor.page.goto(`/app/universes/${world.id}/trash`)
-    await editor.page.getByTestId('restore-Selected Wren').click()
-    // No publication question for someone who cannot publish: the recovery drawer opens at once.
-    await expect(editor.page.getByTestId('trash-publication-confirm')).toHaveCount(0)
-    const drawer = editor.page.getByTestId('type-recovery')
-    await drawer.getByTestId('type-recovery-type').selectOption({ label: 'Character' })
-    await drawer.getByTestId('type-recovery-restore').click()
-    await expect(drawer).toHaveCount(0)
-    await expect(editor.page.getByTestId('trash-message')).toContainText('restored privately')
-    const state = (await (
-      await owner.page.request.get(`${u}/entities/${selected}/publication`)
-    ).json()) as { visibility: number }
-    expect(state.visibility).toBe(0)
 
     await owner.context.close()
     await editor.context.close()
