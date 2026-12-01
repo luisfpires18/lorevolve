@@ -5,6 +5,7 @@ import {
   choicesFor,
   initialMapping,
   latestOnly,
+  runLatest,
   mappingState,
   toRequest,
 } from './src/trash/trashTypeMapping.ts'
@@ -95,4 +96,37 @@ test('a create still pending when another entry opens does not land', () => {
   const otherEntry = reads.next()
   assert.equal(reads.isCurrent(creating), false)
   assert.equal(reads.isCurrent(otherEntry), true)
+})
+
+test('a create that fails after the drawer closed leaves no message and no busy change', async () => {
+  const gate = latestOnly()
+  const seen: string[] = []
+  const run = runLatest(gate, () => Promise.reject(new Error('boom')), {
+    ok: () => void seen.push('ok'),
+    fail: () => void seen.push('fail'),
+    done: () => void seen.push('done'),
+  })
+  gate.cancel()
+  await run
+  assert.deepEqual(seen, [])
+})
+
+test('a create finishing late cannot clear the busy state of a newer create', async () => {
+  const gate = latestOnly()
+  const seen: string[] = []
+  let release: () => void = () => {}
+  const slow = runLatest(gate, () => new Promise<void>((resolve) => (release = resolve)), {
+    ok: () => void seen.push('old ok'),
+    fail: () => void seen.push('old fail'),
+    done: () => void seen.push('old done'),
+  })
+  const newer = runLatest(gate, () => Promise.resolve(), {
+    ok: () => void seen.push('new ok'),
+    fail: () => void seen.push('new fail'),
+    done: () => void seen.push('new done'),
+  })
+  await newer
+  release()
+  await slow
+  assert.deepEqual(seen, ['new ok', 'new done'])
 })

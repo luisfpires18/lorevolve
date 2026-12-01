@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { errorText } from '../lib/errorText'
 import { t } from '../i18n'
 import { createRecoveryType, restoreWithType, typeRecovery } from './api'
-import { initialMapping, latestOnly, toRequest, type RecoveryMapping } from './trashTypeMapping'
+import {
+  initialMapping,
+  latestOnly,
+  runLatest,
+  toRequest,
+  type RecoveryMapping,
+} from './trashTypeMapping'
 import type { TrashItem, TrashRecoveryRestored, TrashTypeRecoveryPreview } from './types'
 
 export type RecoveryMode = 'move' | 'create'
@@ -23,6 +29,7 @@ export function useTypeRecovery(universeId: string) {
   const [mapping, setMapping] = useState<RecoveryMapping>({})
   // Reads overlap when the author changes the type quickly: only the newest may land.
   const [reads] = useState(latestOnly)
+  const [creates] = useState(latestOnly)
 
   async function read(entry: TrashItem, entityTypeId?: string) {
     const ticket = reads.next()
@@ -41,6 +48,8 @@ export function useTypeRecovery(universeId: string) {
   }
 
   function open(entry: TrashItem) {
+    creates.cancel()
+    setCreating(false)
     setItem(entry)
     setPreview(null)
     setMode('move')
@@ -52,6 +61,8 @@ export function useTypeRecovery(universeId: string) {
 
   function close() {
     reads.cancel()
+    creates.cancel()
+    setCreating(false)
     setItem(null)
     setPreview(null)
   }
@@ -74,18 +85,15 @@ export function useTypeRecovery(universeId: string) {
     if (!item || creating) return
     setCreating(true)
     setReadError(null)
-    try {
-      // The same gate as the reads: closing the drawer or opening another entry meanwhile leaves this answer unused.
-      const ticket = reads.next()
-      const made = await createRecoveryType(universeId, item.id, newName.trim())
-      if (!reads.isCurrent(ticket)) return
-      setTypeId(made.id)
-      await read(item, made.id)
-    } catch (error: unknown) {
-      setReadError(errorText(error, t('data.trash.recovery.createFailed')))
-    } finally {
-      setCreating(false)
-    }
+    // Its own gate: the follow-up read bumps `reads`, and a closed drawer or another entry cancels this one whole.
+    await runLatest(creates, () => createRecoveryType(universeId, item.id, newName.trim()), {
+      ok: async (made) => {
+        setTypeId(made.id)
+        await read(item, made.id)
+      },
+      fail: (error) => setReadError(errorText(error, t('data.trash.recovery.createFailed'))),
+      done: () => setCreating(false),
+    })
   }
 
   /** Restores into the picked type with the author's mapping. A refusal rejects, so the drawer keeps its message. */

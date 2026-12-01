@@ -71,3 +71,27 @@ export function latestOnly() {
     },
   }
 }
+
+/**
+ * Runs one task behind a `latestOnly` gate: its result, its failure and its completion each reach their handler only
+ * while no newer task and no cancel has happened since it began, so a stale one never touches the current entry.
+ */
+export async function runLatest<T>(
+  gate: ReturnType<typeof latestOnly>,
+  task: () => Promise<T>,
+  handlers: {
+    ok: (value: T) => Promise<void> | void
+    fail: (error: unknown) => void
+    done: () => void
+  },
+) {
+  const ticket = gate.next()
+  try {
+    const value = await task()
+    if (gate.isCurrent(ticket)) await handlers.ok(value)
+  } catch (error: unknown) {
+    if (gate.isCurrent(ticket)) handlers.fail(error)
+  } finally {
+    if (gate.isCurrent(ticket)) handlers.done()
+  }
+}
