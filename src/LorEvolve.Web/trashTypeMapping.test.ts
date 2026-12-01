@@ -88,3 +88,11 @@ test('an older read that answers late does not land, and none lands after close'
   reads.cancel()
   assert.equal(reads.isCurrent(second), false)
 })
+
+test('a create still pending when another entry opens does not land', () => {
+  const reads = latestOnly()
+  const creating = reads.next()
+  const otherEntry = reads.next()
+  assert.equal(reads.isCurrent(creating), false)
+  assert.equal(reads.isCurrent(otherEntry), true)
+})

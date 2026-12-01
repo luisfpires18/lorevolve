@@ -75,7 +75,10 @@ export function useTypeRecovery(universeId: string) {
     setCreating(true)
     setReadError(null)
     try {
+      // The same gate as the reads: closing the drawer or opening another entry meanwhile leaves this answer unused.
+      const ticket = reads.next()
       const made = await createRecoveryType(universeId, item.id, newName.trim())
+      if (!reads.isCurrent(ticket)) return
       setTypeId(made.id)
       await read(item, made.id)
     } catch (error: unknown) {
