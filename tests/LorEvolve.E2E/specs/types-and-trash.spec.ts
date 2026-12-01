@@ -4,7 +4,7 @@ import { acceptConfirm, answerConfirms, confirmDialog, dismissConfirm } from './
 /**
  * Product refinement 020. The Lore Types list reads as types - a picture, a name, a count, Edit, Fields and a menu - with
  * a type's settings in its editor; an existing type is renamed and re-iconed in place; deleting says why it cannot happen
- * when an entry, in Lore or in the Trash, still uses the type; Lore's types wrap instead of scrolling sideways; and Lore
+ * when a live entry still uses the type, and says what happens to entries in the Trash (#610); Lore's types wrap instead of scrolling sideways; and Lore
  * can select entries, across pages, and move them to the Trash together.
  */
 const PASSWORD = 'Test-password-123!'
@@ -274,7 +274,7 @@ test.describe('Lore types', () => {
     expect(await types(page, universeId)).toEqual([])
   })
 
-  test('a type still used, in Lore or only in the Trash, says why it cannot be deleted and where to go', async ({
+  test('a type a live entry uses says why it cannot be deleted; one used only in the Trash says what happens to them', async ({
     page,
   }) => {
     await signUp(page)
@@ -297,35 +297,30 @@ test.describe('Lore types', () => {
     const blocked = page.getByTestId('type-blocked-Location')
     await expect(blocked).toHaveRole('alert')
     await expect(blocked).toContainText(
-      "Location can't be deleted because 2 entries still use it, 1 of them in the Trash.",
+      "Location can't be deleted because 1 entry still uses it. Move it to another type first.",
     )
     await expect(blocked.getByRole('link', { name: 'Show its entries in Lore' })).toHaveAttribute(
       'href',
       new RegExp(`/lore\\?type=${location.id}$`),
     )
-    await expect(blocked.getByRole('link', { name: 'Open the Trash' })).toBeVisible()
     // No confirmation it could only fail, and nothing sent.
     await expect.poll(() => asked).toEqual([])
     await expect(row(page, 'Location')).toBeVisible()
 
-    // Out of Lore is not unused: every entry in the Trash still blocks it.
+    // Entries in the Trash do not block it: the question says they stay there and ask for a type when restored.
     await page.goto(`/app/universes/${universeId}/lore?type=${location.id}`)
     await page.getByTestId('lore-select').click()
     await page.getByTestId('lore-select-page').click()
     accept = true
     await page.getByTestId('lore-trash-selected').click()
     await expect(page.getByTestId('lore-trashed')).toContainText('1 entry moved to the Trash.')
+    accept = false
     await page.goto(`/app/universes/${universeId}/types`)
     await page.getByTestId('type-actions-Location').click()
     await page.getByTestId('delete-type-Location').click()
-    await expect(page.getByTestId('type-blocked-Location')).toContainText(
-      "Location can't be deleted because 2 entries still use it, all of them in the Trash.",
-    )
-    await expect(
-      page
-        .getByTestId('type-blocked-Location')
-        .getByRole('link', { name: 'Show its entries in Lore' }),
-    ).toHaveCount(0)
+    await expect.poll(() => asked.at(-1)).toContain('Its 2 entries in the Trash stay there')
+    await expect(page.getByTestId('type-blocked-Location')).toHaveCount(0)
+    await expect(row(page, 'Location')).toBeVisible()
   })
 
   test('many types wrap instead of scrolling sideways, a phone keeps its Type menu, in both themes and at 200%', async ({

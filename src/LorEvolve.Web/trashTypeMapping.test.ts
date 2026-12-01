@@ -1,0 +1,79 @@
+// Run with `node --test trashTypeMapping.test.ts` (Node 22.18+ strips the types itself).
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  choicesFor,
+  initialMapping,
+  mappingState,
+  toRequest,
+} from './src/trash/trashTypeMapping.ts'
+import type { TrashRecoverySourceField, TrashRecoveryTargetField } from './src/trash/types.ts'
+
+const TEXT = 0
+const IMAGE = 8
+const source = (id: string, kind = TEXT, hasPicture = false): TrashRecoverySourceField => ({
+  id,
+  name: id,
+  kind,
+  value: null,
+  optionTexts: [],
+  linkTargetTypeId: null,
+  hasPicture,
+})
+const target = (id: string, kind = TEXT, isRequired = false): TrashRecoveryTargetField => ({
+  id,
+  name: id,
+  kind,
+  isRequired,
+  options: [],
+  linkTargetTypeId: null,
+})
+
+const sources = [source('hull'), source('crest', IMAGE, true)]
+const targets = [target('wood'), target('flag', TEXT, true), target('badge', IMAGE)]
+
+test('a complete mapping can restore and says which pictures go for good', () => {
+  const state = mappingState(sources, targets, { hull: 'flag', crest: null })
+  assert.equal(state.canRestore, true)
+  assert.deepEqual(
+    state.picturesLost.map((field) => field.id),
+    ['crest'],
+  )
+  assert.deepEqual(toRequest(sources, { hull: 'flag', crest: null }), [
+    { fromFieldId: 'hull', toFieldId: 'flag' },
+    { fromFieldId: 'crest', toFieldId: null },
+  ])
+})
+
+test('an undecided field or a target chosen twice waits', () => {
+  const start = initialMapping([{ fromFieldId: 'hull', toFieldId: 'flag' }])
+  const undecided = mappingState(sources, targets, start)
+  assert.equal(undecided.canRestore, false)
+  assert.deepEqual(
+    undecided.undecided.map((field) => field.id),
+    ['crest'],
+  )
+
+  const doubled = mappingState([source('hull'), source('keel')], targets, {
+    hull: 'flag',
+    keel: 'flag',
+  })
+  assert.equal(doubled.doubled, true)
+  assert.equal(doubled.canRestore, false)
+})
+
+test('a required target field nothing fills blocks the restore', () => {
+  const state = mappingState(sources, targets, { hull: 'wood', crest: 'badge' })
+  assert.deepEqual(
+    state.requiredMissing.map((field) => field.id),
+    ['flag'],
+  )
+  assert.equal(state.canRestore, false)
+})
+
+test('a source field is offered same-kind targets only', () => {
+  assert.deepEqual(
+    choicesFor(sources[1], targets).map((field) => field.id),
+    ['badge'],
+  )
+})

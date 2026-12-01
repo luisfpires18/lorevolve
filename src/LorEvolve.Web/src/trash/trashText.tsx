@@ -12,6 +12,9 @@ export function whereItWas(item: TrashItem) {
       return (
         <>
           {item.entityTypeName ? <bdi>{item.entityTypeName}</bdi> : null}
+          {item.blockedBy === TrashBlock.TypeDeleted ? (
+            <span data-testid="trash-type-deleted"> ({t('data.trash.where.typeDeleted')})</span>
+          ) : null}
           {item.entityTypeName && item.canonStatus !== null ? ' · ' : null}
           {item.canonStatus === null ? null : CANON_LABELS[item.canonStatus]}
           {item.projectName ? (

@@ -4,6 +4,7 @@ using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.Auth;
 using LorEvolve.Api.Features.Export;
 using LorEvolve.Api.Features.Lore;
+using LorEvolve.Api.Features.Trash;
 using LorEvolve.Api.Features.Universes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,9 @@ namespace LorEvolve.Api.Tests;
 
 /// <summary>
 /// Managing a universe's types (Product refinement 020): renaming and re-iconing one keeps its identity and everything
-/// else it stores; deleting one is refused while any entry uses it, the Trash included, and says so in the author's
-/// terms; and a type that is genuinely unused - its entries moved to another type - deletes and stays deleted.
+/// else it stores; deleting one is refused while a live entry uses it and says so in the author's terms, while entries
+/// in the Trash keep it as a deleted type they can be recovered from (#610); and a type that is genuinely unused - its
+/// entries moved to another type - deletes and stays deleted.
 ///
 /// The reported case: Location, an entry moved to a new Kingdom type, then Location deleted. The delete succeeded, and
 /// the very next read of the list seeded a new, empty "Location" back in, because the starter types were filled in by
@@ -179,62 +181,33 @@ public sealed class TypeManagementTests(LorEvolveApiFactory factory) : IClassFix
     }
 
     [Fact]
-    public async Task A_type_used_only_by_an_entry_in_the_Trash_is_refused_and_says_the_Trash()
+    public async Task A_type_used_only_by_entries_in_the_Trash_is_deleted_and_they_wait_there_under_its_name()
     {
         var (client, universe) = await SignedInWithUniverse("type-trashed");
         var location = await Type(client, universe.Id, "Location");
         var entry = await CreateEntity(client, universe.Id, location.Id, "Moria");
+        var live = await CreateEntity(client, universe.Id, location.Id, "Lothlorien");
         (await client.DeleteAsync($"/api/universes/{universe.Id}/entities/{entry.Id}")).EnsureSuccessStatusCode();
 
-        // Out of Lore is not unused: the Trash keeps the entry, and the entry keeps its type.
-        var listed = await Type(client, universe.Id, "Location");
-        Assert.Equal(1, listed.EntityCount);
-        Assert.Equal(1, listed.TrashedEntityCount);
-
+        // A live entry still refuses it, counted alone: the Trash no longer does (#610).
         var problem = await Conflict(await client.DeleteAsync($"/api/universes/{universe.Id}/entity-types/{location.Id}"));
-        Assert.Equal(
-            "Location can't be deleted because 1 entry still uses it, and it is in the Trash. "
-                + "Restore it from the Trash, then move it to another type.",
-            problem.Detail);
-
-        await CreateEntity(client, universe.Id, location.Id, "Lothlorien");
-        problem = await Conflict(await client.DeleteAsync($"/api/universes/{universe.Id}/entity-types/{location.Id}"));
-        Assert.Equal(
-            "Location can't be deleted because 2 entries still use it, 1 of them in the Trash. "
-                + "Move them to another type first; an entry in the Trash has to be restored before it can be moved.",
-            problem.Detail);
+        Assert.Equal("Location can't be deleted because 1 entry still uses it. Move it to another type first.", problem.Detail);
         Assert.Equal("1", problem.Extensions["liveCount"]?.ToString());
-        Assert.Equal("1", problem.Extensions["trashedCount"]?.ToString());
-    }
+        Assert.False(problem.Extensions.ContainsKey("trashedCount"));
 
-    [Fact]
-    public async Task Moving_every_entry_to_the_Trash_does_not_free_a_type_but_moving_them_to_another_type_does()
-    {
-        var (client, universe) = await SignedInWithUniverse("type-trash-vs-move");
-        var location = await Type(client, universe.Id, "Location");
-        var kingdom = await CreateType(client, universe.Id, "Kingdom");
-        var first = await CreateEntity(client, universe.Id, location.Id, "Rohan");
-        var second = await CreateEntity(client, universe.Id, location.Id, "Arnor");
-
-        var trashed = await client.PostAsJsonAsync(
-            $"/api/universes/{universe.Id}/entities/bulk-trash",
-            new BulkTrashRequest([first.Id, second.Id]));
-        trashed.EnsureSuccessStatusCode();
-        Assert.Equal(
-            HttpStatusCode.Conflict,
-            (await client.DeleteAsync($"/api/universes/{universe.Id}/entity-types/{location.Id}")).StatusCode);
-
-        foreach (var entry in new[] { first, second })
-        {
-            (await client.PostAsync($"/api/universes/{universe.Id}/trash/{entry.Id}/restore", null)).EnsureSuccessStatusCode();
-            (await client.PutVersionedAsync(
-                $"/api/universes/{universe.Id}/entities/{entry.Id}",
-                new EntityRequest(kingdom.Id, entry.Name, null, CanonStatus.Idea, [], [], []))).EnsureSuccessStatusCode();
-        }
-
+        (await client.DeleteAsync($"/api/universes/{universe.Id}/entities/{live.Id}")).EnsureSuccessStatusCode();
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await client.DeleteAsync($"/api/universes/{universe.Id}/entity-types/{location.Id}")).StatusCode);
+        Assert.DoesNotContain(await Types(client, universe.Id), type => type.Id == location.Id);
+
+        var trash = await client.GetFromJsonAsync<TrashPage>($"/api/universes/{universe.Id}/trash");
+        Assert.All(
+            trash!.Items,
+            row => Assert.Equal(
+                (TrashRestoreBlock.TypeDeleted, "Location"),
+                (row.BlockedBy, row.EntityTypeName)));
+        Assert.Equal(2, trash.Items.Count);
     }
 
     [Fact]

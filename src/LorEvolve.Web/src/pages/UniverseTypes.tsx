@@ -26,7 +26,7 @@ import { LoadingNote } from '../components/LoadingNote'
  * survives a look at another tab.
  */
 export default function UniverseTypes() {
-  const { t, tx } = useI18n()
+  const { t, tn, tx } = useI18n()
   const access = useUniverseAccess()
   // The types and groups are the workspace's, read with the universe, so what is changed here is what Lore shows next.
   const {
@@ -102,6 +102,7 @@ export default function UniverseTypes() {
     refreshTypes,
     siblingsOf,
     t,
+    tn,
     tx,
   })
   const { onDragMove, reorder, onHandleKey } = typeReorder({

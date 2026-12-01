@@ -29,36 +29,21 @@ export function targetedDetail(
 
 /**
  * Why a type cannot be deleted, in the author's terms. The same sentence the API's refusal carries
- * (`EntityTypeEndpoints.InUseDetail`), said from the list before anything is sent: an entry in the Trash is out of sight in
- * Lore and still keeps its type, so it is named.
+ * (`EntityTypeEndpoints.InUseDetail`), said from the list before anything is sent: only live entries and nested types
+ * refuse it, since entries in the Trash keep a deleted type they can be recovered from (#610).
  */
-export function inUseDetail(name: string, live: number, trashed: number, children = 0) {
-  if (live + trashed === 0) {
+export function inUseDetail(name: string, live: number, children = 0) {
+  if (live === 0) {
     return translateN('entityTypes.page.inUse.onlyNested', children, { name, n: children })
   }
-  const total = live + trashed
   const nested = translateN('entityTypes.page.inUse.nested', children, { n: children })
-  const vars = { name, n: total, trashed, nested }
+  const vars = { name, n: live, nested }
   const reason =
     children === 0
-      ? trashed === 0
-        ? translateN('entityTypes.page.inUse.reasonNone', total, vars)
-        : trashed === total
-          ? translateN('entityTypes.page.inUse.reasonAll', total, vars)
-          : translateN('entityTypes.page.inUse.reasonSome', total, vars)
-      : trashed === 0
-        ? translateN('entityTypes.page.inUse.reasonNestedNone', total, vars)
-        : trashed === total
-          ? translateN('entityTypes.page.inUse.reasonNestedAll', total, vars)
-          : translateN('entityTypes.page.inUse.reasonNestedSome', total, vars)
+      ? translateN('entityTypes.page.inUse.reasonNone', live, vars)
+      : translateN('entityTypes.page.inUse.reasonNestedNone', live, vars)
   const fix = translate(
-    total === 1
-      ? trashed === 0
-        ? 'entityTypes.page.inUse.fixOne'
-        : 'entityTypes.page.inUse.fixOneTrashed'
-      : trashed === 0
-        ? 'entityTypes.page.inUse.fixMany'
-        : 'entityTypes.page.inUse.fixManyTrashed',
+    live === 1 ? 'entityTypes.page.inUse.fixOne' : 'entityTypes.page.inUse.fixMany',
   )
   return children === 0
     ? `${reason} ${fix}`

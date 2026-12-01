@@ -7,7 +7,13 @@ import { ApiError } from '../lib/api'
 import { discardDraft } from '../lib/localDrafts'
 import { unpublishContent } from '../publishing/api'
 import { deleteFromTrash, restoredPath, restoreFromTrash } from './api'
-import { TrashKind, TrashPublication, type TrashItem } from './types'
+import {
+  TrashBlock,
+  TrashKind,
+  TrashPublication,
+  type TrashItem,
+  type TrashRecoveryRestored,
+} from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import type { useAuth } from '../auth/useAuth'
 import { backText } from './trashText'
@@ -33,12 +39,15 @@ export function trashActions({
   setEraseError,
   returnFocusTo,
   returnEraseFocusTo,
+  recover,
 }: ReturnType<typeof useTrashState> & {
   access: ReturnType<typeof useUniverseAccess>
   universe: WorkspaceContext['universe']
   refreshProjects: WorkspaceContext['refreshProjects']
   user: ReturnType<typeof useAuth>['user']
   load: (signal?: AbortSignal) => void
+  /** Opens the recovery drawer for an entry whose type was deleted (#610). */
+  recover: (item: TrashItem) => void
 }) {
   function askToErase(item: TrashItem) {
     setBlocked(null)
@@ -60,6 +69,13 @@ export function trashActions({
   }
 
   function askToRestore(item: TrashItem) {
+    // Its type was deleted: the author chooses another one first, in the recovery drawer. Every other row is unchanged.
+    if (item.blockedBy === TrashBlock.TypeDeleted) {
+      setBlocked(null)
+      setOutcome(null)
+      recover(item)
+      return
+    }
     // Someone who cannot publish has no choice to make: the server restores whatever was selected as private (ADR 0041).
     if (item.publication === TrashPublication.None || !access.publish) {
       void restore(item)
@@ -133,6 +149,35 @@ export function trashActions({
     }
   }
 
+  /** A recovery restore went through (#610): the usual outcome, naming what the author chose not to keep. */
+  function recovered(item: TrashItem, restored: TrashRecoveryRestored) {
+    const values = restored.discardedValues.join(', ')
+    const pictures = restored.discardedPictures.join(', ')
+    setOutcome({
+      text: (
+        <>
+          {backText(item)}
+          {values ? ` ${t('data.trash.outcome.keptInHistory', { fields: values })}` : null}
+          {pictures ? ` ${t('data.trash.outcome.picturesDeleted', { fields: pictures })}` : null}
+        </>
+      ),
+      link: {
+        to: restoredPath(universe.id, item),
+        label: tx('data.trash.outcome.open', { name: <Quoted text={item.name} /> }),
+      },
+    })
+    refreshProjects().catch(() => undefined)
+    load()
+  }
+
+  /** A recovery the author cancelled: nothing moved, and the line says so. */
+  function recoveryCancelled(item: TrashItem) {
+    setOutcome({
+      text: tx('data.trash.outcome.stillInTrash', { name: <Quoted text={item.name} /> }),
+      link: null,
+    })
+  }
+
   /** Deletes the row the author confirmed, once. A failure leaves the row, and the question, where they were. */
   async function erase(item: TrashItem) {
     if (eraseBusy) return
@@ -185,5 +230,14 @@ export function trashActions({
     load()
   }
 
-  return { askToErase, cancelErasing, cancelConfirming, askToRestore, restore, erase }
+  return {
+    askToErase,
+    cancelErasing,
+    cancelConfirming,
+    askToRestore,
+    restore,
+    erase,
+    recovered,
+    recoveryCancelled,
+  }
 }

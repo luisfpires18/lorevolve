@@ -51,6 +51,11 @@ const entityTypesPage: Dictionary['entityTypes']['page'] = {
   movedDown: 'Tipo “{name}” movido para baixo.',
   deleteTitle: 'Eliminar o tipo “{name}”?',
   deleteMessage: 'Nenhuma entrada o usa. Não é possível desfazer.',
+  deleteMessageTrashed: {
+    one: 'A 1 entrada na Reciclagem fica lá com este nome. Ao restaurá-la, terás de escolher outro tipo. Não é possível desfazer.',
+    other:
+      'As {n} entradas na Reciclagem ficam lá com este nome. Ao restaurar uma, terás de escolher outro tipo. Não é possível desfazer.',
+  },
   deleteConfirm: 'Eliminar tipo',
   deleted: 'Tipo “{name}” eliminado.',
   deleteFailed: 'Não foi possível eliminar esse tipo.',
@@ -137,33 +142,13 @@ const entityTypesPage: Dictionary['entityTypes']['page'] = {
       one: '{name} não pode ser eliminado porque 1 entrada ainda o usa.',
       other: '{name} não pode ser eliminado porque {n} entradas ainda o usam.',
     },
-    reasonAll: {
-      one: '{name} não pode ser eliminado porque 1 entrada ainda o usa, e está na Reciclagem.',
-      other: '{name} não pode ser eliminado porque {n} entradas ainda o usam, todas na Reciclagem.',
-    },
-    reasonSome: {
-      other:
-        '{name} não pode ser eliminado porque {n} entradas ainda o usam, {trashed} delas na Reciclagem.',
-    },
     reasonNestedNone: {
       one: '{name} não pode ser eliminado porque 1 entrada ainda o usa e o tipo ainda contém {nested}.',
       other:
         '{name} não pode ser eliminado porque {n} entradas ainda o usam e o tipo ainda contém {nested}.',
     },
-    reasonNestedAll: {
-      one: '{name} não pode ser eliminado porque 1 entrada ainda o usa (e está na Reciclagem) e o tipo ainda contém {nested}.',
-      other:
-        '{name} não pode ser eliminado porque {n} entradas ainda o usam (todas na Reciclagem) e o tipo ainda contém {nested}.',
-    },
-    reasonNestedSome: {
-      other:
-        '{name} não pode ser eliminado porque {n} entradas ainda o usam ({trashed} delas na Reciclagem) e o tipo ainda contém {nested}.',
-    },
     fixOne: 'Move-a primeiro para outro tipo.',
-    fixOneTrashed: 'Restaura-a da Reciclagem e depois move-a para outro tipo.',
     fixMany: 'Move-as primeiro para outro tipo.',
-    fixManyTrashed:
-      'Move-as primeiro para outro tipo; uma entrada na Reciclagem tem de ser restaurada antes de poder ser movida.',
     tail: {
       one: 'Move ou elimina também esse tipo.',
       other: 'Move ou elimina também esses tipos.',
