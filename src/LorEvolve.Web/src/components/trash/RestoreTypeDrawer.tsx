@@ -4,6 +4,7 @@ import { Button } from '../Button'
 import { Callout } from '../Callout'
 import { Field } from '../Field'
 import { FormMessage } from '../FormMessage'
+import { LoadError } from '../LoadError'
 import { QuietNote } from '../QuietNote'
 import { SegmentedField } from '../SegmentedField'
 import { SimpleFormDrawer } from '../SimpleFormDrawer'
@@ -16,7 +17,8 @@ const DROP = 'drop'
 
 /**
  * Restoring a trashed entry whose type was deleted (#610): says the type is gone, offers Move to existing type or
- * Create another type, then one choice per field the entry holds. Restore waits until every field is decided and the
+ * Create another type, then one choice per field the entry holds, with the fields the picked type has no place for
+ * listed for as long as it is picked. A failed read keeps the type and mode controls and offers a retry. Restore waits until every field is decided and the
  * picked type's required fields are filled; pictures the author does not keep are named as deleted for good first.
  * Cancel leaves the entry in the Trash.
  */
@@ -64,7 +66,15 @@ export function RestoreTypeDrawer({
       </Callout>
 
       {recovery.readError ? (
-        <FormMessage testId="type-recovery-read-error">{recovery.readError}</FormMessage>
+        <LoadError
+          message={recovery.readError}
+          onRetry={recovery.retry}
+          testId="type-recovery-read-error"
+          retryTestId="type-recovery-retry"
+        />
+      ) : null}
+      {recovery.createError ? (
+        <FormMessage testId="type-recovery-create-error">{recovery.createError}</FormMessage>
       ) : null}
 
       {preview ? (
@@ -176,6 +186,20 @@ export function RestoreTypeDrawer({
                 </Field>
               )}
 
+              {state.incompatible.length > 0 ? (
+                <Callout
+                  look="callout"
+                  tone="warning"
+                  role="status"
+                  testId="type-recovery-incompatible"
+                >
+                  <p>
+                    {t('data.trash.recovery.incompatible', {
+                      fields: state.incompatible.map((field) => field.name).join(', '),
+                    })}
+                  </p>
+                </Callout>
+              ) : null}
               {state.doubled ? (
                 <FormMessage testId="type-recovery-doubled">
                   {t('data.trash.recovery.doubled')}

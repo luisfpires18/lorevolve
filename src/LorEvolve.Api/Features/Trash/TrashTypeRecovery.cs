@@ -53,7 +53,10 @@ public static class TrashTypeRecovery
         }
 
         var (entity, type) = found;
-        var sources = await TrashTypeMapping.SourcesAsync(db, entityId, cancellationToken);
+        var lineage = entityTypeId is { } chosen
+            ? await EntityEndpoints.FieldLineageAsync(db, universeId, chosen, cancellationToken, entity.ProjectId)
+            : null;
+        var sources = await TrashTypeMapping.SourcesAsync(db, entityId, lineage, cancellationToken);
         var eligible = await TrashTypeMapping.Eligible(db, universeId, entity.ProjectId)
             .OrderBy(candidate => candidate.DisplayOrder).ThenBy(candidate => candidate.Name)
             .Select(candidate => new TrashRecoveryTypeOption(candidate.Id, candidate.Name, candidate.Icon, candidate.AccentColor))
@@ -70,7 +73,7 @@ public static class TrashTypeRecovery
                 });
             }
 
-            var fields = await TrashTypeMapping.TargetFieldsAsync(db, universeId, entity.ProjectId, picked, cancellationToken);
+            var fields = await TrashTypeMapping.TargetFieldsAsync(db, lineage!, cancellationToken);
             var suggested = TrashTypeMapping.Suggest(sources, fields);
             target = new TrashRecoveryTarget(
                 picked,
@@ -158,8 +161,10 @@ public static class TrashTypeRecovery
                     });
                 }
 
-                var sources = await TrashTypeMapping.SourcesAsync(db, entityId, token);
-                var targets = await TrashTypeMapping.TargetFieldsAsync(db, universeId, entity.ProjectId, request.EntityTypeId, token);
+                // Sources are read here too: a picture field archived since the preview must be mapped or knowingly dropped.
+                var lineage = await EntityEndpoints.FieldLineageAsync(db, universeId, request.EntityTypeId, token, entity.ProjectId);
+                var sources = await TrashTypeMapping.SourcesAsync(db, entityId, lineage, token);
+                var targets = await TrashTypeMapping.TargetFieldsAsync(db, lineage, token);
                 var (plan, refused) = TrashTypeMapping.Check(sources, targets, request.Fields ?? []);
                 refused ??= await TrashTypeLinks.LinkRefusalAsync(db, universeId, entity.ProjectId, sources, targets, request.Fields ?? [], token);
 

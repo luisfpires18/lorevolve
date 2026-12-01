@@ -181,6 +181,8 @@ const data = {
       doubled: 'Two fields go to the same field. Choose a different one for each.',
       required:
         'Required fields nothing fills: {fields}. Choose another type, or make those fields optional on the Types screen first.',
+      incompatible:
+        'The type you picked has no field that can hold: {fields}. Choose another type, or choose Do not keep for them.',
       picturesLost: 'Restoring deletes these pictures for good: {fields}.',
       loading: 'Reading what it holds…',
       readFailed: 'Could not read what this entry holds. Try again.',

@@ -2,6 +2,7 @@ import type {
   TrashRecoveryFieldMapping,
   TrashRecoverySourceField,
   TrashRecoveryTargetField,
+  TrashTypeRecoveryPreview,
 } from './types'
 
 /**
@@ -15,15 +16,20 @@ export function initialMapping(suggested: TrashRecoveryFieldMapping[]): Recovery
   return Object.fromEntries(suggested.map((pair) => [pair.fromFieldId, pair.toFieldId]))
 }
 
-/** The target fields a source field can go to: the same kind only, as the API checks. */
+/** The target fields a source field can go to: the same kind, with every chosen text among its options, as the API checks. */
 export function choicesFor(source: TrashRecoverySourceField, targets: TrashRecoveryTargetField[]) {
-  return targets.filter((target) => target.kind === source.kind)
+  const has = (target: TrashRecoveryTargetField, text: string) =>
+    target.options.some((option) => option.toLowerCase() === text.toLowerCase())
+  return targets.filter(
+    (target) =>
+      target.kind === source.kind && source.optionTexts.every((text) => has(target, text)),
+  )
 }
 
 /**
  * What the drawer needs to say before Restore: the source fields still undecided, a target chosen twice, the required
- * target fields no choice fills, and the pictures "do not keep" deletes for good. Restore waits until all but the last
- * are empty.
+ * target fields no choice fills, the fields the type has no place for, and the pictures "do not keep" deletes for good.
+ * Restore waits until the first three are empty.
  */
 export function mappingState(
   sources: TrashRecoverySourceField[],
@@ -37,8 +43,11 @@ export function mappingState(
     (target) => target.isRequired && !chosen.includes(target.id),
   )
   const picturesLost = sources.filter((source) => source.hasPicture && mapping[source.id] === null)
+  // Listed for as long as the type is picked, whatever is chosen: only "do not keep" fits them.
+  const incompatible = sources.filter((source) => choicesFor(source, targets).length === 0)
   return {
     undecided,
+    incompatible,
     doubled,
     requiredMissing,
     picturesLost,
@@ -94,4 +103,23 @@ export async function runLatest<T>(
   } finally {
     if (gate.isCurrent(ticket)) handlers.done()
   }
+}
+
+/** One preview answer, tagged with the entry and the round (each open and each pick) it was read for. */
+export interface RecoveryAnswer {
+  entryId: string
+  round: number
+  preview: TrashTypeRecoveryPreview
+}
+
+/**
+ * What the drawer shows from the last answer: `preview` keeps the entry's types and fields on screen through a failed or
+ * pending read; `current` is the answer of this round only, the one Restore may use. An answer of an earlier round
+ * (the same type picked again, or a closed drawer) never counts, and shows no target.
+ */
+export function previewFor(shown: RecoveryAnswer | null, entryId: string | null, round: number) {
+  const answer = entryId && shown?.entryId === entryId ? shown : null
+  const current = answer?.round === round ? answer.preview : null
+  const preview = answer ? (current ?? { ...answer.preview, target: null }) : null
+  return { current, preview }
 }

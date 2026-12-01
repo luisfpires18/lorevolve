@@ -7,9 +7,15 @@ import {
   latestOnly,
   runLatest,
   mappingState,
+  previewFor,
   toRequest,
+  type RecoveryAnswer,
 } from './src/trash/trashTypeMapping.ts'
-import type { TrashRecoverySourceField, TrashRecoveryTargetField } from './src/trash/types.ts'
+import type {
+  TrashRecoverySourceField,
+  TrashRecoveryTargetField,
+  TrashTypeRecoveryPreview,
+} from './src/trash/types.ts'
 
 const TEXT = 0
 const IMAGE = 8
@@ -144,4 +150,60 @@ test('a create still pending when the author picks another type or mode does not
   release()
   await pending
   assert.deepEqual(seen, [])
+})
+
+test('a field the picked type has no place for stays listed whatever is chosen', () => {
+  const rig = { ...source('rig', 3), optionTexts: ['Brig'] }
+  const sloop = { ...target('sloopRig', 3), options: ['Sloop'] }
+  const brig = { ...target('brigRig', 3), options: ['brig'] }
+  assert.deepEqual(
+    choicesFor(rig, [sloop, brig]).map((field) => field.id),
+    ['brigRig'],
+  )
+
+  const all = [...sources, rig]
+  for (const mapping of [{}, { hull: 'wood', crest: null, rig: null }]) {
+    const state = mappingState(all, [target('wood'), sloop], mapping)
+    assert.deepEqual(
+      state.incompatible.map((field) => field.id),
+      ['crest', 'rig'],
+    )
+  }
+})
+
+const answer = (round: number, typeId: string | null): RecoveryAnswer => ({
+  entryId: 'wren',
+  round,
+  preview: {
+    target: typeId ? { entityTypeId: typeId } : null,
+  } as unknown as TrashTypeRecoveryPreview,
+})
+
+test('going back to a type picked before waits for its fresh read before Restore can use it', () => {
+  const firstA = answer(1, 'a')
+  assert.equal(previewFor(firstA, 'wren', 1).current, firstA.preview)
+
+  // B picked (round 2) and A again (round 3) before B answers: the first A answer shows, without its target.
+  const back = previewFor(firstA, 'wren', 3)
+  assert.equal(back.current, null)
+  assert.equal(back.preview?.target, null)
+
+  const freshA = answer(3, 'a')
+  assert.equal(previewFor(freshA, 'wren', 3).current, freshA.preview)
+  // Another entry, or the same one reopened (a new round), never reuses it.
+  assert.equal(previewFor(freshA, 'skiff', 3).preview, null)
+  assert.equal(previewFor(freshA, 'wren', 4).current, null)
+})
+
+test('a failed read keeps the last answer on screen and a retry of the same pick makes it current', () => {
+  const before = answer(1, null)
+  // The read of round 2 failed: the shown answer stays, so the type and mode controls stay, with no target.
+  const failed = previewFor(before, 'wren', 2)
+  assert.notEqual(failed.preview, null)
+  assert.equal(failed.current, null)
+
+  const retried = answer(2, 'b')
+  assert.equal(previewFor(retried, 'wren', 2).current, retried.preview)
+  // A first read that failed has nothing to show: the drawer offers only the retry.
+  assert.equal(previewFor(null, 'wren', 1).preview, null)
 })

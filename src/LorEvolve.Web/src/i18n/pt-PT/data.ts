@@ -185,6 +185,8 @@ const data: Dictionary['data'] = {
       doubled: 'Dois campos vão para o mesmo campo. Escolhe um diferente para cada um.',
       required:
         'Campos obrigatórios que nada preenche: {fields}. Escolhe outro tipo, ou torna primeiro esses campos opcionais no ecrã Tipos.',
+      incompatible:
+        'O tipo escolhido não tem nenhum campo que possa guardar: {fields}. Escolha outro tipo, ou escolha Não guardar para eles.',
       picturesLost: 'Restaurar elimina estas imagens para sempre: {fields}.',
       loading: 'A ler o que contém…',
       readFailed: 'Não foi possível ler o que esta entrada contém. Tenta novamente.',
