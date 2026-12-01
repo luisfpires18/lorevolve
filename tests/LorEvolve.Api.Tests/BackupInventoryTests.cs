@@ -134,7 +134,7 @@ public sealed class BackupInventoryTests
 
         // A project's structure nodes: acts, sequences, scenes, beats (#290).
         "ProjectNodes",
-        "ProjectNodeImages", "ProjectLevels",
+        "ProjectNodeImages", "ProjectLevels", /* deleted types trashed entries still use, #638 */ "EntityTypeTombstones",
 
         // Story and project covers, carried with their story or project (version 58).
         "StoryCovers",

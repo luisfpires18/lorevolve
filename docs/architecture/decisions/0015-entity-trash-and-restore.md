@@ -197,3 +197,13 @@ The Trash screen's **Select** mirrors Lore's: page-scoped (another page, a reloa
 checkbox's label, row actions step aside, Select page / Clear selection / Done, and one red **Delete permanently (N)** that asks
 once - every selected row by kind and name, each selected kind's consequence, "This cannot be undone." No migration, no
 backup change. Still not offered: Empty Trash, bulk Restore, cross-page selection, retention.
+
+## Amendment - entries whose type was deleted (2026-12-01, #610)
+
+A type that only trashed entries use can be deleted (switched on by #639). It is tombstoned, not removed: table
+`EntityTypeTombstones` marks it, its row is renamed `deleted-{id}` and keeps every field, option, section, value and picture,
+and every read hides it. Its entries stay in the Trash marked "type deleted" under the original name; the plain restore refuses
+them (409 `trash_entry_type_deleted`). Three Trash routes recover one: a preview of what it holds and the live types of its own
+scope, "Create another type" (a copy of the deleted type), and a restore into a chosen type with every field explicitly mapped
+or not kept. A value not kept stays readable in History; a picture not kept is gone. The tombstone is purged once no entry
+needs it, after a recovery or an erase. Backups carry tombstones from format 62.

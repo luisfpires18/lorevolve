@@ -34,8 +34,8 @@ internal static class ProjectEntityListQuery
         if (typeId is { } wanted && includeDescendants)
         {
             // The type and every type nested beneath it, from this project's own small type graph (as Lore's list does).
-            var parentOf = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-                .Where(type => type.UniverseId == universeId && type.ProjectId == projectId)
+            var parentOf = await EntityTypeTombstones.ProjectTypes(db, projectId).AsNoTracking()
+                .Where(type => type.UniverseId == universeId)
                 .ToDictionaryAsync(type => type.Id, type => type.ParentId, cancellationToken);
             var branch = EntityTypeHierarchy.Branch(parentOf, wanted).ToList();
             matching = matching.Where(entry => branch.Contains(entry.EntityTypeId));

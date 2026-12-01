@@ -33,6 +33,9 @@ public enum TrashRestoreBlock
 
     /// <summary>An entry a relationship connects is in the Trash: that entry comes back first (ADR 0048).</summary>
     EntryInTrash = 3,
+
+    /// <summary>Its type was deleted (#610): it comes back only through a type recovery, into another type.</summary>
+    TypeDeleted = 4,
 }
 
 /// <summary>

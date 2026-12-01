@@ -41,7 +41,7 @@ public sealed class EntityTypeConfiguration : IEntityTypeConfiguration<EntityTyp
         // Lore never sees a project's types (#143). A filter here rather than a condition at each of the thirty reads
         // of EntityTypes: one forgotten condition would leak a project's types into a lore list, a universe backup or
         // an AI proposal, and nothing would fail to say so. Code that means to see them says IgnoreQueryFilters().
-        builder.HasQueryFilter(type => type.ProjectId == null);
+        builder.HasQueryFilter(type => type.ProjectId == null && type.Tombstone == null);
 
         // Names are unique per universe, which is also what makes default seeding idempotent.
         //

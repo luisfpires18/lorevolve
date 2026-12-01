@@ -163,7 +163,7 @@ internal static class EntityRevisions
             .Select(entity => new
             {
                 entity.EntityTypeId,
-                EntityTypeName = entity.EntityType!.Name,
+                EntityTypeName = entity.EntityType!.Tombstone != null ? entity.EntityType.Tombstone.OriginalName : entity.EntityType.Name,
                 entity.Name,
                 entity.Summary,
                 entity.CanonStatus,

@@ -53,6 +53,8 @@ public class LorEvolveDbContext(DbContextOptions<LorEvolveDbContext> options)
 
     public DbSet<EntityType> EntityTypes => Set<EntityType>();
 
+    public DbSet<EntityTypeTombstone> EntityTypeTombstones => Set<EntityTypeTombstone>();
+
     public DbSet<EntityTypeGroup> EntityTypeGroups => Set<EntityTypeGroup>();
 
     public DbSet<EntityTypeGroupMember> EntityTypeGroupMembers => Set<EntityTypeGroupMember>();

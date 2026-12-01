@@ -130,8 +130,8 @@ public static class ProjectEntityTypeEndpoints
         CreativeProject project,
         CancellationToken cancellationToken)
     {
-        var types = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-            .Where(type => type.UniverseId == project.UniverseId && type.ProjectId == project.Id)
+        var types = await EntityTypeTombstones.ProjectTypes(db, project.Id).AsNoTracking()
+            .Where(type => type.UniverseId == project.UniverseId)
             .OrderBy(type => type.DisplayOrder).ThenBy(type => type.Name)
             .ToListAsync(cancellationToken);
 
@@ -244,8 +244,7 @@ public static class ProjectEntityTypeEndpoints
 
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
-        var existing = await db.EntityTypes.IgnoreQueryFilters()
-            .Where(type => type.ProjectId == projectId)
+        var existing = await EntityTypeTombstones.ProjectTypes(db, projectId)
             .ToListAsync(cancellationToken);
 
         if (existing.Count >= MaxTypesPerProject)
@@ -342,8 +341,7 @@ public static class ProjectEntityTypeEndpoints
 
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
-        var existing = await db.EntityTypes.IgnoreQueryFilters()
-            .Where(type => type.ProjectId == projectId)
+        var existing = await EntityTypeTombstones.ProjectTypes(db, projectId)
             .ToListAsync(cancellationToken);
 
         if (existing.Count >= MaxTypesPerProject)
@@ -428,8 +426,7 @@ public static class ProjectEntityTypeEndpoints
 
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
-        var types = await db.EntityTypes.IgnoreQueryFilters()
-            .Where(type => type.ProjectId == projectId)
+        var types = await EntityTypeTombstones.ProjectTypes(db, projectId)
             .ToListAsync(cancellationToken);
 
         var type = types.FirstOrDefault(candidate => candidate.Id == typeId);
@@ -523,8 +520,8 @@ public static class ProjectEntityTypeEndpoints
             return denied;
         }
 
-        var type = await db.EntityTypes.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(candidate => candidate.Id == typeId && candidate.ProjectId == projectId, cancellationToken);
+        var type = await EntityTypeTombstones.ProjectTypes(db, projectId)
+            .FirstOrDefaultAsync(candidate => candidate.Id == typeId, cancellationToken);
 
         if (type is null)
         {
@@ -597,8 +594,8 @@ public static class ProjectEntityTypeEndpoints
 
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
-        if (!await db.EntityTypes.IgnoreQueryFilters()
-                .AnyAsync(type => type.Id == typeId && type.ProjectId == projectId, cancellationToken))
+        if (!await EntityTypeTombstones.ProjectTypes(db, projectId)
+                .AnyAsync(type => type.Id == typeId, cancellationToken))
         {
             return Results.NotFound();
         }
@@ -684,8 +681,8 @@ public static class ProjectEntityTypeEndpoints
 
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
-        if (!await db.EntityTypes.IgnoreQueryFilters()
-                .AnyAsync(type => type.Id == typeId && type.ProjectId == projectId, cancellationToken))
+        if (!await EntityTypeTombstones.ProjectTypes(db, projectId)
+                .AnyAsync(type => type.Id == typeId, cancellationToken))
         {
             return Results.NotFound();
         }
@@ -800,8 +797,8 @@ public static class ProjectEntityTypeEndpoints
             return denied;
         }
 
-        if (!await db.EntityTypes.IgnoreQueryFilters()
-                .AnyAsync(type => type.Id == typeId && type.ProjectId == projectId, cancellationToken))
+        if (!await EntityTypeTombstones.ProjectTypes(db, projectId)
+                .AnyAsync(type => type.Id == typeId, cancellationToken))
         {
             return Results.NotFound();
         }
@@ -850,8 +847,8 @@ public static class ProjectEntityTypeEndpoints
         }
 
         var template = ProjectTemplates.For(project!.Kind, project.Subtype, project.Format);
-        var applied = await db.EntityTypes.IgnoreQueryFilters()
-            .AnyAsync(type => type.ProjectId == projectId, cancellationToken);
+        var applied = await EntityTypeTombstones.ProjectTypes(db, projectId)
+            .AnyAsync(cancellationToken);
 
         return Results.Ok(new ProjectTemplateResponse(
             template.Name,
@@ -879,7 +876,7 @@ public static class ProjectEntityTypeEndpoints
 
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
-        if (await db.EntityTypes.IgnoreQueryFilters().AnyAsync(type => type.ProjectId == projectId, cancellationToken))
+        if (await EntityTypeTombstones.ProjectTypes(db, projectId).AnyAsync(cancellationToken))
         {
             return Results.Problem(
                 statusCode: StatusCodes.Status409Conflict,

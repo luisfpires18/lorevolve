@@ -295,7 +295,7 @@ public sealed partial class UniverseAccessMatrixTests(LorEvolveApiFactory factor
             new("move chapter to arc", Put, $"{s}/chapters/{w.Chapter}/arc", May.Edit, Json(new ChapterArcRequest(null))),
 
             // ---------- Trash ----------
-            new("trash", Get, t, May.Edit), .. SelectionCalls(u, t),
+            new("trash", Get, t, May.Edit), .. SelectionCalls(u, t), .. TypeRecoveryCalls(t, w),
             new("restore entry", Post, $"{t}/{w.Trash.Entry}/restore", May.Edit),
             new("restore story", Post, $"{t}/stories/{w.Trash.Story}/restore", May.Edit),
             new("restore chapter", Post, $"{t}/chapters/{w.Trash.Chapter}/restore", May.Edit),
