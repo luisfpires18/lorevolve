@@ -1,7 +1,10 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.ProjectEntities;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 using static LorEvolve.Api.Tests.ProjectEntityImportTests;
 using static LorEvolve.Api.Tests.PlotTestClient;
 using static LorEvolve.Api.Tests.RestoreTestClient;
@@ -100,6 +103,45 @@ public sealed class ProjectEntityImportOutcomeTests(LorEvolveApiFactory factory)
 
         Assert.Empty(result.Imported);
         Assert.Equal(["Level"], result.Skipped);
+    }
+
+    [Fact]
+    public async Task A_lore_entry_with_only_pictures_imports_nothing_and_copies_no_picture()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "importpics");
+        var loreType = await LoreType(client, universe.Id, "Hero");
+        var picture = await client.PostAsJsonAsync(
+            $"/api/universes/{universe.Id}/entity-types/{loreType.Id}/fields",
+            new FieldDefinitionRequest("Portrait", EntityFieldKind.Image, false, null, null, null));
+        picture.EnsureSuccessStatusCode();
+        var portrait = (await picture.Content.ReadFromJsonAsync<EntityTypeResponse>())!.Fields.Single(field => field.Name == "Portrait");
+        var lore = await LoreEntry(client, universe.Id, loreType.Id, "Aria", []);
+        (await Put(client, $"/api/universes/{universe.Id}/entities/{lore.Id}/field-images/{portrait.Id}")).EnsureSuccessStatusCode();
+        (await Put(client, $"/api/universes/{universe.Id}/entities/{lore.Id}/image")).EnsureSuccessStatusCode();
+
+        var project = await ProjectEntityTests.NewProject(client, universe.Id, "Hollow Season");
+        var type = await ProjectEntityTests.NewType(client, project.Id, "Hero");
+        await GameField(client, project.Id, type.Id, new("Portrait", EntityFieldKind.Image));
+        var entry = await ProjectEntityTests.NewEntry(client, project.Id, type.Id, "Aria in the game");
+
+        var result = await Import(client, project.Id, entry.Id, lore.Id, entry.Version);
+
+        Assert.Empty(result.Imported);
+        Assert.Empty(result.Skipped);
+        Assert.Null(result.Entity!.Image);
+        Assert.Empty(result.Entity.FieldImages ?? []);
+    }
+
+    private static async Task<HttpResponseMessage> Put(HttpClient client, string route)
+    {
+        using var image = new Image<Rgba32>(300, 300);
+        using var buffer = new MemoryStream();
+        image.SaveAsPng(buffer);
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(buffer.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(file, "file", "picture.png");
+        return await client.PutAsync(route, form);
     }
 
     private static FieldValueInput Options(FieldValueRef field, params string[] values) =>

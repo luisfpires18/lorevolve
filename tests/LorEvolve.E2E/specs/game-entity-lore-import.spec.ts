@@ -53,13 +53,18 @@ async function setUp(page: Page, gameFields: string[], loreFields: string[]) {
     universeId: world.id,
     expectedVersion: null,
   })
-  const gameType = await api<{ id: string }>(page, 'POST', `/api/projects/${game.id}/entity-types`, {
-    name: 'Hero',
-    description: null,
-    icon: null,
-    accentColor: null,
-    parentId: null,
-  })
+  const gameType = await api<{ id: string }>(
+    page,
+    'POST',
+    `/api/projects/${game.id}/entity-types`,
+    {
+      name: 'Hero',
+      description: null,
+      icon: null,
+      accentColor: null,
+      parentId: null,
+    },
+  )
   for (const name of gameFields) {
     await addField(page, `/api/projects/${game.id}/entity-types/${gameType.id}/fields`, name, {
       options: null,
@@ -72,12 +77,17 @@ async function setUp(page: Page, gameFields: string[], loreFields: string[]) {
     summary: null,
   })
 
-  const loreType = await api<{ id: string }>(page, 'POST', `/api/universes/${world.id}/entity-types`, {
-    name: 'Hero',
-    description: null,
-    icon: null,
-    accentColor: null,
-  })
+  const loreType = await api<{ id: string }>(
+    page,
+    'POST',
+    `/api/universes/${world.id}/entity-types`,
+    {
+      name: 'Hero',
+      description: null,
+      icon: null,
+      accentColor: null,
+    },
+  )
   const fields: { fieldDefinitionId: string; text: string }[] = []
   for (const name of loreFields) {
     const field = await addField(
@@ -98,6 +108,7 @@ async function setUp(page: Page, gameFields: string[], loreFields: string[]) {
   })
   await page.goto(`/app/universes/${world.id}/game-entities/${game.id}/${entry.id}`)
   await expect(page.getByTestId('entry-name')).toHaveText('Aria in the game')
+  return { projectId: game.id, entryId: entry.id, typeId: gameType.id }
 }
 
 async function importAria(page: Page) {
@@ -131,5 +142,58 @@ test.describe('Game entity lore import', () => {
     await expect(outcome).toContainText('Not imported: Mood.')
     await expect(page.getByText('Notes of Aria')).toBeVisible()
     await expect(page.getByTestId('entry-error')).toHaveCount(0)
+  })
+
+  test('an entry changed elsewhere says nothing was imported and shows the latest version', async ({
+    page,
+  }) => {
+    const { projectId, entryId, typeId } = await setUp(page, ['Notes'], ['Notes'])
+    // Another tab saves the entry first, so the open page holds an old version.
+    const current = await api<{ version: number }>(
+      page,
+      'GET',
+      `/api/projects/${projectId}/entities/${entryId}`,
+    )
+    await api(page, 'PUT', `/api/projects/${projectId}/entities/${entryId}`, {
+      entityTypeId: typeId,
+      name: 'Aria renamed',
+      summary: null,
+      canonEntityId: null,
+      fields: [],
+      expectedVersion: current.version,
+    })
+    await importAria(page)
+
+    await expect(page.getByTestId('entry-import-outcome')).toContainText(
+      'It now shows the latest version.',
+    )
+    await expect(page.getByTestId('entry-name')).toHaveText('Aria renamed')
+  })
+
+  test('when the latest version cannot be read, the message does not claim it is shown', async ({
+    page,
+  }) => {
+    const { projectId, entryId, typeId } = await setUp(page, ['Notes'], ['Notes'])
+    const current = await api<{ version: number }>(
+      page,
+      'GET',
+      `/api/projects/${projectId}/entities/${entryId}`,
+    )
+    await api(page, 'PUT', `/api/projects/${projectId}/entities/${entryId}`, {
+      entityTypeId: typeId,
+      name: 'Aria renamed',
+      summary: null,
+      canonEntityId: null,
+      fields: [],
+      expectedVersion: current.version,
+    })
+    await page.route(`**/api/projects/${projectId}/entities/${entryId}`, (route) =>
+      route.request().method() === 'GET' ? route.abort() : route.continue(),
+    )
+    await importAria(page)
+
+    const outcome = page.getByTestId('entry-import-outcome')
+    await expect(outcome).toContainText('Reload the page to see the latest version')
+    await expect(outcome).not.toContainText('now shows the latest version')
   })
 })

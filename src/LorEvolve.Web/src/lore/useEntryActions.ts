@@ -166,15 +166,23 @@ export function useEntryActions({
         )
       } catch (error: unknown) {
         if (isChangedElsewhere(error, entrySource.changedCode)) {
+          let refreshed = true
           try {
             const latest = await entrySource.get(entityId)
             setDetail(latest)
             setDraft(draftFromDetail(latest))
             setHistoryKey((key) => key + 1)
           } catch {
-            /* The message below still holds; the page shows what it last read. */
+            refreshed = false
           }
-          setImportOutcome(t('projects.entries.import.changedElsewhere'))
+          // Only claim the latest version is shown when it was read.
+          setImportOutcome(
+            t(
+              refreshed
+                ? 'projects.entries.import.changedElsewhere'
+                : 'projects.entries.import.changedElsewhereStale',
+            ),
+          )
         } else {
           setMessage(t('projects.entries.import.failed'))
         }

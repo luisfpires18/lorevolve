@@ -26,6 +26,8 @@ const projectsEntries: Dictionary['projects']['entries'] = {
       'Não foi importado nada de {name}. Não importado: {skipped}. Só se copiam os valores de campos com o mesmo nome e tipo que um dos campos deste registo.',
     changedElsewhere:
       'Este registo mudou depois de o abrires, por isso não foi importado nada. Agora mostra a versão mais recente. Tenta importar outra vez se ainda quiseres.',
+    changedElsewhereStale:
+      'Este registo mudou depois de o abrires, por isso não foi importado nada. Recarrega a página para ver a versão mais recente e tenta importar outra vez.',
   },
 }
 

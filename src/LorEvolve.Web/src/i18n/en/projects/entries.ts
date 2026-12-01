@@ -23,6 +23,8 @@ const projectsEntries = {
       'Nothing was imported from {name}. Not imported: {skipped}. Only field values that have the same name and kind as one of this entry’s fields are copied.',
     changedElsewhere:
       'This entry changed after you opened it, so nothing was imported. It now shows the latest version. Try the import again if you still want it.',
+    changedElsewhereStale:
+      'This entry changed after you opened it, so nothing was imported. Reload the page to see the latest version, then try the import again.',
   },
 }
 
