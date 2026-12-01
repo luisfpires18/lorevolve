@@ -140,3 +140,55 @@ test('a type used only in the Trash is deleted, and its entries come back throug
   const copy = types.find((type) => type.name === 'Vessel')!
   expect((await stored(page, universeId, ids.Moth)).entityTypeId).toBe(copy.id)
 })
+
+test('a selected entry asks the publication question before recovery, and restore private unpublishes it afterwards', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await signUp(page)
+  const universeId = await world(page)
+  const u = `/api/universes/${universeId}`
+  const vessel = await newType(page, universeId, 'Vessel')
+  const hull = await fieldOf(page, universeId, vessel, 'Hull')
+  const boat = await newType(page, universeId, 'Boat')
+  const boatHull = await fieldOf(page, universeId, boat, 'Hull')
+  const ids: Record<string, string> = {}
+  for (const name of ['Wren', 'Kite']) {
+    ids[name] = await entry(page, universeId, vessel, name, hull)
+    expect((await page.request.post(`${u}/entities/${ids[name]}/publish`)).ok()).toBe(true)
+    await trash(page, `${u}/entities/${ids[name]}`)
+  }
+  await page.goto(`/app/universes/${universeId}/types`)
+  await page.getByTestId('type-actions-Vessel').click()
+  await page.getByTestId('delete-type-Vessel').click()
+  await acceptConfirm(page, 'Its 2 entries in the Trash stay there')
+  await page.goto(`/app/universes/${universeId}/trash`)
+
+  const visibility = async (name: string) =>
+    (
+      (await (await page.request.get(`${u}/entities/${ids[name]}/publication`)).json()) as {
+        visibility: number
+      }
+    ).visibility
+  const drawer = page.getByTestId('type-recovery')
+
+  // Restore private: the question comes first, the drawer next, and the entry is private when it is done.
+  await page.getByTestId('restore-Wren').click()
+  await expect(page.getByTestId('trash-publication-confirm')).toBeVisible()
+  await page.getByTestId('trash-confirm-private').click()
+  await drawer.getByTestId('type-recovery-type').selectOption({ label: 'Boat' })
+  await expect(drawer.getByTestId('type-recovery-field-Hull')).toHaveValue(boatHull.id)
+  await drawer.getByTestId('type-recovery-restore').click()
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByTestId('trash-message')).toContainText('It is private now.')
+  expect(await visibility('Wren')).toBe(0)
+
+  // The other answer keeps it selected.
+  await page.getByTestId('restore-Kite').click()
+  await page.getByTestId('trash-confirm-restore').click()
+  await drawer.getByTestId('type-recovery-type').selectOption({ label: 'Boat' })
+  await expect(drawer.getByTestId('type-recovery-field-Hull')).toHaveValue(boatHull.id)
+  await drawer.getByTestId('type-recovery-restore').click()
+  await expect(drawer).toHaveCount(0)
+  expect(await visibility('Kite')).toBe(1)
+})
