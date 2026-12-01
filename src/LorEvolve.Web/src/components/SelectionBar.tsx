@@ -4,8 +4,8 @@ import { ActionBar } from './ActionBar'
 import { Button } from './Button'
 
 /**
- * The bar while selecting (Lore, Trash): how many are selected, the screen's own action, then Select page, Clear and
- * Done. The caller passes its words, test ids and focus refs. Catalogue: docs/design/ui-components.md.
+ * The bar while selecting (Lore, Trash): how many are selected, the screen's own action, then Select page, Select all
+ * (when `onSelectAll` is given), Clear and Done. The caller passes its words, test ids and focus refs. Catalogue: docs/design/ui-components.md.
  */
 export function SelectionBar({
   className,
@@ -17,6 +17,10 @@ export function SelectionBar({
   clearSelection,
   onDone,
   selectPageRef,
+  onSelectAll,
+  selectAllBusy,
+  totalCount,
+  notice,
   labels,
   testIds,
 }: {
@@ -30,8 +34,22 @@ export function SelectionBar({
   clearSelection: () => void
   onDone: () => void
   selectPageRef?: RefObject<HTMLButtonElement | null>
-  labels: { selectPage: string; clear: string }
-  testIds: { bar: string; count: string; selectPage: string; clear: string; done: string }
+  /** Select all of the dataset, not just the page. The button shows only when this is given. */
+  onSelectAll?: () => void
+  selectAllBusy?: boolean
+  /** Every row of the dataset, when known: Select all is off once all of them are selected. */
+  totalCount?: number
+  /** A line in the status region, for example that the selection was cleared. */
+  notice?: ReactNode
+  labels: { selectPage: string; clear: string; selectAll?: string }
+  testIds: {
+    bar: string
+    count: string
+    selectPage: string
+    clear: string
+    done: string
+    selectAll?: string
+  }
 }) {
   const { t } = useI18n()
   return (
@@ -39,7 +57,15 @@ export function SelectionBar({
       className={className}
       testId={testIds.bar}
       statusTestId={testIds.count}
-      status={status}
+      status={
+        notice ? (
+          <>
+            {status} {notice}
+          </>
+        ) : (
+          status
+        )
+      }
     >
       {action}
       <Button
@@ -51,6 +77,17 @@ export function SelectionBar({
       >
         {labels.selectPage}
       </Button>
+      {onSelectAll ? (
+        <Button
+          tone="secondary"
+          onClick={onSelectAll}
+          busy={selectAllBusy ?? false}
+          disabled={totalCount !== undefined && selectedCount >= totalCount}
+          data-testid={testIds.selectAll}
+        >
+          {labels.selectAll}
+        </Button>
+      ) : null}
       <Button
         tone="text"
         onClick={clearSelection}

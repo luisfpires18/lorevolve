@@ -62,6 +62,8 @@ const shell: Dictionary['shell'] = {
     cancel: 'Cancelar',
     close: 'Fechar',
     done: 'Concluído',
+    selectAll: 'Selecionar tudo',
+    cleared: 'A lista mudou, por isso a seleção foi limpa.',
     discard: 'Descartar alterações',
     save: 'Guardar',
     moveUp: 'Mover para cima',
