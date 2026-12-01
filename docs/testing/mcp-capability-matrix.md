@@ -131,7 +131,7 @@ A status is `implemented`, `in progress` (work open on a branch) or `missing`. N
 | `get_lore_image` | One lore picture, as bytes the client can show. | implemented | Also a project entry's picture and an image field's picture; the field's crop is its thumbnail. |
 | `browse_timeline` | The timeline, a page at a time. | implemented | |
 | `get_timeline_moment` | One timeline moment with its participants and stories. | implemented | |
-| `get_story` | One story's structure: premise, status, arcs, chapters and scenes, plus the story's configured `levels` and the nodes of its custom levels (capped, no body text). | implemented | |
+| `get_story` | One story's structure: premise, status, arcs, chapters and scenes, plus the story's configured `levels` and the nodes of its custom levels (capped, no body text), each with its own `canonStatus`. | implemented | |
 | `get_arc` | One plot arc and its chapters in reading order. | implemented | |
 | `get_scene` | One scene without its prose: story, chapter, summary, notes, point of view, world date and linked lore. | implemented | |
 | `read_scene_manuscript` | A scene's manuscript, in bounded chunks. | implemented | |
@@ -145,7 +145,7 @@ A status is `implemented`, `in progress` (work open on a branch) or `missing`. N
 | `get_project_schema` | A project's own types and their fields. | implemented | |
 | `list_project_entries` | A project's entries, a page at a time. | implemented | |
 | `get_project_entry` | One project entry with its field values and the lore entry it stands for. | implemented | |
-| `get_project_structure` | How a project is laid out, in the author's order: seasons and episodes, sequences and scenes, or chapters, plus the project's configured `levels` (`[]` for a kind with no node structure). | implemented | |
+| `get_project_structure` | How a project is laid out, in the author's order: seasons and episodes, sequences and scenes, or chapters, plus the project's configured `levels` (`[]` for a kind with no node structure); each node carries its own `canonStatus`. | implemented | |
 | `get_project_script` | One episode's, scene's or chapter's script, whole. | implemented | |
 | `list_world_logic_rules` | World rules and rule definitions, both kinds, a page at a time. | implemented | |
 | `get_world_logic_rule` | One rule with its condition, exceptions and dependencies. | implemented | |

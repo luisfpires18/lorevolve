@@ -96,8 +96,9 @@ public sealed record StoryReading(
     IReadOnlyList<StoryNodeReading> Nodes,
     bool MoreNodes);
 
-/// <summary>A node of a custom story level (#617): where it sits and what it says, never its body text.</summary>
-public sealed record StoryNodeReading(Guid Id, Guid? ParentId, Guid BeatId, string Level, string? Title, string? Summary, int Order);
+/// <summary>A node of a custom story level (#617): where it sits, what it says and its own status (#598), never its body text.</summary>
+public sealed record StoryNodeReading(
+    Guid Id, Guid? ParentId, Guid BeatId, string Level, string? Title, string? Summary, int Order, CanonStatus CanonStatus);
 
 /// <summary>
 /// One live scene. <paramref name="Date"/> is its world date as this universe writes it, or null. <paramref name="Prose"/>

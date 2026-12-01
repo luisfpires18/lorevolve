@@ -20,6 +20,7 @@ const projectsStructure = {
   deleteEmpty: 'This cannot be undone.',
   titleLabel: 'Title',
   summaryLabel: 'Summary',
+  statusLabel: 'Status',
   bodyLabel: 'Text',
   save: 'Save',
   saving: 'Saving…',

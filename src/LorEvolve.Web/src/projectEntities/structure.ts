@@ -1,5 +1,5 @@
 import { apiFetch } from '../lib/api'
-import type { FieldImageRef } from '../lore/types'
+import type { CanonStatusValue, FieldImageRef } from '../lore/types'
 import type { ProjectStructureTree } from './structureTree'
 
 export * from './structureTree'
@@ -15,6 +15,7 @@ export type ProjectNodeDetail = {
   createdAt: string
   updatedAt: string
   version: number
+  canonStatus: CanonStatusValue
   /** A panel's script (#295); null on every other level. */
   dialogue: string | null
   caption: string | null
@@ -41,6 +42,8 @@ export type ProjectNodeUpdate = {
   caption?: string | null
   sfx?: string | null
   notes?: string | null
+  /** Omitted keeps the node's status (#598). */
+  canonStatus?: CanonStatusValue
 }
 
 /** The code on the 409 a node save gets when it was saved somewhere else after it was opened here. */

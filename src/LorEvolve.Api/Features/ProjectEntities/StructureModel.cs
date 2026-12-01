@@ -69,6 +69,9 @@ public sealed class ProjectNode
 
     /// <summary>The edit version (ADR 0043), as <see cref="ProjectEpisode.Version"/>.</summary>
     public int Version { get; set; } = 1;
+
+    /// <summary>How settled the author says this node is (#598), Lore's own lifecycle. One node only: never inherited.</summary>
+    public Lore.CanonStatus CanonStatus { get; set; } = Lore.CanonStatus.Draft;
 }
 
 /// <summary>

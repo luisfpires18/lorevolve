@@ -13,7 +13,8 @@ public sealed record ProjectNodeRequest(
     int? Place = null,
     Guid? BeatId = null);
 
-/// <summary>A node save. The four script fields belong to a panel only (#295); null leaves them empty.</summary>
+/// <summary>A node save. The four script fields belong to a panel only (#295); null leaves them empty. A null
+/// <paramref name="CanonStatus"/> keeps the node's status (#598), so saves without a picker never reset it.</summary>
 public sealed record ProjectNodeUpdate(
     string? Title,
     string? Summary,
@@ -22,7 +23,8 @@ public sealed record ProjectNodeUpdate(
     string? Dialogue = null,
     string? Caption = null,
     string? Sfx = null,
-    string? Notes = null);
+    string? Notes = null,
+    CanonStatus? CanonStatus = null);
 
 /// <summary>Where a node goes: its parent (null = root) and its place there, clamped to the list. A Writing story's
 /// root move may name another beat (#616); without one it stays on its beat.</summary>
@@ -38,6 +40,7 @@ public sealed record ProjectNodeSummary(
     int BodyLength,
     int SortOrder,
     int Version,
+    CanonStatus CanonStatus,
     FieldImageRef? Image = null,
     Guid? BeatId = null);
 
@@ -53,6 +56,7 @@ public sealed record ProjectNodeDetail(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     int Version,
+    CanonStatus CanonStatus,
     string? Dialogue = null,
     string? Caption = null,
     string? Sfx = null,

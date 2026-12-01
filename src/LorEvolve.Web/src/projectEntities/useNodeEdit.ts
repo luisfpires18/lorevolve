@@ -4,6 +4,7 @@ import { ApiError } from '../lib/api'
 import { errorText } from '../lib/errorText'
 import { useAsyncRead } from '../lib/useAsyncRead'
 import { useFormSave } from '../lib/useFormSave'
+import { CanonStatus, type CanonStatusValue } from '../lore/types'
 import {
   getNode,
   NODE_CHANGED,
@@ -21,6 +22,7 @@ export interface NodeDraft {
   summary: string
   body: string
   script: PanelScript
+  canonStatus: CanonStatusValue
 }
 
 const NO_DRAFT: NodeDraft = {
@@ -28,6 +30,7 @@ const NO_DRAFT: NodeDraft = {
   summary: '',
   body: '',
   script: { dialogue: '', caption: '', sfx: '', notes: '' },
+  canonStatus: CanonStatus.Draft,
 }
 
 export const draftOf = (node: ProjectNodeDetail): NodeDraft => ({
@@ -35,6 +38,7 @@ export const draftOf = (node: ProjectNodeDetail): NodeDraft => ({
   summary: node.summary ?? '',
   body: node.body ?? '',
   script: scriptOf(node),
+  canonStatus: node.canonStatus,
 })
 
 /**
@@ -44,18 +48,22 @@ export const draftOf = (node: ProjectNodeDetail): NodeDraft => ({
 export const nodeChangedCode = (error: unknown) =>
   error instanceof ApiError && error.code === NODE_CHANGED
 
-/** What a save changes. The title and summary go back as they were read unless given; a null script sends none. */
+/**
+ * What a save changes. The title and summary go back as they were read unless given; a null script sends none. An
+ * omitted status sends none, so the server keeps it (#598): panel cards and Script parts have no picker.
+ */
 export interface NodeSaveFields {
   title?: string | null
   summary?: string | null
   body: string
   script: PanelScript | null
+  canonStatus?: CanonStatusValue
 }
 
 /** The eight fields `saveNode` takes, over the version the node was read at (ADR 0043): the PUT replaces them all. */
 export function nodeSaveBody(
   node: ProjectNodeDetail,
-  { title = node.title, summary = node.summary, body, script }: NodeSaveFields,
+  { title = node.title, summary = node.summary, body, script, canonStatus }: NodeSaveFields,
 ): ProjectNodeUpdate {
   return {
     title,
@@ -66,6 +74,7 @@ export function nodeSaveBody(
     caption: script?.caption || null,
     sfx: script?.sfx || null,
     notes: script?.notes || null,
+    ...(canonStatus === undefined ? {} : { canonStatus }),
   }
 }
 
@@ -119,6 +128,7 @@ export function useNodeEdit(
     (draft.title !== (node.title ?? '') ||
       draft.summary !== (node.summary ?? '') ||
       draft.body !== (node.body ?? '') ||
+      draft.canonStatus !== node.canonStatus ||
       PANEL_SCRIPT.some((part) => draft.script[part] !== (node[part] ?? '')))
 
   /** Saves `fields` over the node as read; `done` gets the saved node. Resolves `true` when it saved. */

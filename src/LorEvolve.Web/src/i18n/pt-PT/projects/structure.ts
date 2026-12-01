@@ -22,6 +22,7 @@ const projectsStructure: Dictionary['projects']['structure'] = {
   deleteEmpty: 'Não pode ser desfeito.',
   titleLabel: 'Título',
   summaryLabel: 'Resumo',
+  statusLabel: 'Estado',
   bodyLabel: 'Texto',
   save: 'Guardar',
   saving: 'A guardar…',
