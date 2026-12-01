@@ -198,6 +198,7 @@ app.MapCinemaSagaEndpoints();
 app.MapComicCollectionEndpoints();
 app.MapComicEndpoints();
 app.MapStructureEndpoints();
+app.MapProjectLevelEndpoints();
 app.MapNodeImageEndpoints();
 app.MapIdeaEndpoints();
 app.MapIdeaBoardEndpoints();

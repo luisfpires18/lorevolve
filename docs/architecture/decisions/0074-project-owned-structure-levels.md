@@ -23,6 +23,12 @@ stable id, existing projects must open with the hierarchy they have today, and n
    with 409 `project_levels_configured` while saved levels exist; the author restores the defaults first (#615).
    Writing keeps its own tables; story-owned levels are #616.
 
+   **Amended by #615.** A kind or format change no longer refuses saved levels. With saved levels, every node must
+   fit the new kind and format's default list; if one does not, the change is refused 409 `project_structure_conflict`
+   with counts per level and nothing changes. If every node fits, the saved rows are cleared in the same transaction
+   as the change, so the project resolves to the new defaults. Nodes are never moved or dropped. `project_levels_configured`
+   is gone. Restoring defaults is `DELETE /api/projects/{id}/levels`, under the same fit check.
+
 Universe backup format 60 carries saved levels; a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 

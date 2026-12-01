@@ -93,7 +93,7 @@ universe only.
 | A project's entries | `entities` | `list_project_entries`, `get_project_entry` | `ProjectEntry` |
 | A project entry's history | `entities/revisions` | `live-only` | `live-only` |
 | A project's own types | `entity-types` | `get_project_schema` | `ProjectType`, `ProjectField` |
-| A project's structure | `seasons`, `structure`, `structure/move` | `get_project_structure` | `read-only-by-design` |
+| A project's structure | `seasons`, `structure`, `structure/move`, `levels` | `get_project_structure` | `read-only-by-design` |
 | A comic page's or panel's picture | `structure/image` | `media-bytes` | `media-bytes` |
 | A project's cover | `cover` | `media-bytes` | `media-bytes` |
 

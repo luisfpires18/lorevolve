@@ -397,7 +397,7 @@ public static class ProjectEndpoints
             && project.Summary == summary
             && project.UniverseId == request.UniverseId!.Value;
 
-        // Saved levels refuse a kind or format change (#614); a Comic format change must not hide nodes (#294).
+        // No change may strand nodes; saved levels reset to the new defaults when every node fits (#294, #615).
         if (await ProjectLevels.FormatChangeGuardAsync(db, project, request.Kind, format, cancellationToken) is { } conflict)
         {
             return conflict;

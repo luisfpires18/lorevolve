@@ -66,3 +66,19 @@ public sealed record ProjectStructureTree(
 /// <summary>One level of a project's structure (#614): a stable id, the key nodes hold, the author's label (null for the
 /// built-in word), whether a parent may skip it, and its place, 0 at the top.</summary>
 public sealed record ProjectLevelSummary(Guid Id, string Key, string? Label, bool IsOptional, int Order);
+
+/// <summary>One level in a level save (#615). No id: a new custom level whose key the client chooses. An omitted key
+/// keeps the level's key; keys never change. An empty label means the built-in word.</summary>
+public sealed record ProjectLevelInput(Guid? Id, string? Key, string? Label, bool IsOptional);
+
+/// <summary>The whole ordered level list of a project, saved over <see cref="ProjectLevelsResponse.Version"/>.</summary>
+public sealed record ProjectLevelsRequest(IReadOnlyList<ProjectLevelInput>? Levels, string? ExpectedVersion);
+
+/// <summary>A project's levels (#615). <paramref name="IsDefault"/>: none saved. <paramref name="IsEditable"/>: a
+/// property of the resource (false for a Writing story until #616), the same for every caller.</summary>
+public sealed record ProjectLevelsResponse(
+    Guid ProjectId,
+    IReadOnlyList<ProjectLevelSummary> Levels,
+    string Version,
+    bool IsDefault,
+    bool IsEditable);
