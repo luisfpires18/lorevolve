@@ -48,6 +48,7 @@ deferred.
 
 ## In flight
 - **M16 #604** (PR #613, branch `feat/permanent-delete-in-trash-dialogs`): single-item move-to-Trash dialogs offer Delete permanently to the owner (`permanentOption`, second destructive stage). Owner DEV checks: owner sees it on an entry, a scene, a relationship; an Editor sees none.
+- **#607 GameEntity lore import audit** (M16, PR #612): import works as coded; a starter lore entity copies nothing and the page says nothing. Report `docs/architecture/audits/2026-12-01-gameentity-lore-import-audit.md`; fix in #620.
 - **UI Polish milestone** (https://github.com/luisfpires18/lorevolve/milestone/15): tasks #562 to #568 merged (PRs #573 to #585; redesign PR #571 closed unmerged), #569 is this close-out. On PROD via release #581: #573, #574, #575, #576, #578, #580. Only on DEV: #582, #584, #585, #569's close-out. Owner checks and four decisions: `docs/design/ui-polish-summary.md`.
 Checked 2026-11-22. Nothing from #456, #551 or #557 is in flight: all of it is merged and on PROD (release PR #559).
 
