@@ -39,3 +39,9 @@ test('no row has a name: no list, no more line', () => {
   assert.equal(r.shown.length, 0)
   assert.equal(r.more, 0)
 })
+
+test('a whitespace-only name is absent from shown', () => {
+  const r = shownNames([{ name: '   ' }, { name: '\t' }, { name: 'x' }], 3)
+  assert.deepEqual(r.shown, [{ name: 'x' }])
+  assert.equal(r.more, 2)
+})
