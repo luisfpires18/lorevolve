@@ -34,7 +34,7 @@ namespace LorEvolve.Api.Tests;
 /// Refusals change nothing, so one universe serves every refusal; what members may do runs in
 /// <see cref="UniverseCollaborationTests"/>.
 /// </summary>
-public sealed class UniverseAccessMatrixTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
+public sealed partial class UniverseAccessMatrixTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
     private readonly LorEvolveApiFactory _factory = factory;
 
@@ -295,7 +295,7 @@ public sealed class UniverseAccessMatrixTests(LorEvolveApiFactory factory) : ICl
             new("move chapter to arc", Put, $"{s}/chapters/{w.Chapter}/arc", May.Edit, Json(new ChapterArcRequest(null))),
 
             // ---------- Trash ----------
-            new("trash", Get, t, May.Edit),
+            new("trash", Get, t, May.Edit), .. SelectionCalls(u, t),
             new("restore entry", Post, $"{t}/{w.Trash.Entry}/restore", May.Edit),
             new("restore story", Post, $"{t}/stories/{w.Trash.Story}/restore", May.Edit),
             new("restore chapter", Post, $"{t}/chapters/{w.Trash.Chapter}/restore", May.Edit),
