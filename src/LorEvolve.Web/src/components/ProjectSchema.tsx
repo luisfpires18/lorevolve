@@ -12,6 +12,8 @@ import { SchemaTypeItem } from './projectEntities/SchemaTypeItem'
 import { Button } from './Button'
 import { FormMessage } from './FormMessage'
 import { QuietNote } from './QuietNote'
+import { TypeSearch } from './TypeSearch'
+import { useTypeFold } from '../lore/useTypeFold'
 
 /**
  * A project's own types, and the fields on them (#144).
@@ -77,11 +79,14 @@ export function ProjectSchema({
     refresh,
     failing,
   } = useProjectSchema({ projectId, reloadKey, universeId, onChanged })
+  // Folded types and the name search belong to this project only.
+  const fold = useTypeFold(projectId)
 
   if (types === null) {
     return <QuietNote spacing="flush">{t('projects.common.loading')}</QuietNote>
   }
 
+  const shown = fold.shown(tree)
   const offerStarters = types.length === 0 && template !== null && template.types.length > 0
 
   return (
@@ -123,8 +128,9 @@ export function ProjectSchema({
               : saveProjectType(projectId, editing.id, typeInput(values, editing))
           }
           onClose={() => setEditing(null)}
-          onSaved={async () => {
+          onSaved={async (_name, parentId) => {
             setEditing(null)
+            fold.reveal(tree, parentId)
             refresh()
           }}
         />
@@ -160,24 +166,28 @@ export function ProjectSchema({
         />
       ) : null}
 
-      <ul className="types__list" data-testid="project-types">
-        {tree.ordered.map((node) => (
-          <SchemaTypeItem
-            key={node.type.id}
-            node={node}
-            tree={tree}
-            projectId={projectId}
-            busy={busy}
-            setBusy={setBusy}
-            setEditing={setEditing}
-            setChildOf={setChildOf}
-            openTypeId={openTypeId}
-            setOpenTypeId={setOpenTypeId}
-            refresh={refresh}
-            failing={failing}
-          />
-        ))}
-      </ul>
+      <TypeSearch tree={tree} fold={fold} />
+      {shown.length > 0 ? (
+        <ul className="types__list" data-testid="project-types">
+          {shown.map((node) => (
+            <SchemaTypeItem
+              key={node.type.id}
+              node={node}
+              tree={tree}
+              fold={fold}
+              projectId={projectId}
+              busy={busy}
+              setBusy={setBusy}
+              setEditing={setEditing}
+              setChildOf={setChildOf}
+              openTypeId={openTypeId}
+              setOpenTypeId={setOpenTypeId}
+              refresh={refresh}
+              failing={failing}
+            />
+          ))}
+        </ul>
+      ) : null}
     </Section>
   )
 }

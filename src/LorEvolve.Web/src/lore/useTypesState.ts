@@ -3,6 +3,7 @@ import { MouseSensor, useSensor, useSensors } from '@dnd-kit/core'
 import type { useI18n } from '../i18n'
 import type { EntityType, EntityTypeGroup } from './typeDefinitions'
 import { buildTypeTree } from './typeTree'
+import { useTypeFold } from './useTypeFold'
 import type { useWorkspaceTypes } from '../pages/useWorkspaceTypes'
 
 /** Groups not read: none to offer, one stable list. */
@@ -10,10 +11,12 @@ const NO_GROUPS: EntityTypeGroup[] = []
 
 /** Every state and ref of the Types screen's Lore list: the types, the editor, the notices, moves and the drag. */
 export function useTypesState({
+  universeId,
   typesRead,
   groupsRead,
   t,
 }: {
+  universeId: string
   typesRead: ReturnType<typeof useWorkspaceTypes>['types']
   groupsRead: ReturnType<typeof useWorkspaceTypes>['groups']
 } & Pick<ReturnType<typeof useI18n>, 't'>) {
@@ -32,6 +35,8 @@ export function useTypesState({
   const [notice, setNotice] = useState<string | null>(null)
 
   const tree = useMemo(() => buildTypeTree(types ?? []), [types])
+  // Folded types and the name search, kept apart per universe.
+  const fold = useTypeFold(universeId)
   // One move at a time; the button that asked keeps the focus once its row has moved (React moves the row's node, which
   // a browser does not keep focused on its own).
   const [moving, setMoving] = useState<string | null>(null)
@@ -69,6 +74,7 @@ export function useTypesState({
     notice,
     setNotice,
     tree,
+    fold,
     moving,
     setMoving,
     moveButtons,

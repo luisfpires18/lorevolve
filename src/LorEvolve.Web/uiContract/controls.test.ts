@@ -188,7 +188,7 @@ test('show and hide is DisclosureButton; the listed others own their aria-expand
     new Map([
       [c('DisclosureButton'), 'the shared part'],
       ...list('a menu or a combobox', ['ActionMenu', 'UniverseSearch', 'EntityPicker']),
-      ...list('a tree branch', ['LoreCatalog']),
+      ...list('a tree branch', ['NestedToggle']),
       ...list('a canvas node', ['familyTree/FamilyNode']),
       ...list("the rail's menu", ['universes/WorkspaceRail']),
       ...list("a rule row's fold, LinkRow's button mode", ['LinkRow']),

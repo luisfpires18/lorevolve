@@ -1,5 +1,6 @@
 import type { LiHTMLAttributes, ReactNode, Ref } from 'react'
 import { Link } from 'react-router-dom'
+import { NestedToggle } from './NestedToggle'
 import { TypeIcon } from './TypeIcon'
 
 /**
@@ -24,6 +25,7 @@ export function TypeRow({
   actions,
   head,
   depth,
+  nested,
   testId,
   children,
   style,
@@ -55,6 +57,17 @@ export function TypeRow({
   head?: ReactNode
   /** Indents a nested type and sets `data-depth`. */
   depth?: number
+  /**
+   * The fold of the types nested under this one, in a list that can fold: an object draws the toggle after `lead`, `null`
+   * draws a spacer of its width so a type with nothing nested stays in line, and leaving it out draws neither.
+   */
+  nested?: {
+    open: boolean
+    count: number
+    name: string
+    onToggle: () => void
+    testId: string
+  } | null
   testId?: string
   children?: ReactNode
 }) {
@@ -70,6 +83,17 @@ export function TypeRow({
       {head ?? (
         <div className="types__head">
           {lead}
+          {nested ? (
+            <NestedToggle
+              open={nested.open}
+              count={nested.count}
+              name={nested.name}
+              onToggle={nested.onToggle}
+              testId={nested.testId}
+            />
+          ) : nested === null ? (
+            <span className="types__nestedspacer" aria-hidden="true" />
+          ) : null}
           {icon !== undefined ? (
             <span className="types__icon" data-testid={iconTestId}>
               <TypeIcon iconKey={icon} />

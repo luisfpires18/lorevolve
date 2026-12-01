@@ -197,3 +197,42 @@
   display: block;
   font-weight: 600;
 }
+
+/* The fold toggle (NestedToggle): the Lore catalog's cards and the types lists share it. */
+.nestedtoggle {
+  width: 3rem;
+  min-height: 1.5rem;
+  justify-content: center;
+  gap: 0.125rem;
+  padding-inline: 0;
+  flex: none;
+}
+
+.nestedtoggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* A type with nothing nested keeps the toggle's width, so the icons of one list stay in a column. */
+.types__nestedspacer {
+  width: 3rem;
+  flex: none;
+}
+
+.types__search + .types__list {
+  margin-top: var(--space-4);
+}
+
+.types__search {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 640px) {
+  .types__head .nestedtoggle {
+    min-height: var(--control-touch);
+  }
+
+  .types__nestedspacer {
+    display: none;
+  }
+}

@@ -47,6 +47,7 @@ example and Literata. Still open there: the step 4 screenshot shows an empty sce
 deferred.
 
 ## In flight
+- **#609 fold nested types** (M16, PR #629): Lore and project Types lists fold nested types (`NestedToggle`, `useTypeFold`) and search by name; no migration. Owner DEV check: fold, unfold and search a large hierarchy, desktop and phone; `type-hierarchy-fold.spec.ts` runs at close-out.
 - **#605 grid selection Select all** (M16, children #625 server ids, #626 hook and bar, #627 Lore, #628 Trash; plan PR #621): #625 adds `GET entities/ids`, project `entities/ids` and `trash/keys` (nothing calls them yet). #626 adds `selectionState`, `chunkedRun`, a dataset-scoped `useSelection` and optional Select all on `SelectionBar` (no consumer moved yet). #627 moves the Lore list and project entry lists onto them: selection kept across pages and sort, cleared with a notice on search or filter, Select all via `listIds`, Move to Trash in chunks of 100 (`lore/trashSelectedRun.ts`); owner checks (Select all and notice on a phone bar, Select all feel on a large universe, partial-failure wording) deferred to milestone end.
 - **#614** (M16, PR #618): project level definitions, table `ProjectLevels`, backup format 60; owner DEV check (film, series, comic outline unchanged; backup restore) deferred to milestone end.
 - **#615** (M16, PR #623): levels API `GET`/`PUT`/`DELETE /api/projects/{id}/levels`, format change resets saved levels when nodes fit (ADR 0074 amended); no migration; owner DEV check (Film levels read, Structure pages unchanged) deferred to milestone end.

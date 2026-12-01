@@ -93,6 +93,18 @@ const entityTypesPage: Dictionary['entityTypes']['page'] = {
   deleteType: 'Eliminar tipo',
   showEntries: 'Mostrar as suas entradas no Lore',
   openTrash: 'Abrir a Reciclagem',
+  showNestedOf: {
+    one: 'Mostrar 1 tipo aninhado diretamente em {name}',
+    other: 'Mostrar {n} tipos aninhados diretamente em {name}',
+  },
+  hideNestedOf: {
+    one: 'Ocultar 1 tipo aninhado diretamente em {name}',
+    other: 'Ocultar {n} tipos aninhados diretamente em {name}',
+  },
+  search: {
+    label: 'Procurar um tipo',
+    none: 'Nenhum tipo corresponde a “{term}”.',
+  },
   nested: {
     one: '+ {n} tipo aninhado',
     other: '+ {n} tipos aninhados',
