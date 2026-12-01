@@ -95,6 +95,7 @@ public sealed class UniverseAccessMatrixTests(LorEvolveApiFactory factory) : ICl
             new("edit entry", Put, e, May.Edit, Json(entry)),
             new("trash entry", Delete, $"{u}/entities/{w.Other}", May.Edit),
             new("bulk trash", Post, $"{u}/entities/bulk-trash", May.Edit, Json(new BulkTrashRequest([w.Other]))),
+            new("entry ids", Get, $"{u}/entities/ids", May.Edit),
 
             new("types", Get, $"{u}/entity-types", May.Read),
             new("create type", Post, $"{u}/entity-types", May.Edit, Json(new EntityTypeRequest("Relic", null, null, null, null))),
@@ -296,6 +297,7 @@ public sealed class UniverseAccessMatrixTests(LorEvolveApiFactory factory) : ICl
 
             // ---------- Trash ----------
             new("trash", Get, t, May.Edit),
+            new("trash keys", Get, $"{t}/keys", May.Edit),
             new("restore entry", Post, $"{t}/{w.Trash.Entry}/restore", May.Edit),
             new("restore story", Post, $"{t}/stories/{w.Trash.Story}/restore", May.Edit),
             new("restore chapter", Post, $"{t}/chapters/{w.Trash.Chapter}/restore", May.Edit),

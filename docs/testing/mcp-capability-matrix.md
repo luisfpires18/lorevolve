@@ -39,6 +39,7 @@ before proposing against them, which is the only read of them MCP offers.
 | An entry's progression | `entities/progression` | `get_lore_entry` | `Progression` |
 | An entry's pictures | `entities/image`, `entities/appearances` | `list_lore_images`, `get_lore_image` | `Media`, `propose_entry_image` |
 | An entry's history | `entities/revisions` | `live-only` | `live-only` |
+| Every id a Lore list matches (Select all) | `entities/ids` | `live-only` | `live-only` |
 | An entry's private note | `entities/private-note` | `person-only` | `add_private_note` |
 | An entry's map pins | `entities/map-pins` | `get_map_location` | `read-only-by-design` |
 | Tags | `tags` | `get_lore_entry` | `read-only-by-design` |
@@ -92,6 +93,7 @@ universe only.
 | A project itself | `/`, `template` | `list_projects`, `get_project`, `get_project_script` | `person-only` |
 | A project's entries | `entities` | `list_project_entries`, `get_project_entry` | `ProjectEntry` |
 | A project entry's history | `entities/revisions` | `live-only` | `live-only` |
+| Every id a project list matches (Select all) | `entities/ids` | `live-only` | `live-only` |
 | A project's own types | `entity-types` | `get_project_schema` | `ProjectType`, `ProjectField` |
 | A project's structure | `seasons`, `structure`, `structure/move` | `get_project_structure` | `read-only-by-design` |
 | A comic page's or panel's picture | `structure/image` | `media-bytes` | `media-bytes` |

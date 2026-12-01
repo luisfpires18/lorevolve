@@ -105,6 +105,28 @@ public static class TrashEndpoints
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
+        var rows = await LoadRowsAsync(db, universeId, cancellationToken);
+
+        var totalCount = rows.Count;
+        var skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
+
+        var items = rows
+            .OrderByDescending(row => row.TrashedAt.Ticks)
+            .ThenBy(row => row.Kind)
+            .ThenBy(row => row.Id.ToString(), StringComparer.Ordinal)
+            .Skip(skip)
+            .Take(pageSize)
+            .Select(row => row with { TrashedAt = DateTime.SpecifyKind(row.TrashedAt, DateTimeKind.Utc) })
+            .ToList();
+
+        var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        return Results.Ok(new TrashPage(items, page, pageSize, totalCount, totalPages));
+    }
+
+    /// <summary>Every row of the universe's Trash, unordered: what the list pages and what Select all names.</summary>
+    internal static async Task<List<TrashItem>> LoadRowsAsync(LorEvolveDbContext db, Guid universeId, CancellationToken cancellationToken)
+    {
         var rows = new List<TrashItem>();
 
         // Whether the universe itself is readable publicly, by the one predicate the portal uses: a selected item comes
@@ -287,21 +309,7 @@ public static class TrashEndpoints
                 TrashRestorePublication.None))
             .ToListAsync(cancellationToken));
 
-        var totalCount = rows.Count;
-        var skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
-
-        var items = rows
-            .OrderByDescending(row => row.TrashedAt.Ticks)
-            .ThenBy(row => row.Kind)
-            .ThenBy(row => row.Id.ToString(), StringComparer.Ordinal)
-            .Skip(skip)
-            .Take(pageSize)
-            .Select(row => row with { TrashedAt = DateTime.SpecifyKind(row.TrashedAt, DateTimeKind.Utc) })
-            .ToList();
-
-        var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
-
-        return Results.Ok(new TrashPage(items, page, pageSize, totalCount, totalPages));
+        return rows;
     }
 
     /// <summary>
