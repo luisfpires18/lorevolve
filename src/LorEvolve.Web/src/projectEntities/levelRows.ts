@@ -54,7 +54,7 @@ export function levelKeyFor(label: string, taken: Iterable<string>) {
   const base =
     label
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/\p{M}/gu, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')

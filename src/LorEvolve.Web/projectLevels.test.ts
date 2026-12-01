@@ -35,6 +35,8 @@ const fresh = (key: string, label: string): LevelRow => ({
 
 test('a key is lowercase ASCII, accents dropped, 24 at most, with a suffix on a clash', () => {
   assert.equal(levelKeyFor('Ação Rápida!', []), 'acao-rapida')
+  assert.equal(levelKeyFor('Café', []), 'cafe')
+  assert.equal(levelKeyFor("Don't stop? - ok", []), 'don-t-stop-ok')
   assert.equal(levelKeyFor('  ', []), 'level')
   assert.equal(levelKeyFor('x'.repeat(40), []), 'x'.repeat(24))
   assert.equal(levelKeyFor('Act', ['act']), 'act-2')

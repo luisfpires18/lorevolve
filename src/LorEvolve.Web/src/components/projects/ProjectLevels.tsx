@@ -1,27 +1,21 @@
 import { useCallback } from 'react'
 import { useI18n } from '../../i18n'
 import { useAsyncRead } from '../../lib/useAsyncRead'
-import {
-  levelName,
-  LEVEL_NAME_MAX,
-  hasLevelChanges,
-  rowsOf,
-  type LevelRow,
-} from '../../projectEntities/levelRows'
+import { levelName, LEVEL_NAME_MAX, rowsOf, type LevelRow } from '../../projectEntities/levelRows'
 import { getProjectLevels, type ProjectLevelsResponse } from '../../projectEntities/levels'
 import { useLevelsEditor, levelWordOf } from '../../projectEntities/useLevelsEditor'
 import { Button } from '../Button'
-import { Callout } from '../Callout'
 import { CheckField } from '../CheckField'
 import { EmptyState } from '../EmptyState'
 import { Field } from '../Field'
 import { FormMessage } from '../FormMessage'
 import { PageHeader } from '../PageHeader'
-import { QuietNote } from '../QuietNote'
 import { ReadGate } from '../ReadGate'
 import { SaveBar } from '../SaveAction'
-import { Section, DrawerSection } from '../Section'
+import { Section } from '../Section'
 import { StaleChoice } from '../StaleChoice'
+import { LevelsConflict } from './LevelsConflict'
+import { LevelsPreview } from './LevelsPreview'
 import { SectionListEditor } from '../lore/SectionListEditor'
 
 /**
@@ -95,7 +89,7 @@ function LevelsEditor({
   initial: ProjectLevelsResponse
   structureHref: string
 }) {
-  const { t, tn } = useI18n()
+  const { t } = useI18n()
   const editor = useLevelsEditor(projectId, initial)
   const { rows, saver, changes } = editor
   const nameOf = (row: LevelRow, index: number) =>
@@ -104,15 +98,6 @@ function LevelsEditor({
     const level = editor.saved.levels.find((item) => item.key === key)
     return level ? levelName(level, levelWordOf) : levelWordOf(key)
   }
-  const lines = [
-    changes.added.length > 0 && t('projects.levels.added', { names: changes.added.join(', ') }),
-    changes.removed.length > 0 &&
-      t('projects.levels.removed', { names: changes.removed.join(', ') }),
-    ...changes.renamed.map(({ from, to }) => t('projects.levels.renamed', { from, to })),
-    changes.skippable.length > 0 &&
-      t('projects.levels.skippableChanged', { names: changes.skippable.join(', ') }),
-    changes.reordered && t('projects.levels.reordered'),
-  ].filter((line): line is string => typeof line === 'string')
 
   return (
     <Section testId="project-levels-page">
@@ -150,31 +135,11 @@ function LevelsEditor({
         />
       ) : null}
       {editor.conflict ? (
-        // The server refused: content sits in these levels. The draft stays; moving or deleting the content is done in Structure.
-        <Callout
-          look="callout"
-          tone="warning"
-          role="alert"
-          title={t('projects.levels.conflictTitle')}
-          testId="levels-conflict"
-          actions={
-            <Button tone="secondary" to={structureHref} data-testid="levels-open-structure">
-              {t('projects.levels.openStructure')}
-            </Button>
-          }
-        >
-          <ul className="plainlist">
-            {editor.conflict.map((level) => (
-              <li key={level.key} data-testid={`levels-conflict-${level.key}`}>
-                {t('projects.levels.conflictLine', {
-                  level: nameOfKey(level.key),
-                  items: tn('projects.levels.conflictItems', level.nodes),
-                })}
-              </li>
-            ))}
-          </ul>
-          <p>{t('projects.levels.conflictText')}</p>
-        </Callout>
+        <LevelsConflict
+          levels={editor.conflict}
+          nameOfKey={nameOfKey}
+          structureHref={structureHref}
+        />
       ) : null}
       <FormMessage testId="levels-error">{saver.message}</FormMessage>
 
@@ -222,28 +187,7 @@ function LevelsEditor({
         )}
       />
 
-      <DrawerSection
-        title={t('projects.levels.changesTitle')}
-        titleId="levels-changes"
-        testId="levels-changes"
-      >
-        {hasLevelChanges(changes) ? (
-          <>
-            <ul className="plainlist stack stack--2">
-              {lines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <QuietNote spacing="hint">
-              {t('projects.levels.newOrder', {
-                names: rows.map((row) => row.label.trim() || levelWordOf(row.key)).join(', '),
-              })}
-            </QuietNote>
-          </>
-        ) : (
-          <QuietNote spacing="hint">{t('projects.levels.noChanges')}</QuietNote>
-        )}
-      </DrawerSection>
+      <LevelsPreview changes={changes} rows={rows} />
 
       <SaveBar
         keyShortcuts

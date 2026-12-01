@@ -136,7 +136,10 @@ const PROJECT_COMPONENTS: string[] = [
   'src/components/projects/ComicCollectionItem.tsx',
   'src/components/projects/NewProject.tsx',
   'src/components/projects/ProjectBody.tsx',
-  // The Levels page (#646): the Issue names this file; it is built from shared parts and its state is a hook.
+  // The Levels page (#646): the Issue names the page; it is built from shared parts, its state is a hook, and its
+  // refusal callout and preview are split out to keep each file small.
+  'src/components/projects/LevelsConflict.tsx',
+  'src/components/projects/LevelsPreview.tsx',
   'src/components/projects/ProjectLevels.tsx',
   'src/components/projects/SagaSection.tsx',
   'src/components/stories/ManuscriptBody.tsx',
