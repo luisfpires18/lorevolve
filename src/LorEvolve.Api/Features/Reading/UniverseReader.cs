@@ -54,9 +54,6 @@ public static class UniverseReader
 
     public const int SceneLimit = 80;
 
-    /// <summary>How many custom-level nodes a story read lists (#617).</summary>
-    public const int NodeLimit = 80;
-
     public const int ArcLimit = 20;
 
     public const int BeatLimit = 12;
@@ -188,15 +185,7 @@ public static class UniverseReader
 
         var numbers = StoryEndpoints.ChapterNumbers(story.Chapters);
 
-        // Custom levels below Beat only (#617): the built-in levels are already the arcs, chapters, scenes and beats above.
-        var nodes = (await db.ProjectNodes.AsNoTracking()
-                .Where(node => node.StoryId == story.Id && node.Beat!.Scene!.DeletedAt == null)
-                .OrderBy(node => node.BeatId).ThenBy(node => node.ParentId).ThenBy(node => node.SortOrder)
-                .Select(node => new StoryNodeReading(node.Id, node.ParentId, node.BeatId!.Value, node.Level, node.Title, node.Summary, node.SortOrder))
-                .ToListAsync(cancellationToken))
-            .Where(node => !ProjectLevels.WritingKeys.Contains(node.Level))
-            .Select(node => node with { Summary = ReadingText.Cut(node.Summary, OutlineLength) })
-            .ToList();
+        var nodes = await StoryNodeReader.ReadAsync(db, story.Id, cancellationToken);
 
         return new StoryReading(
             story.Id,
@@ -208,8 +197,8 @@ public static class UniverseReader
             story.Scenes.Count > SceneLimit,
             [.. story.Arcs.Take(ArcLimit).Select(arc => new ArcReading(arc.Id, arc.SortOrder + 1, arc.Title, ReadingText.Cut(arc.Description, OutlineLength)))],
             ProjectLevels.Summaries((await ProjectLevels.ResolveStoryAsync(db, story.Id, cancellationToken)).Levels),
-            [.. nodes.Take(NodeLimit)],
-            nodes.Count > NodeLimit);
+            [.. nodes.Take(StoryNodeReader.NodeLimit)],
+            nodes.Count > StoryNodeReader.NodeLimit);
     }
 
     /// <summary>One live arc of this universe, or null: its chapters in the story's order and their scenes in order.</summary>

@@ -179,14 +179,14 @@ public sealed class McpToolTests(McpToolFixture fixture) : IClassFixture<McpTool
         var story = await CreateStory(W.Owner, W.U, "Crowd Tale");
         await StoryStructureTestClient.SaveCustom(W.Owner, story, "speech");
         var (_, beats) = await StoryStructureTestClient.SceneWithBeats(W.Owner, W.U, story, "Hall", "One");
-        for (var count = 0; count <= LorEvolve.Api.Features.Reading.UniverseReader.NodeLimit; count++)
+        for (var count = 0; count <= 80; count++)
         {
             await StoryStructureTestClient.Node(W.Owner, story, "speech", beats[0]);
         }
 
         await using var client = await SdkClient(Api, W.U, fixture.Viewer.AccessToken);
         var read = await Call(client, "get_story", new() { ["storyId"] = story.ToString() });
-        Assert.Equal(LorEvolve.Api.Features.Reading.UniverseReader.NodeLimit, read.GetProperty("nodes").GetArrayLength());
+        Assert.Equal(80, read.GetProperty("nodes").GetArrayLength());
         Assert.True(read.GetProperty("moreNodes").GetBoolean());
     }
 
