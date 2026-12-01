@@ -76,6 +76,30 @@ const lorePage = {
     gone: { one: '1 entry was already gone.', other: '{n} entries were already gone.' },
     moved: { one: '1 entry moved to the Trash.', other: '{n} entries moved to the Trash.' },
   },
+  erase: {
+    button: 'Delete {n} permanently',
+    progress: 'Deleting {done} of {total}…',
+    title: { one: 'Delete 1 entry permanently?', other: 'Delete {n} entries permanently?' },
+    message: {
+      one: 'It is removed for good, with its article, history and connections, and cannot be brought back from the Trash. This cannot be undone.',
+      other:
+        'They are removed for good, with their articles, history and connections, and cannot be brought back from the Trash. This cannot be undone.',
+    },
+    confirm: 'Delete {n} permanently',
+    more: 'and {n} more',
+    failure: 'Nothing was deleted. {reason}',
+    deletedOf: 'Deleted {done} of {total}.',
+    stillSelected: {
+      one: '1 entry is still selected.',
+      other: '{n} entries are still selected.',
+    },
+    inTrash: {
+      one: '1 entry is in the Trash but not deleted. Delete it again here, or restore it there.',
+      other:
+        '{n} entries are in the Trash but not deleted. Delete them again here, or restore them there.',
+    },
+    done: { one: '1 entry deleted permanently.', other: '{n} entries deleted permanently.' },
+  },
 }
 
 export default lorePage

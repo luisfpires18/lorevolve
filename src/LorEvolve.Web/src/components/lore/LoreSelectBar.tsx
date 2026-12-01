@@ -6,7 +6,7 @@ import { SelectionBar } from '../SelectionBar'
 
 type Selection = ReturnType<typeof useLoreSelection>
 
-/** The bar while selecting: how many are selected, Move to Trash, Select page, Select all, Clear and Done. */
+/** The bar while selecting: how many are selected, Delete permanently (owner), Move to Trash, Select page, Select all, Clear and Done. */
 export function LoreSelectBar({
   isSelecting,
   isTrashing,
@@ -22,6 +22,9 @@ export function LoreSelectBar({
   clearSelection,
   stopSelecting,
   trashSelected,
+  eraseSelected,
+  canErase,
+  isErasing,
 }: Pick<
   Selection,
   | 'isSelecting'
@@ -38,6 +41,9 @@ export function LoreSelectBar({
   | 'clearSelection'
   | 'stopSelecting'
   | 'trashSelected'
+  | 'eraseSelected'
+  | 'canErase'
+  | 'isErasing'
 >) {
   const { t } = useI18n()
   if (!isSelecting) return null
@@ -50,21 +56,41 @@ export function LoreSelectBar({
           : t('lore.page.selected', { n: selected.length })
       }
       action={
-        <Button
-          icon={Trash2}
-          onClick={() => void trashSelected()}
-          disabled={selected.length === 0 || isTrashing}
-          aria-busy={isTrashing || undefined}
-          data-testid="lore-trash-selected"
-        >
-          {isTrashing
-            ? progress
-              ? t('lore.page.movingProgress', progress)
-              : t('lore.page.moving')
-            : selected.length > 0
-              ? t('lore.page.moveSelected', { n: selected.length })
-              : t('lore.page.moveToTrash')}
-        </Button>
+        <>
+          {canErase && (
+            <Button
+              icon={Trash2}
+              tone="danger-quiet"
+              onClick={() => void eraseSelected()}
+              disabled={selected.length === 0 || isTrashing}
+              aria-busy={isErasing || undefined}
+              data-testid="lore-erase-selected"
+            >
+              {isErasing
+                ? progress
+                  ? t('lore.page.erase.progress', progress)
+                  : t('shell.confirm.permanent.busy')
+                : selected.length > 0
+                  ? t('lore.page.erase.button', { n: selected.length })
+                  : t('shell.confirm.permanent.open')}
+            </Button>
+          )}
+          <Button
+            icon={Trash2}
+            onClick={() => void trashSelected()}
+            disabled={selected.length === 0 || isTrashing}
+            aria-busy={(isTrashing && !isErasing) || undefined}
+            data-testid="lore-trash-selected"
+          >
+            {isTrashing && !isErasing
+              ? progress
+                ? t('lore.page.movingProgress', progress)
+                : t('lore.page.moving')
+              : selected.length > 0
+                ? t('lore.page.moveSelected', { n: selected.length })
+                : t('lore.page.moveToTrash')}
+          </Button>
+        </>
       }
       selectedCount={selected.length}
       pageCount={pageItems.length}
