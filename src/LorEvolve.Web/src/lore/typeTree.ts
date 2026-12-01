@@ -146,3 +146,29 @@ export function withoutAncestors(
   for (const type of node.path) next.delete(type.id)
   return next
 }
+
+/** What a fold remembers for one scope (a universe, a project). */
+export interface FoldState {
+  scope: string
+  collapsed: ReadonlySet<string>
+  query: string
+}
+
+/** The fold as `scopeKey` sees it: another scope's folding and text are never read, not even for one render. */
+export function foldFor(state: FoldState, scopeKey: string): FoldState {
+  return state.scope === scopeKey ? state : { scope: scopeKey, collapsed: new Set(), query: '' }
+}
+
+/**
+ * A row's `nested`: a toggle on a type with types under it, a spacer on the others, nothing in a flat list. A list being
+ * searched is a result list: no toggles and no spacers.
+ */
+export function nestedFor(
+  tree: TypeTree<TreeType>,
+  node: TypeNode<TreeType>,
+  { collapsed, searching }: { collapsed: ReadonlySet<string>; searching: boolean },
+) {
+  if (searching || !hasNested(tree)) return undefined
+  if (node.children.length === 0) return null
+  return { open: !collapsed.has(node.type.id), count: node.children.length, name: node.type.name }
+}

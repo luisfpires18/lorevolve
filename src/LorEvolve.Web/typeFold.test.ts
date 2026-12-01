@@ -1,7 +1,13 @@
 // Run with `node --test typeFold.test.ts` (Node 22.18+ strips the types itself).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildTypeTree, shownNodes, withoutAncestors } from './src/lore/typeTree.ts'
+import {
+  buildTypeTree,
+  foldFor,
+  nestedFor,
+  shownNodes,
+  withoutAncestors,
+} from './src/lore/typeTree.ts'
 import { typeSiblings } from './src/lore/typeSiblings.ts'
 
 const type = (id: string, name: string, parentId: string | null, displayOrder = 0) => ({
@@ -76,4 +82,27 @@ test('lastOf stops at a folded type', () => {
   const runes = tree.byId.get('runes')!
   assert.equal(typeSiblings({ tree }).lastOf(runes).type.id, 'glyphs')
   assert.equal(typeSiblings({ tree, collapsed: new Set(['runes']) }).lastOf(runes).type.id, 'runes')
+})
+
+test('a row draws a toggle, a spacer, or nothing while searching or in a flat list', () => {
+  const opened = { collapsed: new Set(['runes']), searching: false }
+  assert.deepEqual(nestedFor(tree, tree.byId.get('runes')!, opened), {
+    open: false,
+    count: 2,
+    name: 'Runes',
+  })
+  assert.equal(nestedFor(tree, tree.byId.get('places')!, opened), null)
+  assert.equal(nestedFor(tree, tree.byId.get('runes')!, { ...opened, searching: true }), undefined)
+  assert.equal(nestedFor(tree, tree.byId.get('places')!, { ...opened, searching: true }), undefined)
+  const flat = buildTypeTree([type('a', 'A', null), type('b', 'B', null)])
+  assert.equal(nestedFor(flat, flat.byId.get('a')!, opened), undefined)
+})
+
+test('another scope starts open with no text, at once', () => {
+  const state = { scope: 'one', collapsed: new Set(['runes']), query: 'metal' }
+  assert.equal(foldFor(state, 'one'), state)
+  const other = foldFor(state, 'two')
+  assert.equal(other.scope, 'two')
+  assert.equal(other.collapsed.size, 0)
+  assert.equal(other.query, '')
 })
