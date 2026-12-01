@@ -3,7 +3,7 @@ import { arcCountLabel, arcLabel, chapterCountLabel, chapterLabel, sceneCountLab
 import { scenesIn } from './structure'
 import type { Chapter, PlotArc, Scene, StoryDetail } from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
-import { confirmAction, confirmOutcome } from '../lib/confirm'
+import { confirmOutcome } from '../lib/confirm'
 import { permanentOption } from '../trash/permanentOption'
 import { TrashKind, type TrashKindValue } from '../trash/types'
 import type { NavigateFunction } from 'react-router-dom'
