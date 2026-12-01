@@ -80,6 +80,7 @@ export function useLoreSelection({
       const found = await entrySource.listIds(query)
       // The list changed while the ids were coming: they belong to a list that is no longer shown.
       if (scopeNow.current !== startedIn) return
+      found.items.forEach((item) => stranded.current.keys.delete(item.id))
       selection.selectAll(
         found.items.map((item) => ({ key: item.id, label: item.name, payload: undefined })),
       )
@@ -238,14 +239,23 @@ export function useLoreSelection({
     totalCount: result?.totalCount,
     clearedNotice: selection.clearedNotice,
     problem: problem?.scope === scope ? problem.text : null,
-    toggle: selection.toggle,
-    selectPage: selection.selectPage,
+    // A row picked from the list is live in Lore (it may have been restored from the Trash since), so it is moved first again.
+    toggle: (key: string, item?: SelectionItem<undefined>) => {
+      stranded.current.keys.delete(key)
+      selection.toggle(key, item)
+    },
+    selectPage: () => {
+      pageItems.forEach((item) => stranded.current.keys.delete(item.id))
+      selection.selectPage()
+    },
     selectAll,
     clearSelection: () => {
+      stranded.current.keys.clear()
       setProblem(null)
       selection.clear()
     },
     stopSelecting: () => {
+      stranded.current.keys.clear()
       setProblem(null)
       stopSelecting()
     },

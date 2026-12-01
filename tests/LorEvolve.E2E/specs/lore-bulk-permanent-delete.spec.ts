@@ -142,7 +142,46 @@ test.describe('Lore bulk permanent delete', () => {
     expect(await trashCount(page, universeId)).toBe(0)
   })
 
-  test('an erase refused on the first chunk of 101 leaves the unsent row selected, with the reason and the Trash guidance', async ({
+  test('after a refused erase, a row restored from the Trash and picked again is moved and erased', async ({
+    page,
+  }) => {
+    const { universeId, address } = await ownerWorld(page)
+    await startSelecting(page, address)
+    await page.getByTestId('lore-select-all').click()
+    await page.route('**/trash/bulk-delete', (route) =>
+      route.fulfill({
+        status: 409,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({
+          title: 'The Trash changed.',
+          status: 409,
+          code: 'trash_selection_changed',
+        }),
+      }),
+    )
+    await erase(page).click()
+    await acceptConfirm(page)
+    await expect(count(page)).toContainText(`${COUNT} selected`)
+    await page.unroute('**/trash/bulk-delete')
+
+    const trashed = (await (
+      await page.request.get(`/api/universes/${universeId}/trash?pageSize=50`)
+    ).json()) as { items: { id: string }[] }
+    const restored = await page.request.post(
+      `/api/universes/${universeId}/trash/${trashed.items[0].id}/restore`,
+    )
+    expect(restored.ok()).toBe(true)
+
+    await page.getByTestId('lore-clear-selection').click()
+    await page.getByTestId('lore-select-all').click()
+    await expect(count(page)).toContainText('1 selected')
+    await erase(page).click()
+    await acceptConfirm(page, 'Delete 1 entry permanently?')
+    await expect(page.getByTestId('lore-trashed')).toContainText('1 entry deleted permanently.')
+    expect(await trashCount(page, universeId)).toBe(COUNT - 1)
+  })
+
+  test('an erase refused on the first chunk of 101 keeps all 101 selected, with the reason and the Trash guidance', async ({
     page,
   }) => {
     test.setTimeout(120_000)
@@ -163,8 +202,8 @@ test.describe('Lore bulk permanent delete', () => {
     )
     await erase(page).click()
     await acceptConfirm(page, 'Delete 101 entries permanently?')
-    await expect(count(page)).toContainText('1 selected')
-    await expect(count(page)).toContainText('Deleted 0 of 101. 1 entry is still selected.')
+    await expect(count(page)).toContainText('101 selected')
+    await expect(count(page)).toContainText('Deleted 0 of 101. 101 entries are still selected.')
     await expect(count(page)).toContainText('The Trash changed.')
     await expect(count(page)).toContainText('100 entries are in the Trash but not deleted')
   })
