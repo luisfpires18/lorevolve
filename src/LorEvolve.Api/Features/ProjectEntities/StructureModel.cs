@@ -15,11 +15,24 @@ public sealed class ProjectNode
 {
     public Guid Id { get; set; }
 
-    public Guid ProjectId { get; set; }
+    /// <summary>The owning project, or null for a node a Writing story owns (#616); exactly one owner is set.</summary>
+    public Guid? ProjectId { get; set; }
 
     public CreativeProject? Project { get; set; }
 
-    /// <summary>The node it sits under, or null for a root of the project's structure.</summary>
+    /// <summary>The owning Writing story (#616), for a node of a custom level below Beat.</summary>
+    public Guid? StoryId { get; set; }
+
+    public Stories.Story? Story { get; set; }
+
+    /// <summary>The beat a story node sits under (#616), set exactly when <see cref="StoryId"/> is. Every node of one
+    /// subtree carries its root's beat, so Trash, isolation and the beat's erase work in one predicate.</summary>
+    public Guid? BeatId { get; set; }
+
+    public Stories.SceneBeat? Beat { get; set; }
+
+    /// <summary>The node it sits under, or null for a root of the project's structure (directly under its beat for a
+    /// story node).</summary>
     public Guid? ParentId { get; set; }
 
     public ProjectNode? Parent { get; set; }
@@ -120,9 +133,15 @@ public sealed class ProjectLevel
 {
     public Guid Id { get; set; }
 
-    public Guid ProjectId { get; set; }
+    /// <summary>The owning project, or null for a Writing story's level (#616); exactly one owner is set.</summary>
+    public Guid? ProjectId { get; set; }
 
     public CreativeProject? Project { get; set; }
+
+    /// <summary>The owning Writing story (#616).</summary>
+    public Guid? StoryId { get; set; }
+
+    public Stories.Story? Story { get; set; }
 
     /// <summary>What <see cref="ProjectNode.Level"/> holds. Never changes; a rename changes <see cref="Label"/>.</summary>
     public required string Key { get; set; }

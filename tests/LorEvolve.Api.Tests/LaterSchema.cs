@@ -553,8 +553,8 @@ internal static class LaterSchema
     private static readonly string[] Nodes =
     [
         "sqlite_autoindex_ProjectNodes_1",
-        "IX_ProjectNodes_ParentId",
-        "IX_ProjectNodes_ProjectId_ParentId_SortOrder",
+        "IX_ProjectNodes_ParentId", /* AddStoryStructureLevels, #616 */ "IX_ProjectNodes_StoryId_BeatId_ParentId_SortOrder", "IX_ProjectNodes_BeatId",
+        "IX_ProjectNodes_ProjectId_ParentId_SortOrder", /* #616 */ "IX_ProjectLevels_StoryId_Key", "IX_ProjectLevels_StoryId_SortOrder",
         "sqlite_autoindex_ProjectNodeImages_1", /* AddProjectLevels, #614 */ "sqlite_autoindex_ProjectLevels_1", "IX_ProjectLevels_ProjectId_Key", "IX_ProjectLevels_ProjectId_SortOrder",
 
         // Story and project covers (AddStoryProjectCoversAndProjectOrder): two tables keyed by their subject, one index each.

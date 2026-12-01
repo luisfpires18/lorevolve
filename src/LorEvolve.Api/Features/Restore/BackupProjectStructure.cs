@@ -61,7 +61,7 @@ internal static class BackupProjectStructure
             .ThenBy(node => node.SortOrder)
             .Select(node => new BackupProjectNode(
                 node.Id,
-                node.ProjectId,
+                node.ProjectId!.Value,
                 node.ParentId,
                 node.Level,
                 node.Title,
@@ -102,7 +102,7 @@ internal static class BackupProjectStructure
             .ThenBy(level => level.SortOrder)
             .Select(level => new BackupProjectLevel(
                 level.Id,
-                level.ProjectId,
+                level.ProjectId!.Value,
                 level.Key,
                 level.Label,
                 level.SortOrder,
@@ -157,10 +157,15 @@ internal static class BackupProjectStructure
         }
     }
 
-    /// <summary>The projects' saved levels (version 60, #614), after their projects, before the nodes that use them.</summary>
-    internal static void RestoreLevels(LorEvolveDbContext db, IReadOnlyList<BackupProjectLevel>? levels, RestoreIdentity ids)
+    /// <summary>
+    /// The projects' saved levels (version 60, #614), after their projects, before the nodes that use them; then the
+    /// Writing stories' levels and custom nodes (version 61, #616). One save inserts them all, parents first.
+    /// </summary>
+    internal static void RestoreLevels(LorEvolveDbContext db, UniverseBackupPayload payload, RestoreIdentity ids)
     {
-        foreach (var level in levels ?? [])
+        BackupStoryStructure.Restore(db, payload.StoryLevels, payload.StoryNodes, ids);
+
+        foreach (var level in payload.ProjectLevels ?? [])
         {
             db.Set<ProjectLevel>().Add(new ProjectLevel
             {

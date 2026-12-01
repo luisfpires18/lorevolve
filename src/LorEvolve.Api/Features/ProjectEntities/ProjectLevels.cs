@@ -12,16 +12,13 @@ namespace LorEvolve.Api.Features.ProjectEntities;
 /// from the project id and the key, so it is stable from the first read and is kept when the defaults are saved.
 /// The rules that say which level may sit where are derived from the resolved list.
 /// </summary>
-public static class ProjectLevels
+public static partial class ProjectLevels
 {
     /// <summary>The 409 for a change that would leave authored nodes without a place (#294, #615).</summary>
     public const string StructureConflictCode = "project_structure_conflict";
 
     /// <summary>The 409 for a level save written over a version that is no longer current (#615).</summary>
     public const string LevelsChangedCode = "project_levels_changed";
-
-    /// <summary>The 409 for a level write on a Writing story, whose levels are not stored yet (#616).</summary>
-    public const string LevelsNotEditableCode = "project_levels_not_editable";
 
     /// <summary>A Writing story's levels (ADR 0070): arcs and chapters are optional, a scene holds beats.</summary>
     private static readonly ProjectStructures.Level[] WritingLevels =
@@ -100,7 +97,7 @@ public static class ProjectLevels
     public static IReadOnlyList<ProjectLevelSummary> Summaries(IReadOnlyList<ResolvedLevel> levels) =>
         [.. levels.Select((level, order) => new ProjectLevelSummary(level.Id, level.Key, level.Label, level.IsOptional, order))];
 
-    /// <summary>A Writing story's default levels with ids derived from the story id; read-only until #616.</summary>
+    /// <summary>A Writing story's default levels with ids derived from the story id; a saved built-in keeps its id.</summary>
     public static IReadOnlyList<ResolvedLevel> WritingDefaults(Guid storyId) =>
         [.. WritingLevels.Select(level => new ResolvedLevel(DefaultId(storyId, level.Key), level.Key, null, level.IsOptional))];
 
@@ -113,18 +110,12 @@ public static class ProjectLevels
     /// Per level key, how many of the project's nodes the rules would not allow where they sit (null rules: every node).
     /// Nodes have no Trash marker, so every row counts. Empty when everything fits.
     /// </summary>
-    public static async Task<IReadOnlyDictionary<string, int>> StrandedAsync(
+    public static Task<IReadOnlyDictionary<string, int>> StrandedAsync(
         LorEvolveDbContext db,
         Guid projectId,
         ProjectStructures.Rules? rules,
         CancellationToken cancellationToken) =>
-        (await db.ProjectNodes
-            .Where(node => node.ProjectId == projectId)
-            .Select(node => new { node.Level, ParentLevel = node.Parent == null ? null : node.Parent.Level })
-            .ToListAsync(cancellationToken))
-        .Where(node => rules is null || !ProjectStructures.Allows(rules, node.ParentLevel, node.Level))
-        .GroupBy(node => node.Level, StringComparer.Ordinal)
-        .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        StrandedAsync(db, node => node.ProjectId == projectId, null, rules, cancellationToken);
 
     /// <summary>The 409 for a change that would strand nodes, with the counts per level key.</summary>
     public static IResult StructureConflict(IReadOnlyDictionary<string, int> stranded) =>
