@@ -1,5 +1,6 @@
 using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.Export;
+using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.ProjectEntities;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,7 +35,8 @@ public sealed record BackupStoryNode(
     string? Body,
     int SortOrder,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    CanonStatus CanonStatus = CanonStatus.Draft);
 
 /// <summary>The backup of the Writing stories' own levels and nodes (#616): export and restore.</summary>
 internal static class BackupStoryStructure
@@ -59,6 +61,13 @@ internal static class BackupStoryStructure
                 level.UpdatedAt))
             .ToListAsync(cancellationToken);
 
+    /// <summary>Story nodes arrived at version 61 (#616) and their status at 63 (#598): an older file's nodes are Draft.</summary>
+    internal static IReadOnlyList<BackupStoryNode>? NormalizeNodes(UniverseBackupPayload payload, int version) =>
+        version >= 63 ? payload.StoryNodes
+        : version < 61 ? []
+        : payload.StoryNodes is null ? null
+        : [.. payload.StoryNodes.Select(node => node is null ? null! : node with { CanonStatus = CanonStatus.Draft })];
+
     /// <summary>Every node of every story of this universe, flat, under scenes in the Trash included.</summary>
     internal static async Task<IReadOnlyList<BackupStoryNode>> ExportNodesAsync(
         LorEvolveDbContext db,
@@ -81,7 +90,8 @@ internal static class BackupStoryStructure
                 node.Body,
                 node.SortOrder,
                 node.CreatedAt,
-                node.UpdatedAt))
+                node.UpdatedAt,
+                node.CanonStatus))
             .ToListAsync(cancellationToken);
 
     /// <summary>Every id this file's story structure takes, for the restore's id map.</summary>
@@ -131,6 +141,7 @@ internal static class BackupStoryStructure
                 CreatedAt = node.CreatedAt,
                 UpdatedAt = node.UpdatedAt,
                 Version = 1,
+                CanonStatus = node.CanonStatus,
             });
         }
     }

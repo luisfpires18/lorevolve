@@ -37,7 +37,12 @@ stable id, existing projects must open with the hierarchy they have today, and n
    story's access; `project_levels_not_editable` is gone. A scene save may name its beats' ids so nodes follow a
    reordered beat; removing a beat that holds nodes is 409 `project_structure_conflict`.
 
-Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); a node in a backup is checked against its project's saved levels when
+   **Amended by #598.** Every `ProjectNodes` row holds its own Idea / Draft / Canon status, Lore's `CanonStatus`. New
+   and existing nodes are Draft. A node save may send `canonStatus`; without it the status stays. A change touches that
+   node only, never its children. Writing's built-in Arc, Chapter, Scene and Beat tables carry no status. MCP
+   `get_project_structure` and `get_story` nodes show it.
+
+Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 
 ## Consequences

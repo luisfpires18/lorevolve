@@ -1,5 +1,6 @@
 using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.Export;
+using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.ProjectEntities;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,7 +27,8 @@ public sealed record BackupProjectNode(
     string? Caption = null,
     string? Sfx = null,
     string? Notes = null,
-    BackupFieldImage? Image = null);
+    BackupFieldImage? Image = null,
+    CanonStatus CanonStatus = CanonStatus.Draft);
 
 /// <summary>
 /// One structure level a project saved (since version 60, #614): its key, its label (null for the built-in word), its
@@ -74,7 +76,8 @@ internal static class BackupProjectStructure
                 node.Caption,
                 node.Sfx,
                 node.Notes,
-                null))
+                null,
+                node.CanonStatus))
             .ToListAsync(cancellationToken))
             .Select(node => nodeImages.TryGetValue(node.Id, out var image)
                 ? node with
@@ -113,13 +116,16 @@ internal static class BackupProjectStructure
 
     // Structure nodes arrived at version 51 (#290): an older file has none, even when it carries some.
     // A panel's script and a page's or panel's picture arrived at version 54 (#295).
+    // A node's status arrived at version 63 (#598): an older file's nodes are Draft, even when they carry one.
     internal static IReadOnlyList<BackupProjectNode>? NormalizeNodes(UniverseBackupPayload payload, int version) =>
-        version >= 54 || payload.ProjectNodes is null
+        version >= 63 || payload.ProjectNodes is null
             ? payload.ProjectNodes
             : version >= 51
                 ? [.. payload.ProjectNodes.Select(node => node is null
                     ? null!
-                    : node with { Dialogue = null, Caption = null, Sfx = null, Notes = null, Image = null })]
+                    : version >= 54
+                        ? node with { CanonStatus = CanonStatus.Draft }
+                        : node with { Dialogue = null, Caption = null, Sfx = null, Notes = null, Image = null, CanonStatus = CanonStatus.Draft })]
                 : null;
 
     /// <summary>Saved levels arrived at version 60 (#614): an older file has none, even when it carries some.</summary>
@@ -153,6 +159,7 @@ internal static class BackupProjectStructure
                 CreatedAt = node.CreatedAt,
                 UpdatedAt = node.UpdatedAt,
                 Version = 1,
+                CanonStatus = node.CanonStatus,
             });
         }
     }

@@ -18,7 +18,7 @@ internal static class StoryNodeReader
         (await db.ProjectNodes.AsNoTracking()
             .Where(node => node.StoryId == storyId && node.Beat!.Scene!.DeletedAt == null)
             .OrderBy(node => node.BeatId).ThenBy(node => node.ParentId).ThenBy(node => node.SortOrder)
-            .Select(node => new StoryNodeReading(node.Id, node.ParentId, node.BeatId!.Value, node.Level, node.Title, node.Summary, node.SortOrder))
+            .Select(node => new StoryNodeReading(node.Id, node.ParentId, node.BeatId!.Value, node.Level, node.Title, node.Summary, node.SortOrder, node.CanonStatus))
             .ToListAsync(cancellationToken))
         .Where(node => !ProjectLevels.WritingKeys.Contains(node.Level))
         .Select(node => node with { Summary = ReadingText.Cut(node.Summary, UniverseReader.OutlineLength) })

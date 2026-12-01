@@ -84,6 +84,7 @@ internal static partial class BackupValidation
                 Text(node.Title, SeriesLimits.NameMaxLength, $"{what}'s title");
                 Text(node.Summary, SeriesLimits.SummaryMaxLength, $"{what}'s summary");
                 Text(node.Body, SeriesLimits.ScriptMaxLength, $"{what}'s text");
+                Defined(node.CanonStatus, $"{what}'s Canon status");
             }
 
             foreach (var node in byId.Values)

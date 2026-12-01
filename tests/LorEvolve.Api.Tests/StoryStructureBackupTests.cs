@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Restore;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,7 @@ public sealed class StoryStructureBackupTests(LorEvolveApiFactory factory) : ICl
         await Node(client, story, "line", parentId: speech.Id, title: "First");
 
         var archive = await RawArchive(client, u);
-        Assert.Equal(62, BackupOf(archive).FormatVersion);
+        Assert.Equal(63, BackupOf(archive).FormatVersion);
         var restored = await RestoreArchive(client, archive, "Round restored");
 
         await WithDb(_factory, async db =>
@@ -54,6 +55,52 @@ public sealed class StoryStructureBackupTests(LorEvolveApiFactory factory) : ICl
             Assert.False(await db.ProjectNodes.AnyAsync(node => node.StoryId == copy.Id));
             Assert.False(await db.Set<ProjectLevel>().AnyAsync(level => level.StoryId == copy.Id));
         });
+    }
+
+    [Fact]
+    public async Task Story_node_statuses_round_trip_and_an_older_file_restores_them_as_draft()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "stbkstatus");
+        var u = universe.Id;
+        var story = await CreateStory(client, u, "Status");
+        await SaveCustom(client, story, "speech", "line");
+        var (_, beats) = await SceneWithBeats(client, u, story, "Hall", "One");
+        var speech = await Node(client, story, "speech", beats[0], title: "Hello");
+        await Node(client, story, "line", parentId: speech.Id, title: "First");
+        await Node(client, story, "line", parentId: speech.Id, title: "Second");
+        await WithDb(_factory, async db =>
+        {
+            foreach (var node in await db.ProjectNodes.Where(node => node.StoryId == story).ToListAsync())
+            {
+                node.CanonStatus = node.Title switch { "Hello" => CanonStatus.Idea, "First" => CanonStatus.Canon, _ => CanonStatus.Draft };
+            }
+
+            await db.SaveChangesAsync();
+        });
+
+        async Task<List<(string?, CanonStatus)>> StatusesOf(Guid universeId)
+        {
+            List<(string?, CanonStatus)> statuses = [];
+            await WithDb(_factory, async db =>
+            {
+                var copy = await db.Stories.AsNoTracking().SingleAsync(each => each.UniverseId == universeId);
+                statuses = [.. (await db.ProjectNodes.AsNoTracking().Where(node => node.StoryId == copy.Id).ToListAsync())
+                    .OrderBy(node => node.Title).Select(node => (node.Title, node.CanonStatus))];
+            });
+            return statuses;
+        }
+
+        var archive = await RawArchive(client, u);
+        var restored = await RestoreArchive(client, archive, "Status restored");
+        Assert.Equal([("First", CanonStatus.Canon), ("Hello", CanonStatus.Idea), ("Second", CanonStatus.Draft)], await StatusesOf(restored.Id));
+
+        // Version 62 knew no node status: every node restores Draft.
+        var older = await RestoreArchive(client, Downgrade(archive, 62), "Status older");
+        Assert.All(await StatusesOf(older.Id), node => Assert.Equal(CanonStatus.Draft, node.Item2));
+
+        var refusal = await Refused(await Validate(client, Rewrite(archive, root =>
+            Payload(root)["storyNodes"]![0]!["canonStatus"] = 7)));
+        Assert.Contains(BackupIssueCodes.InvalidValue, refusal.IssueCodes);
     }
 
     [Fact]
