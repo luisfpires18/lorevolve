@@ -17,7 +17,7 @@ namespace LorEvolve.Api.Tests;
 /// since the delete routes switch to tombstoning in #639. Hidden everywhere, listed in the Trash under its own name,
 /// refused by the plain restore, and recovered into a live type of the entry's own scope by explicit mapping.
 /// </summary>
-public sealed class TrashTypeRecoveryTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
+public sealed partial class TrashTypeRecoveryTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
     private readonly LorEvolveApiFactory _factory = factory;
 
@@ -128,27 +128,6 @@ public sealed class TrashTypeRecoveryTests(LorEvolveApiFactory factory) : IClass
     }
 
     [Fact]
-    public async Task A_link_the_target_field_s_limit_refuses_is_400_by_source_field_and_the_entry_stays()
-    {
-        var w = await LoreWorld("tomblink");
-        var port = await AddType(w, "Port");
-        var planet = await AddType(w, "Planet");
-        var harbor = await PostId($"{w.U}/entities", new EntityRequest(port, "Harbor", null, CanonStatus.Draft, null, null, null), w.Client);
-        var craft = await AddType(w, "Craft");
-        var dock = await AddField(w, craft, new FieldDefinitionRequest("Dock", EntityFieldKind.EntityReference, false, null, null, null, TargetEntityTypeId: port));
-        var skiff = await PostId($"{w.U}/entities", new EntityRequest(craft, "Skiff", null, CanonStatus.Draft, null, null,
-            [new FieldValueInput(dock, null, null, null, null, null, harbor)]), w.Client);
-        (await w.Client.DeleteAsync($"{w.U}/entities/{skiff}")).EnsureSuccessStatusCode();
-        await TombstoneAsync(craft);
-        var raft = await AddType(w, "Raft");
-        var landing = await AddField(w, raft, new FieldDefinitionRequest("Dock", EntityFieldKind.EntityReference, false, null, null, null, TargetEntityTypeId: planet));
-
-        var refused = await w.Client.PostAsJsonAsync($"{w.U}/trash/{skiff}/type-recovery/restore", new TrashRecoveryRestoreRequest(raft, [new(dock, landing)]));
-        await AssertCode(refused, HttpStatusCode.BadRequest, TrashTypeMapping.FieldIncompatibleCode);
-        Assert.True(await StillTrashedWithValuesAsync(skiff, 1));
-    }
-
-    [Fact]
     public async Task A_project_entry_recovers_into_its_own_project_s_types_only()
     {
         var w = await LoreWorld("tombproj");
@@ -180,26 +159,6 @@ public sealed class TrashTypeRecoveryTests(LorEvolveApiFactory factory) : IClass
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<LorEvolveDbContext>();
         Assert.False(await db.EntityTypes.IgnoreQueryFilters().AnyAsync(type => type.Id == w.Ship));
-    }
-
-    [Fact]
-    public async Task A_backup_carries_the_tombstone_so_the_restored_entry_is_still_recoverable()
-    {
-        var w = await LoreWorld("tombbackup");
-        var archive = await RawArchive(w.Client, Guid.Parse(w.U.Split('/')[^1]));
-
-        var backup = RestoreTestClient.BackupOf(archive);
-        Assert.Equal(62, backup.FormatVersion);
-        Assert.Equal(("Ship", w.Ship), backup.Payload.EntityTypeTombstones!.Select(item => (item.OriginalName, item.EntityTypeId)).Single());
-
-        var validated = await RestoreTestClient.Validated(w.Client, archive);
-        var copy = $"/api/universes/{(await RestoreTestClient.Restored(w.Client, validated.Token, "Tombstone copy")).Id}";
-
-        Assert.DoesNotContain((await w.Client.GetFromJsonAsync<List<EntityTypeResponse>>($"{copy}/entity-types"))!, type => type.Name.StartsWith("deleted-", StringComparison.Ordinal));
-        var row = Assert.Single((await w.Client.GetFromJsonAsync<TrashPage>($"{copy}/trash"))!.Items);
-        Assert.Equal((TrashRestoreBlock.TypeDeleted, "Ship"), (row.BlockedBy, row.EntityTypeName));
-        var preview = (await w.Client.GetFromJsonAsync<TrashTypeRecoveryPreview>($"{copy}/trash/{row.Id}/type-recovery"))!;
-        Assert.Equal(["Hull", "Rig"], preview.SourceFields.Select(field => field.Name));
     }
 
     private sealed record World(HttpClient Client, string U, Guid Ship, Guid Hull, Guid Rig, Guid Entry, Guid Project, Guid ProjectType);
