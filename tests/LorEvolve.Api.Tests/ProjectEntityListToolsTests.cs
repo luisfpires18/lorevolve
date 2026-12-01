@@ -88,6 +88,44 @@ public sealed class ProjectEntityListToolsTests(LorEvolveApiFactory factory) : I
     }
 
     [Fact]
+    public async Task A_project_selection_moved_to_the_Trash_is_erased_by_the_bulk_route()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "projbulkerase");
+        var project = await ProjectEntityTests.NewProject(client, universe.Id, "Hollow Season");
+        var type = await ProjectEntityTests.NewType(client, project.Id, "Unit");
+        var a = await ProjectEntityTests.NewEntry(client, project.Id, type.Id, "A");
+        var b = await ProjectEntityTests.NewEntry(client, project.Id, type.Id, "B");
+        var live = await ProjectEntityTests.NewEntry(client, project.Id, type.Id, "Live");
+        var bulk = $"/api/universes/{universe.Id}/trash/bulk-delete";
+
+        (await client.PostAsJsonAsync($"/api/projects/{project.Id}/entities/bulk-trash", new BulkTrashRequest([a.Id, b.Id])))
+            .EnsureSuccessStatusCode();
+
+        // A live entry in the request refuses all of it: nothing is erased, the Trashed ones stay in the Trash.
+        var refused = await client.PostAsJsonAsync(bulk, new BulkTrashDeleteRequest(
+        [
+            new TrashSelection(TrashItemKind.Entry, a.Id),
+            new TrashSelection(TrashItemKind.Entry, live.Id),
+        ]));
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Contains("trash_selection_changed", await refused.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(2, (await TrashOf(client, universe.Id)).Items.Count(item => item.ProjectId == project.Id));
+
+        var erased = await client.PostAsJsonAsync(bulk, new BulkTrashDeleteRequest(
+        [
+            new TrashSelection(TrashItemKind.Entry, a.Id),
+            new TrashSelection(TrashItemKind.Entry, b.Id),
+        ]));
+        Assert.Equal(HttpStatusCode.OK, erased.StatusCode);
+        Assert.Equal(2, (await erased.Content.ReadFromJsonAsync<TrashBulkErased>())!.Deleted);
+        Assert.DoesNotContain((await TrashOf(client, universe.Id)).Items, item => item.ProjectId == project.Id);
+        Assert.Equal(["Live"], (await Read(client, project.Id, "")).Items.Select(item => item.Name));
+    }
+
+    private static async Task<TrashPage> TrashOf(HttpClient client, Guid universeId) =>
+        (await client.GetFromJsonAsync<TrashPage>($"/api/universes/{universeId}/trash"))!;
+
+    [Fact]
     public async Task Moving_a_game_entry_to_the_Trash_takes_Manage_Trash_as_a_lore_entry_does()
     {
         // An Editor holds Manage Trash; a Reviewer, a Viewer and an outsider do not.

@@ -85,6 +85,36 @@ const lorePage: Dictionary['lore']['page'] = {
       other: '{n} entradas movidas para a reciclagem.',
     },
   },
+  erase: {
+    button: 'Eliminar {n} para sempre',
+    progress: 'A eliminar {done} de {total}…',
+    title: {
+      one: 'Eliminar 1 entrada para sempre?',
+      other: 'Eliminar {n} entradas para sempre?',
+    },
+    message: {
+      one: 'É removida para sempre, com o artigo, o histórico e as ligações, e não pode voltar da reciclagem. Isto não se pode desfazer.',
+      other:
+        'São removidas para sempre, com os artigos, o histórico e as ligações, e não podem voltar da reciclagem. Isto não se pode desfazer.',
+    },
+    confirm: 'Eliminar {n} para sempre',
+    more: 'e mais {n}',
+    failure: 'Nada foi eliminado. {reason}',
+    deletedOf: 'Eliminadas {done} de {total}.',
+    stillSelected: {
+      one: 'Ainda há 1 entrada selecionada.',
+      other: 'Ainda há {n} entradas selecionadas.',
+    },
+    inTrash: {
+      one: '1 entrada está na reciclagem mas não foi eliminada. Elimina-a aqui outra vez, ou restaura-a lá.',
+      other:
+        '{n} entradas estão na reciclagem mas não foram eliminadas. Elimina-as aqui outra vez, ou restaura-as lá.',
+    },
+    done: {
+      one: '1 entrada eliminada para sempre.',
+      other: '{n} entradas eliminadas para sempre.',
+    },
+  },
 }
 
 export default lorePage
