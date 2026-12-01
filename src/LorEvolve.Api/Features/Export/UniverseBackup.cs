@@ -399,8 +399,14 @@ public sealed record UniverseBackup(
     /// <see cref="UniverseBackupPayload.ProjectLevels"/> holds one record per saved level, and a node may sit at a level
     /// only those allow. Not ignorable: a version 59 reader would restore nodes its format's defaults refuse. A file at
     /// version 59 or earlier has none, and every project restores with its format's defaults.
+    ///
+    /// 61 - A Writing story carries its own structure levels and the custom-level nodes under its beats (#616, ADR
+    /// 0074). <see cref="UniverseBackupPayload.StoryLevels"/> holds one record per saved story level and
+    /// <see cref="UniverseBackupPayload.StoryNodes"/> one per node, each naming its story and beat. Not ignorable: a
+    /// version 60 reader would restore the story and drop its nodes. A file at version 60 or earlier has neither, and
+    /// every story restores with the Writing defaults.
     /// </summary>
-    public const int CurrentVersion = 60;
+    public const int CurrentVersion = 61;
 
     public static UniverseBackup Of(UniverseBackupPayload payload, DateTime generatedAt) =>
         new(FormatName, CurrentVersion, generatedAt, payload);
@@ -480,7 +486,9 @@ public sealed record UniverseBackupPayload(
     IReadOnlyList<BackupCinemaSaga>? CinemaSagas = null,
     IReadOnlyList<BackupComicCollection>? ComicCollections = null,
     IReadOnlyList<BackupDismissedMachineFinding>? DismissedMachineFindings = null,
-    IReadOnlyList<BackupProjectLevel>? ProjectLevels = null);
+    IReadOnlyList<BackupProjectLevel>? ProjectLevels = null,
+    IReadOnlyList<BackupStoryLevel>? StoryLevels = null,
+    IReadOnlyList<BackupStoryNode>? StoryNodes = null);
 
 /// <summary>
 /// One Comic Story Arc, Event or Volume of this universe (since version 53, #296; volumes since 55, #297). It lists the nodes it references by this

@@ -157,7 +157,9 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
             await CinemaSagasAsync(universeId, cancellationToken),
             await ComicCollectionsAsync(universeId, cancellationToken),
             await DismissedMachineFindingsAsync(universeId, cancellationToken),
-            await BackupProjectStructure.ExportLevelsAsync(db, universeId, cancellationToken));
+            await BackupProjectStructure.ExportLevelsAsync(db, universeId, cancellationToken),
+            await BackupStoryStructure.ExportLevelsAsync(db, universeId, cancellationToken),
+            await BackupStoryStructure.ExportNodesAsync(db, universeId, cancellationToken));
 
         // Read-only, so there is nothing to commit; this just closes the snapshot.
         await transaction.CommitAsync(cancellationToken);

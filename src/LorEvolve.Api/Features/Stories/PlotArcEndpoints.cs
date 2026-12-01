@@ -113,6 +113,11 @@ public static class PlotArcEndpoints
             return Results.ValidationProblem(errors);
         }
 
+        if (await ProjectEntities.ProjectLevels.NoArcLevelAsync(db, storyId, cancellationToken) is { } noArcLevel)
+        {
+            return noArcLevel;
+        }
+
         var last = await db.PlotArcs
             .Where(arc => arc.StoryId == storyId && arc.DeletedAt == null)
             .MaxAsync(arc => (int?)arc.SortOrder, cancellationToken);

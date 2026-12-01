@@ -61,7 +61,7 @@ internal static class BackupProjectStructure
             .ThenBy(node => node.SortOrder)
             .Select(node => new BackupProjectNode(
                 node.Id,
-                node.ProjectId,
+                node.ProjectId!.Value,
                 node.ParentId,
                 node.Level,
                 node.Title,
@@ -102,7 +102,7 @@ internal static class BackupProjectStructure
             .ThenBy(level => level.SortOrder)
             .Select(level => new BackupProjectLevel(
                 level.Id,
-                level.ProjectId,
+                level.ProjectId!.Value,
                 level.Key,
                 level.Label,
                 level.SortOrder,

@@ -66,10 +66,9 @@ internal static class ProjectLevelValidation
     public static (List<ProjectLevels.ResolvedLevel>? Next, IResult? Refused) Against(
         IReadOnlyList<ProjectLevelInput> levels,
         IReadOnlyList<ProjectLevels.ResolvedLevel> current,
-        string? format)
+        IReadOnlySet<string> defaultKeys)
     {
         var byId = current.ToDictionary(level => level.Id);
-        var defaultKeys = (ProjectStructures.DefaultLevels(format) ?? []).Select(level => level.Key).ToHashSet(StringComparer.Ordinal);
         var next = new List<ProjectLevels.ResolvedLevel>(levels.Count);
 
         for (var i = 0; i < levels.Count; i++)
@@ -114,5 +113,57 @@ internal static class ProjectLevelValidation
         }
 
         return (next, null);
+    }
+
+    /// <summary>A format's default level keys, the ones that need no label.</summary>
+    public static IReadOnlySet<string> DefaultKeys(string? format) =>
+        (ProjectStructures.DefaultLevels(format) ?? []).Select(level => level.Key).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A Writing story's list (#616): the built-ins first in their order, Arc the only one that may be left out, each
+    /// with its built-in optional flag because the story tables encode it; every level after Beat is custom. Null when
+    /// it fits, else the 400 for the first level that does not.
+    /// </summary>
+    public static IResult? Writing(IReadOnlyList<ProjectLevels.ResolvedLevel> next)
+    {
+        var builtIns = ProjectLevels.WritingDefaults(Guid.Empty);
+        var at = 0;
+
+        for (var i = 0; i < next.Count; i++)
+        {
+            var level = next[i];
+            var builtIn = builtIns.FirstOrDefault(candidate => candidate.Key == level.Key);
+
+            if (at < builtIns.Count)
+            {
+                // Arc may be skipped; Chapter, Scene and Beat may not.
+                if (at == 0 && level.Key != "arc")
+                {
+                    at = 1;
+                }
+
+                if (level.Key != builtIns[at].Key)
+                {
+                    return Problems.Field($"levels[{i}].key", builtIn is null
+                        ? "A custom level goes after Beat."
+                        : $"Keep the story levels in their order: {builtIns[at].Key} comes here.");
+                }
+
+                if (level.IsOptional != builtIn!.IsOptional)
+                {
+                    return Problems.Field($"levels[{i}].isOptional", "A built-in story level keeps whether it can be skipped.");
+                }
+
+                at++;
+            }
+            else if (builtIn is not null)
+            {
+                return Problems.Field($"levels[{i}].key", "This story level is already in the list.");
+            }
+        }
+
+        return at < builtIns.Count
+            ? Problems.Field("levels", "A story keeps its Chapter, Scene and Beat levels.")
+            : null;
     }
 }

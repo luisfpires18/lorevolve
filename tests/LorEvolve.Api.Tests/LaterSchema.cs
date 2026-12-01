@@ -556,6 +556,7 @@ internal static class LaterSchema
         "IX_ProjectNodes_ParentId",
         "IX_ProjectNodes_ProjectId_ParentId_SortOrder",
         "sqlite_autoindex_ProjectNodeImages_1", /* AddProjectLevels, #614 */ "sqlite_autoindex_ProjectLevels_1", "IX_ProjectLevels_ProjectId_Key", "IX_ProjectLevels_ProjectId_SortOrder",
+        /* AddStoryStructureLevels, #616 */ "IX_ProjectNodes_StoryId_BeatId_ParentId_SortOrder", "IX_ProjectNodes_BeatId", "IX_ProjectLevels_StoryId_Key", "IX_ProjectLevels_StoryId_SortOrder",
 
         // Story and project covers (AddStoryProjectCoversAndProjectOrder): two tables keyed by their subject, one index each.
         "sqlite_autoindex_StoryCovers_1",

@@ -49,6 +49,7 @@ deferred.
 ## In flight
 - **#605 grid selection Select all** (M16, children #625 server ids, #626 hook and bar, #627 Lore, #628 Trash; plan PR #621): #625 adds `GET entities/ids`, project `entities/ids` and `trash/keys` (nothing calls them yet).
 - **#614** (M16, PR #618): project level definitions, table `ProjectLevels`, backup format 60; owner DEV check (film, series, comic outline unchanged; backup restore) deferred to milestone end.
+- **#616** (M16, PR #630): Writing story levels and custom nodes below Beat (migration `AddStoryStructureLevels`, backup format 61, beat ids on scene save); API only, UI is #599; owner DEV check (existing story opens intact) deferred to milestone end.
 - **#615** (M16, PR #623): levels API `GET`/`PUT`/`DELETE /api/projects/{id}/levels`, format change resets saved levels when nodes fit (ADR 0074 amended); no migration; owner DEV check (Film levels read, Structure pages unchanged) deferred to milestone end.
 - **M16 #604** (PR #613, branch `feat/permanent-delete-in-trash-dialogs`): single-item move-to-Trash dialogs offer Delete permanently to the owner (`permanentOption`, second destructive stage). Owner DEV checks: owner sees it on an entry, a scene, a relationship; an Editor sees none.
 - **#607 GameEntity lore import audit** (M16, PR #612): import works as coded; a starter lore entity copies nothing and the page says nothing. Report `docs/architecture/audits/2026-12-01-gameentity-lore-import-audit.md`; fix in #620.

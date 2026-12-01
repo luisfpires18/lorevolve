@@ -122,6 +122,16 @@ internal sealed class RestoreIdentity
             yield return level.Id;
         }
 
+        foreach (var level in payload.StoryLevels ?? [])
+        {
+            yield return level.Id;
+        }
+
+        foreach (var node in payload.StoryNodes ?? [])
+        {
+            yield return node.Id;
+        }
+
         foreach (var collection in payload.ComicCollections ?? [])
         {
             yield return collection.Id;
@@ -2089,6 +2099,9 @@ internal sealed partial class UniverseRestore(
                 });
             }
         }
+
+        // A Writing story's own levels and the custom nodes under its beats (version 61, #616), after the beats.
+        BackupStoryStructure.Restore(db, payload.StoryLevels, payload.StoryNodes, ids);
     }
 
     /// <summary>

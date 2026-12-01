@@ -114,6 +114,8 @@ internal static class BackupNormalization
             })],
         ProjectNodes = BackupProjectStructure.NormalizeNodes(payload, version),
         ProjectLevels = BackupProjectStructure.NormalizeLevels(payload, version),
+        StoryLevels = version >= 61 ? payload.StoryLevels : [],
+        StoryNodes = version >= 61 ? payload.StoryNodes : [],
         RelationshipTypes = version >= 14 || payload.RelationshipTypes is null
             ? payload.RelationshipTypes!
             : [.. payload.RelationshipTypes.Select(type => type is null ? null! : ProjectRelationshipType(type, version))],
