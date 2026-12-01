@@ -570,7 +570,7 @@ public static class EntityEndpoints
         var typeExists = await db.EntityTypes.IgnoreQueryFilters().AnyAsync(
             type => type.Id == request.EntityTypeId
                 && type.UniverseId == universeId
-                && type.ProjectId == projectId,
+                && type.ProjectId == projectId && type.Tombstone == null,
             cancellationToken);
 
         return typeExists

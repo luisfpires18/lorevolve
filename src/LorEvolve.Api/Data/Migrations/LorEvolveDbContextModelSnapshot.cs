@@ -1913,6 +1913,24 @@ namespace LorEvolve.Api.Data.Migrations
                     b.ToTable("EntityTypeGroupMembers", (string)null);
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityTypeTombstone", b =>
+                {
+                    b.Property<Guid>("EntityTypeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("EntityTypeId");
+
+                    b.ToTable("EntityTypeTombstones", (string)null);
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.LoreEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5924,6 +5942,15 @@ namespace LorEvolve.Api.Data.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityTypeTombstone", b =>
+                {
+                    b.HasOne("LorEvolve.Api.Features.Lore.EntityType", null)
+                        .WithOne("Tombstone")
+                        .HasForeignKey("LorEvolve.Api.Features.Lore.EntityTypeTombstone", "EntityTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.LoreEntity", b =>
                 {
                     b.HasOne("LorEvolve.Api.Features.Lore.EntityType", "EntityType")
@@ -7441,6 +7468,8 @@ namespace LorEvolve.Api.Data.Migrations
                     b.Navigation("FieldSections");
 
                     b.Navigation("Fields");
+
+                    b.Navigation("Tombstone");
                 });
 
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityTypeGroup", b =>

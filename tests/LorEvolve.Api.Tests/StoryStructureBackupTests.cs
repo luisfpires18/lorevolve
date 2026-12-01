@@ -28,7 +28,7 @@ public sealed class StoryStructureBackupTests(LorEvolveApiFactory factory) : ICl
         await Node(client, story, "line", parentId: speech.Id, title: "First");
 
         var archive = await RawArchive(client, u);
-        Assert.Equal(61, BackupOf(archive).FormatVersion);
+        Assert.Equal(62, BackupOf(archive).FormatVersion);
         var restored = await RestoreArchive(client, archive, "Round restored");
 
         await WithDb(_factory, async db =>

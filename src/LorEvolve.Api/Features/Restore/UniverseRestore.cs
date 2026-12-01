@@ -1331,7 +1331,7 @@ internal sealed partial class UniverseRestore(
                 }
             }
         }
-
+        BackupTypeTombstones.Restore(db, payload.EntityTypeTombstones, ids); // written with the types just below (#610)
         foreach (var type in payload.EntityTypes)
         {
             db.EntityTypes.Add(new EntityType

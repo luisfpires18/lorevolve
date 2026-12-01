@@ -412,6 +412,7 @@ internal static class TrashPermanentDelete
             await ForgetFindingsAsync(db, universeId, CanonSubjectKind.Relationship, relationshipIds, cancellationToken);
 
             await db.Entities.IgnoreQueryFilters().Where(entity => entries.Contains(entity.Id)).ExecuteDeleteAsync(cancellationToken);
+            await EntityTypeTombstones.PurgeUnusedAsync(db, universeId, cancellationToken); // a deleted type no entry needs now (#610)
         }
 
         // A story's cover goes with it in the cascade; its objects are swept after the commit.

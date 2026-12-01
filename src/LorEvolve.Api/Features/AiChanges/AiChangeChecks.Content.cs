@@ -152,7 +152,7 @@ internal sealed partial class AiChangeChecker
         // another project (#143).
         if (typeId is { } existingType
             && !await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-                .AnyAsync(type => type.Id == existingType && type.ProjectId == entry.ProjectId, cancellationToken))
+                .AnyAsync(type => type.Id == existingType && type.ProjectId == entry.ProjectId && type.Tombstone == null, cancellationToken))
         {
             work.Problem(AiChangeCodes.NotFound, "That type does not belong to this project. Read its types with get_project_schema.", "typeId");
             return;
@@ -267,7 +267,7 @@ internal sealed partial class AiChangeChecker
         }
 
         var existing = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-            .Where(candidate => candidate.ProjectId == type.ProjectId)
+            .Where(candidate => candidate.ProjectId == type.ProjectId && candidate.Tombstone == null)
             .Select(candidate => new { candidate.Id, candidate.Name, candidate.ParentId })
             .ToListAsync(cancellationToken);
 
@@ -366,7 +366,7 @@ internal sealed partial class AiChangeChecker
 
         if (typeId is { } existingType
             && !await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-                .AnyAsync(type => type.Id == existingType && type.ProjectId == field.ProjectId, cancellationToken))
+                .AnyAsync(type => type.Id == existingType && type.ProjectId == field.ProjectId && type.Tombstone == null, cancellationToken))
         {
             work.Problem(AiChangeCodes.NotFound, "That type does not belong to this project. Read its types with get_project_schema.", "typeId");
             return;

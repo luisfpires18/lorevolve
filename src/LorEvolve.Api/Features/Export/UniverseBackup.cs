@@ -405,8 +405,11 @@ public sealed record UniverseBackup(
     /// <see cref="UniverseBackupPayload.StoryNodes"/> one per node, each naming its story and beat. Not ignorable: a
     /// version 60 reader would restore the story and drop its nodes. A file at version 60 or earlier has neither, and
     /// every story restores with the Writing defaults.
+    ///
+    /// 62 - A deleted type that trashed entries still use travels with them (#610): <see cref="UniverseBackupPayload.EntityTypeTombstones"/>
+    /// marks it, so it comes back hidden and its entries recoverable. A file at version 61 or earlier has none.
     /// </summary>
-    public const int CurrentVersion = 61;
+    public const int CurrentVersion = 62;
 
     public static UniverseBackup Of(UniverseBackupPayload payload, DateTime generatedAt) =>
         new(FormatName, CurrentVersion, generatedAt, payload);
@@ -488,7 +491,8 @@ public sealed record UniverseBackupPayload(
     IReadOnlyList<BackupDismissedMachineFinding>? DismissedMachineFindings = null,
     IReadOnlyList<BackupProjectLevel>? ProjectLevels = null,
     IReadOnlyList<BackupStoryLevel>? StoryLevels = null,
-    IReadOnlyList<BackupStoryNode>? StoryNodes = null);
+    IReadOnlyList<BackupStoryNode>? StoryNodes = null,
+    IReadOnlyList<BackupEntityTypeTombstone>? EntityTypeTombstones = null);
 
 /// <summary>
 /// One Comic Story Arc, Event or Volume of this universe (since version 53, #296; volumes since 55, #297). It lists the nodes it references by this
@@ -686,24 +690,6 @@ public sealed record BackupChronologyEra(
     ChronologyLabelPosition LabelPosition);
 
 /// <summary>
-/// <paramref name="FamilyTreeEligible"/> was added in version 18, <paramref name="ParentId"/> in version 19 (see
-/// <see cref="UniverseBackup.CurrentVersion"/>): the type of this file it sits beneath, or null for a root.
-/// <paramref name="FieldSections"/> (version 31) are its fields' sections in order; empty or absent means none.
-/// </summary>
-public sealed record BackupEntityType(
-    Guid Id,
-    string Name,
-    string? Description,
-    string? Icon,
-    string? AccentColor,
-    bool FamilyTreeEligible,
-    int DisplayOrder,
-    DateTime CreatedAt,
-    DateTime UpdatedAt,
-    IReadOnlyList<BackupFieldDefinition> Fields,
-    Guid? ParentId = null,
-    IReadOnlyList<BackupFieldSection>? FieldSections = null,
-    Guid? ProjectId = null);
 
 /// <summary>
 /// One creative project of the universe (since version 39): what the author is making, with its kind and stage.

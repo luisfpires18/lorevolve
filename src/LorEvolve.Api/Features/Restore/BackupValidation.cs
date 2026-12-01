@@ -755,8 +755,7 @@ internal static partial class BackupValidation
             var systems = Required(payload.LoreSystems, "the list of Systems", since: 44);
             var systemRules = Required(payload.SystemRules, "the list of rule definitions", since: 44);
             var dismissedFindings = Required(payload.DismissedFindings, "the dismissed World Logic findings", since: 46);
-            var dismissedMachineFindings = Required(
-                payload.DismissedMachineFindings, "the dismissed machine findings", since: 59);
+            var dismissedMachineFindings = Required(payload.DismissedMachineFindings, "the dismissed machine findings", since: 59);
             var typeTemplates = Required(payload.TypeTemplates, "the list of type templates", since: 50);
 
             // Everything that can be referenced is listed first, so a reference checked below can
@@ -771,6 +770,7 @@ internal static partial class BackupValidation
             RegisterTags(tags);
             RegisterEntities(entities);
             RegisterProjectEntries(Required(payload.ProjectEntities, "the list of project entries", since: 40));
+            RegisterTypeTombstones(Required(payload.EntityTypeTombstones, "the list of deleted types", since: 62), entities, payload.ProjectEntities);
             RegisterCinemaSagas(Required(payload.CinemaSagas, "the list of Cinema sagas", since: 52));
             RegisterProjectSeasons(Required(payload.ProjectSeasons, "the list of project seasons", since: 41));
             RegisterProjectLevels(Required(payload.ProjectLevels, "the list of project structure levels", since: 60));

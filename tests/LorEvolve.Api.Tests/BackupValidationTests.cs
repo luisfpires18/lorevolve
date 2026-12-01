@@ -14,7 +14,7 @@ namespace LorEvolve.Api.Tests;
 /// thing changed, so each test proves that one fault - and only a fault - is what stops a restore. Every refusal names a
 /// stable code and a sentence, exposes nothing internal, keeps no upload, and creates no universe.
 /// </summary>
-public sealed class BackupValidationTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
+public sealed partial class BackupValidationTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
     private static readonly SemaphoreSlim Building = new(1, 1);
     private static byte[]? _archive;

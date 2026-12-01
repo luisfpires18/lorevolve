@@ -76,8 +76,7 @@ public sealed class LorEvolveMcpProjectEntityTools(LorEvolveDbContext db, McpCal
 
         // IgnoreQueryFilters with the project named: the filter that keeps a project's types out of the lore would
         // otherwise keep them out of this read too (#143).
-        var types = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-            .Where(type => type.ProjectId == project.Id)
+        var types = await EntityTypeTombstones.ProjectTypes(db, project.Id).AsNoTracking()
             .OrderBy(type => type.DisplayOrder).ThenBy(type => type.Name)
             .Select(type => new
             {

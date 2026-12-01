@@ -24,7 +24,7 @@ claim. A read cell holds the MCP tools that read the domain; a write cell holds 
 | `read-only-by-design` | A read exists; writing is never direct. The write path is `propose_changes`, or the web app. |
 | `person-only` | Deliberately outside the MCP surface: the decision is a person's, never an app's. Collaborators, invitations, publishing, approving a staged change, accepting a suggestion, review comments, backups, canon findings, and deciding a finding or a submitted claim. |
 | `media-bytes` | Picture bytes, not data. A lore picture is fetched by `get_lore_image`; everything else is served at its own address to a signed-in person. |
-| `live-only` | An app reads what is live. History, revisions and the Trash are not on the MCP surface. |
+| `live-only` | An app reads what is live. History, revisions and the Trash (its restores and, since #610, the type recovery of an entry whose type was deleted) are not on the MCP surface. |
 
 `get_change_options` appears as the read for schema-shaped domains because that is where an app reads their real ids
 before proposing against them, which is the only read of them MCP offers.
