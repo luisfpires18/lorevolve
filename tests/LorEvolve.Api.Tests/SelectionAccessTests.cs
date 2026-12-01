@@ -46,4 +46,23 @@ public sealed class SelectionAccessTests(LorEvolveApiFactory factory) : IClassFi
         await AssertHidden(await w.Outsider.GetAsync(path), "outsider");
         Assert.Equal(HttpStatusCode.NotFound, (await w.Owner.GetAsync($"/api/projects/{Guid.NewGuid()}/entities/ids")).StatusCode);
     }
+
+    [Fact]
+    public async Task Project_ids_refuse_an_overlong_search_as_the_project_list_does()
+    {
+        var w = await NewSharedWorld(_factory, "selsearch");
+        var created = await w.Owner.PostAsJsonAsync(
+            "/api/projects",
+            new ProjectRequest("Board", ProjectKind.Game, ProjectLifecycle.Active, null, null, w.U, null, null));
+        created.EnsureSuccessStatusCode();
+        var project = (await created.Content.ReadFromJsonAsync<ProjectDetail>())!;
+        var overlong = new string('a', 201);
+
+        var ids = await w.Owner.GetAsync($"/api/projects/{project.Id}/entities/ids?q={overlong}");
+        var list = await w.Owner.GetAsync($"/api/projects/{project.Id}/entities?q={overlong}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, ids.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, list.StatusCode);
+        Assert.Equal(await list.Content.ReadAsStringAsync(), await ids.Content.ReadAsStringAsync());
+    }
 }
