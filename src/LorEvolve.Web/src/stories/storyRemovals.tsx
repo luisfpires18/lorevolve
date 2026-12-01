@@ -143,7 +143,7 @@ export function storyRemovals({
     ]
     const trash = () => deleteStory(universe.id, story.id)
     setMessage(null)
-    const removed = await confirmAction({
+    const removed = await confirmOutcome({
       title: tx('stories.page.removeStory.title', { title: <bdi>{story.title}</bdi> }),
       message: t('stories.page.removeStory.message'),
       details,
@@ -155,6 +155,8 @@ export function storyRemovals({
       permanent: permanent(TrashKind.Story, story.id, story.title, trash),
     })
     if (removed) {
+      if (removed === 'erased')
+        setAnnouncement(t('shell.confirm.permanent.done', { title: story.title }))
       // The last Writing project may have gone to the Trash: the sidebar follows (#272).
       refreshProjects().catch(() => undefined)
       navigate(`/app/universes/${universe.id}/writing`)
