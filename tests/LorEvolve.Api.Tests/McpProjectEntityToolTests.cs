@@ -458,6 +458,48 @@ public sealed class McpProjectEntityToolTests(McpProjectEntityFixture fixture) :
         Assert.Equal("scene", script.GetProperty("level").GetString());
     }
 
+    /// <summary>The configured levels read through the structure tool (#617): defaults, a saved label and level, none for a Game.</summary>
+    [Fact]
+    public async Task The_structure_lists_the_configured_levels_and_none_for_a_game()
+    {
+        var film = await McpProjectEntityFixture.PostJson<ProjectDetail>(
+            W.Owner,
+            "/api/projects",
+            new ProjectRequest("Level Reel", ProjectKind.Film, ProjectLifecycle.Active, null, null, W.U, null, "feature-film"));
+        var game = await McpProjectEntityFixture.PostJson<ProjectDetail>(
+            W.Owner,
+            "/api/projects",
+            new ProjectRequest("Level Quest", ProjectKind.Game, ProjectLifecycle.Active, null, null, W.U, null, null));
+
+        await using var client = await SdkClient(Api, W.U, fixture.Viewer.AccessToken);
+        var args = new Dictionary<string, object?> { ["projectId"] = film.Id.ToString() };
+
+        var defaults = await Call(client, LorEvolveMcpProjectEntityTools.StructureTool, args);
+        var read = await ProjectLevelEndpointTests.Levels(W.Owner, film.Id);
+        var listed = defaults.GetProperty("levels").EnumerateArray().ToList();
+        Assert.Equal(read.Levels.Select(level => level.Id), listed.Select(level => level.GetProperty("id").GetGuid()));
+        Assert.Equal(Enumerable.Range(0, read.Levels.Count), listed.Select(level => level.GetProperty("order").GetInt32()));
+        Assert.All(listed, level => Assert.False(level.TryGetProperty("label", out _)));
+        Assert.True(defaults.TryGetProperty("bands", out _) && defaults.TryGetProperty("nodes", out _) && defaults.TryGetProperty("unitName", out _));
+
+        await ProjectLevelEndpointTests.Saved(await ProjectLevelEndpointTests.PutLevels(
+            W.Owner,
+            film.Id,
+            read.Version,
+            [
+                .. read.Levels.Select(level => ProjectLevelEndpointTests.Keep(level) with { Label = level.Key == "scene" ? "Moment" : level.Label }),
+                new ProjectLevelInput(null, "cutaway", "Cutaway", true),
+            ]));
+
+        var saved = (await Call(client, LorEvolveMcpProjectEntityTools.StructureTool, args)).GetProperty("levels").EnumerateArray().ToList();
+        Assert.Equal("Moment", saved.Single(level => level.GetProperty("key").GetString() == "scene").GetProperty("label").GetString());
+        Assert.Equal("cutaway", saved[^1].GetProperty("key").GetString());
+        Assert.Equal(read.Levels.Count + 1, saved.Count);
+
+        var none = await Call(client, LorEvolveMcpProjectEntityTools.StructureTool, new() { ["projectId"] = game.Id.ToString() });
+        Assert.Empty(none.GetProperty("levels").EnumerateArray());
+    }
+
     /// <summary>
     /// An entry stays in the project it was made in. The first review round of #148 found that a proposal could name
     /// another project on an update: the check let it through and the commit then refused it as a missing entry, so the
