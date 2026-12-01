@@ -58,7 +58,8 @@ test.describe('Trash selection across pages', () => {
     await expect(checked(page)).toHaveCount(1)
 
     await page.getByTestId('trash-bulk-delete').click()
-    await expect(page.getByTestId('trash-bulk-list').locator('li')).toHaveCount(COUNT)
+    await expect(page.getByTestId('trash-bulk-list').locator('li')).toHaveCount(5)
+    await expect(page.getByTestId('trash-bulk-more')).toHaveText(`and ${COUNT - 5} more`)
     await page.getByTestId('trash-bulk-delete-confirm').click()
     await expect(page.getByTestId('trash-message')).toHaveText(
       `${COUNT} items were permanently deleted.`,

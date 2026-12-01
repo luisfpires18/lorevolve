@@ -47,6 +47,7 @@ example and Literata. Still open there: the step 4 screenshot shows an empty sce
 deferred.
 
 ## In flight
+- **#640 Trash bulk erase names** (M16, PR #642): the bulk Delete permanently question lists five rows then `and N more`, button reads `Delete N permanently`; owner DEV check incl. pt-PT; specs written, not run (milestone rule).
 - **#635 MCP picture upload** (M16, PR #641): `propose_entry_image` text ranks `image_file` first, base64 a last resort (about 6 MB, host 8 MiB body limit kept); no migration; owner DEV check (ChatGPT upload takes the file route) deferred to milestone end.
 - **#606 bulk permanent delete** (M16, PR #636): Lore and project entry selection bars gain owner-only Delete permanently (move then erase per chunk of 100, via the universe Trash); no migration. Owner DEV check: bar, confirmation names, partial lines, Editor sees none; `lore-bulk-permanent-delete.spec.ts` runs at close-out.
 - **#609 fold nested types** (M16, PR #629): Lore and project Types lists fold nested types (`NestedToggle`, `useTypeFold`) and search by name; no migration. Owner DEV check: fold, unfold and search a large hierarchy, desktop and phone; `type-hierarchy-fold.spec.ts` runs at close-out.
