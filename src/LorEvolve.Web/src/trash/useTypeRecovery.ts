@@ -68,6 +68,9 @@ export function useTypeRecovery(universeId: string) {
   }
 
   function pickType(id: string) {
+    // A create still pending must not override this choice when it lands.
+    creates.cancel()
+    setCreating(false)
     setTypeId(id)
     setMapping({})
     // The previous type's fields go at once, so Restore cannot send them while the new ones load.

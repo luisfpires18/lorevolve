@@ -432,14 +432,11 @@ public sealed partial class TrashPermanentDeleteTests
         await Deleted(client, EntityPath(u, first.Id));
         await Deleted(client, EntityPath(u, second.Id));
 
-        // Entries in the Trash keep a deleted type as a tombstone (#610); erasing them both lets it go for good.
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}")).StatusCode);
 
         (await Bulk(client, u, new(TrashItemKind.Entry, first.Id), new(TrashItemKind.Entry, second.Id))).EnsureSuccessStatusCode();
 
-        await using var scope = _factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<LorEvolveDbContext>();
-        Assert.False(await db.EntityTypes.IgnoreQueryFilters().AnyAsync(type => type.Id == location));
+        await WithDb(_factory, async db => Assert.False(await db.EntityTypes.IgnoreQueryFilters().AnyAsync(type => type.Id == location)));
     }
 
     // ---------- World rules ----------

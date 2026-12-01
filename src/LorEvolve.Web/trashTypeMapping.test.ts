@@ -130,3 +130,18 @@ test('a create finishing late cannot clear the busy state of a newer create', as
   await slow
   assert.deepEqual(seen, ['new ok', 'new done'])
 })
+
+test('a create still pending when the author picks another type or mode does not land', async () => {
+  const gate = latestOnly()
+  const seen: string[] = []
+  let release: () => void = () => {}
+  const pending = runLatest(gate, () => new Promise<void>((resolve) => (release = resolve)), {
+    ok: () => void seen.push('ok'),
+    fail: () => void seen.push('fail'),
+    done: () => void seen.push('done'),
+  })
+  gate.cancel() // pickType and switchMode cancel the create gate
+  release()
+  await pending
+  assert.deepEqual(seen, [])
+})
