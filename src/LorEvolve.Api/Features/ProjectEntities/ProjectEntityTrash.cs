@@ -64,7 +64,7 @@ internal static class ProjectEntityTrash
     }
 
     /// <summary>The project's write access, then what a lore entry's move to the Trash asks: the universe's Manage Trash.</summary>
-    private static async Task<IResult?> TrashDeniedAsync(
+    internal static async Task<IResult?> TrashDeniedAsync(
         LorEvolveDbContext db,
         Guid projectId,
         ClaimsPrincipal principal,

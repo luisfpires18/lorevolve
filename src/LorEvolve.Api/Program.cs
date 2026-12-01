@@ -1,3 +1,4 @@
+using LorEvolve.Api.Features.Selection;
 using LorEvolve.Api.Features.TypeTemplates;
 using LorEvolve.Api.Features.CinemaSagas;
 using LorEvolve.Api.Features.ComicCollections;
@@ -185,6 +186,7 @@ app.MapLoreReferenceEndpoints();
 app.MapPlotArcEndpoints();
 app.MapCanonIntegrityEndpoints();
 app.MapTrashEndpoints();
+app.MapSelectionEndpoints();
 app.MapCommentEndpoints();
 app.MapSuggestionEndpoints();
 app.MapAiChangeEndpoints();

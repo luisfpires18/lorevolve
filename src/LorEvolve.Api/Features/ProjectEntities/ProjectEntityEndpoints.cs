@@ -35,7 +35,7 @@ public static class ProjectEntityEndpoints
     /// </summary>
     public const int ListMaxTake = 500;
 
-    private const int MaxSearchLength = 200;
+    internal const int MaxSearchLength = 200;
 
     public static IEndpointRouteBuilder MapProjectEntityEndpoints(this IEndpointRouteBuilder endpoints)
     {
