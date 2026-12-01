@@ -193,7 +193,7 @@ const data = {
       each: 'Each {kind}:',
       cannotUndo: 'This cannot be undone.',
       deleting: 'Deleting…',
-      delete: 'Delete permanently',
+      delete: 'Delete {n} permanently',
     },
   },
 }

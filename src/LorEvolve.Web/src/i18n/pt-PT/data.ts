@@ -197,7 +197,7 @@ const data: Dictionary['data'] = {
       each: 'Cada {kind}:',
       cannotUndo: 'Isto não pode ser desfeito. Fica tudo eliminado para sempre.',
       deleting: 'A eliminar…',
-      delete: 'Eliminar para sempre',
+      delete: 'Eliminar {n} para sempre',
     },
   },
 }

@@ -200,6 +200,12 @@ h2.trash__confirmtitle {
   font-weight: 600;
 }
 
+.trash__bulkmore {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-ui);
+}
+
 .trash__bulkconsequences {
   padding-left: var(--space-5);
 }
