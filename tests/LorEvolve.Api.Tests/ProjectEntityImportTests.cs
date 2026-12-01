@@ -117,14 +117,14 @@ public sealed class ProjectEntityImportTests(LorEvolveApiFactory factory) : ICla
         Assert.Equal(HttpStatusCode.NotFound, notLore.StatusCode);
     }
 
-    private static FieldValueResponse Value(EntityDetail entry, FieldValueRef field) =>
+    internal static FieldValueResponse Value(EntityDetail entry, FieldValueRef field) =>
         entry.Fields.Single(each => each.FieldDefinitionId == field.Id);
 
-    private static FieldValueInput Text(Guid fieldId, string text) => new(fieldId, text, null, null, null, null, null);
+    internal static FieldValueInput Text(Guid fieldId, string text) => new(fieldId, text, null, null, null, null, null);
 
-    private static FieldValueInput Number(Guid fieldId, double number) => new(fieldId, null, number, null, null, null, null);
+    internal static FieldValueInput Number(Guid fieldId, double number) => new(fieldId, null, number, null, null, null, null);
 
-    private static async Task<EntityTypeResponse> LoreType(HttpClient client, Guid universeId, string name)
+    internal static async Task<EntityTypeResponse> LoreType(HttpClient client, Guid universeId, string name)
     {
         var response = await client.PostAsJsonAsync(
             $"/api/universes/{universeId}/entity-types", new EntityTypeRequest(name, null, null, null, null));
@@ -132,7 +132,7 @@ public sealed class ProjectEntityImportTests(LorEvolveApiFactory factory) : ICla
         return (await response.Content.ReadFromJsonAsync<EntityTypeResponse>())!;
     }
 
-    private static async Task<FieldValueRef> LoreField(
+    internal static async Task<FieldValueRef> LoreField(
         HttpClient client, Guid universeId, Guid typeId, FieldDefinitionRequest request)
     {
         var response = await client.PostAsJsonAsync($"/api/universes/{universeId}/entity-types/{typeId}/fields", request);
@@ -142,7 +142,7 @@ public sealed class ProjectEntityImportTests(LorEvolveApiFactory factory) : ICla
         return new FieldValueRef(field.Id, field.Options);
     }
 
-    private static async Task<FieldValueRef> GameField(
+    internal static async Task<FieldValueRef> GameField(
         HttpClient client, Guid projectId, Guid typeId, ProjectEntityFieldRequest request)
     {
         var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/entity-types/{typeId}/fields", request);
@@ -152,7 +152,7 @@ public sealed class ProjectEntityImportTests(LorEvolveApiFactory factory) : ICla
         return new FieldValueRef(field.Id, field.Options.Select(option => new FieldOptionResponse(option.Id, option.Value, option.DisplayOrder)).ToList());
     }
 
-    private static async Task<EntityDetail> LoreEntry(
+    internal static async Task<EntityDetail> LoreEntry(
         HttpClient client, Guid universeId, Guid typeId, string name, IReadOnlyList<FieldValueInput> fields)
     {
         var response = await client.PostAsJsonAsync(
@@ -162,5 +162,5 @@ public sealed class ProjectEntityImportTests(LorEvolveApiFactory factory) : ICla
     }
 
     /// <summary>A field's id and options, whichever side of the API made it.</summary>
-    private sealed record FieldValueRef(Guid Id, IReadOnlyList<FieldOptionResponse> Options);
+    internal sealed record FieldValueRef(Guid Id, IReadOnlyList<FieldOptionResponse> Options);
 }
