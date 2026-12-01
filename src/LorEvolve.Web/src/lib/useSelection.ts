@@ -33,6 +33,7 @@ export function useSelection<P = unknown>({
     cleared: boolean
   }>({ scope, items: emptySelection, cleared: false })
 
+  // Render-phase reset of this component's own state (React's documented pattern): no hook is skipped or reordered.
   if (selection.scope !== scope) {
     setSelection({ scope, items: emptySelection, cleared: selection.items.size > 0 })
   }
