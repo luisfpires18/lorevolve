@@ -13,6 +13,7 @@ import { t, useI18n } from '../i18n'
 import { useProjectRead } from '../projects/useProjectRead'
 import { NewProject } from '../components/projects/NewProject'
 import { ProjectBody } from '../components/projects/ProjectBody'
+import { ProjectLevels } from '../components/projects/ProjectLevels'
 import { LoadError } from '../components/LoadError'
 import { ReadGate } from '../components/ReadGate'
 
@@ -30,7 +31,7 @@ export default function ProjectPage({
    * story's own page, which reads `storyId` and `sceneId` from the address, so those views have routes of their own
    * that carry those names (#194); any other project reached through one of them reads it as that segment.
    */
-  view?: 'structure' | 'manuscript'
+  view?: 'structure' | 'manuscript' | 'levels'
 }) {
   return isNew ? <NewProject /> : <Project inUniverse={inUniverse} view={view} />
 }
@@ -120,7 +121,18 @@ function Project({ inUniverse, view }: { inUniverse: boolean; view?: string }) {
         universe={workspace.universe}
         sections={storySections}
       >
-        <StoryPage view={view === 'manuscript' ? 'manuscript' : 'scenes'} />
+        {view === 'levels' ? (
+          // The story's levels (#647): the same page as Cinema and Comics, with the built-in story levels locked.
+          <ProjectLevels
+            key={read.for}
+            projectId={read.for}
+            canEdit={access.editContent}
+            structureHref={projectPath(read.for, 'structure', workspace.universe.id)}
+            writing
+          />
+        ) : (
+          <StoryPage view={view === 'manuscript' ? 'manuscript' : 'scenes'} />
+        )}
       </ProjectShell>
     )
   }

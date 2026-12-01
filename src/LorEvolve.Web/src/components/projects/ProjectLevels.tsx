@@ -1,7 +1,14 @@
 import { useCallback } from 'react'
 import { useI18n } from '../../i18n'
 import { useAsyncRead } from '../../lib/useAsyncRead'
-import { levelName, LEVEL_NAME_MAX, rowsOf, type LevelRow } from '../../projectEntities/levelRows'
+import {
+  isWritingBuiltIn,
+  levelName,
+  LEVEL_NAME_MAX,
+  rowsOf,
+  writingRemovable,
+  type LevelRow,
+} from '../../projectEntities/levelRows'
 import { getProjectLevels, type ProjectLevelsResponse } from '../../projectEntities/levels'
 import { useLevelsEditor, levelWordOf } from '../../projectEntities/useLevelsEditor'
 import { Button } from '../Button'
@@ -21,16 +28,18 @@ import { SectionListEditor } from '../lore/SectionListEditor'
 /**
  * A project's structure levels (#646): read here, drawn as the editor for authors who may edit content, as a plain list
  * for everyone else. A project whose format has no node structure answers 404, which says to choose a format first.
- * `structureHref` is the Structure view a refused save points to.
+ * `structureHref` is the Structure view a refused save points to. `writing` locks a story's built-in levels (#647).
  */
 export function ProjectLevels({
   projectId,
   canEdit,
   structureHref,
+  writing = false,
 }: {
   projectId: string
   canEdit: boolean
   structureHref: string
+  writing?: boolean
 }) {
   const { t } = useI18n()
   const read = useCallback(
@@ -58,7 +67,12 @@ export function ProjectLevels({
     >
       {(levels) =>
         canEdit ? (
-          <LevelsEditor projectId={projectId} initial={levels} structureHref={structureHref} />
+          <LevelsEditor
+            projectId={projectId}
+            initial={levels}
+            structureHref={structureHref}
+            writing={writing}
+          />
         ) : (
           <Section testId="project-levels-page">
             <PageHeader
@@ -84,10 +98,12 @@ function LevelsEditor({
   projectId,
   initial,
   structureHref,
+  writing,
 }: {
   projectId: string
   initial: ProjectLevelsResponse
   structureHref: string
+  writing: boolean
 }) {
   const { t } = useI18n()
   const editor = useLevelsEditor(projectId, initial)
@@ -150,7 +166,7 @@ function LevelsEditor({
         move={editor.move}
         add={editor.add}
         remove={editor.remove}
-        canRemove={() => rows.length > 1}
+        canRemove={(row) => rows.length > 1 && (!writing || writingRemovable(row))}
         words={{
           add: t('projects.levels.add'),
           remove: t('projects.levels.remove'),
@@ -180,6 +196,7 @@ function LevelsEditor({
               className="field--flow"
               label={<span>{t('projects.levels.skippable')}</span>}
               checked={row.isOptional}
+              disabled={writing && isWritingBuiltIn(row)}
               onChange={(checked) => editor.update(row.key, { isOptional: checked })}
               testId={`level-skippable-${index}`}
             />

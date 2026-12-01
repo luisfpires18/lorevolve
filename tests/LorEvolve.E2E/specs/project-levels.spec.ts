@@ -4,7 +4,8 @@ import { post, signUp, unique } from './support/trash'
 /**
  * Issue #646: a Series, Film or Comic opens a Levels view beside Structure. Rename, add, remove and reorder persist and
  * keep each level's id; a save that would strand content is refused with counts and changes nothing; Restore defaults
- * brings the format's levels back. The Writing story's Levels view is #647's spec (plan PR #644).
+ * brings the format's levels back. Issue #647: a Writing story's Levels view keeps Chapter, Scene and Beat, takes custom
+ * levels after Beat, and lets an empty Arc go (plan PR #644).
  */
 
 type Level = { id: string; key: string; label: string | null; isOptional: boolean; order: number }
@@ -146,4 +147,93 @@ test('the levels page fits a phone and Save stays reachable', async ({ page }) =
   expect(overflow).toBeLessThanOrEqual(0)
   await page.getByTestId('levels-save').scrollIntoViewIfNeeded()
   await expect(page.getByTestId('levels-save')).toBeInViewport()
+})
+
+type Tree = { roots: string[]; children: Record<string, string[]> }
+
+async function story(page: Page, universeId: string) {
+  return post(page, `/api/universes/${universeId}/stories`, {
+    title: unique('Levels story '),
+    premise: null,
+    status: 1,
+  })
+}
+
+async function treeOf(page: Page, storyId: string) {
+  const response = await page.request.get(`/api/projects/${storyId}/structure`)
+  expect(response.ok()).toBe(true)
+  return (await response.json()) as Tree
+}
+
+test('a story starts with Arc, Chapter, Scene and Beat, takes Speech after Beat, and loses an empty Arc', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const storyId = await story(page, universeId)
+
+  await open(page, universeId, storyId)
+  await expect(page.getByTestId('projecttab-levels')).toHaveAttribute('aria-current', 'page')
+  for (const [index, name] of ['Arc', 'Chapter', 'Scene', 'Beat'].entries())
+    await expect(page.getByTestId(`level-name-${index}`)).toHaveValue(name)
+  // Arc may go; Chapter, Scene and Beat may not, and no built-in changes whether it can be skipped.
+  await expect(page.getByTestId('level-remove-0')).toBeVisible()
+  for (const index of [1, 2, 3]) {
+    await expect(page.getByTestId(`level-remove-${index}`)).toHaveCount(0)
+    await expect(page.getByTestId(`level-skippable-${index}`)).toBeDisabled()
+  }
+  await expect(page.getByTestId('level-skippable-0')).toBeDisabled()
+
+  await page.getByTestId('level-add').click()
+  await page.getByTestId('level-name-4').fill('Speech')
+  await expect(page.getByTestId('level-remove-4')).toBeVisible()
+  await expect(page.getByTestId('level-skippable-4')).toBeEnabled()
+  await page.getByTestId('levels-save').click()
+  await expect(page.getByTestId('levels-save')).toHaveAttribute('data-state', /saved|clean/)
+
+  await page.reload()
+  await expect(page.getByTestId('level-name-4')).toHaveValue('Speech')
+  expect((await levelsOf(page, storyId)).levels.map((level) => level.key)).toEqual([
+    'arc',
+    'chapter',
+    'scene',
+    'beat',
+    'speech',
+  ])
+  expect((await treeOf(page, storyId)).children.beat).toContain('speech')
+
+  await page.getByTestId('level-remove-0').click()
+  await expect(page.getByTestId('levels-changes')).toContainText('Removed: Arc')
+  await page.getByTestId('levels-save').click()
+  await expect(page.getByTestId('levels-save')).toHaveAttribute('data-state', /saved|clean/)
+
+  await page.reload()
+  await expect(page.getByTestId('level-name-0')).toHaveValue('Chapter')
+  const tree = await treeOf(page, storyId)
+  expect(tree.roots[0]).toBe('chapter')
+  expect(tree.roots).not.toContain('arc')
+})
+
+test('a story with an arc keeps its Arc level: the counts show and nothing changes', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const storyId = await story(page, universeId)
+  await post(page, `/api/universes/${universeId}/stories/${storyId}/plot-arcs`, {
+    title: 'Rise',
+    description: null,
+    notes: null,
+  })
+  const before = await levelsOf(page, storyId)
+
+  await open(page, universeId, storyId)
+  await page.getByTestId('level-remove-0').click()
+  await page.getByTestId('levels-save').click()
+
+  await expect(page.getByTestId('levels-conflict-arc')).toContainText(/Arc: 1 item/)
+  await expect(page.getByTestId('levels-conflict')).toContainText('Nothing was saved')
+  await page.getByTestId('levels-discard').click()
+  await expect(page.getByTestId('level-name-0')).toHaveValue('Arc')
+  expect(await levelsOf(page, storyId)).toEqual(before)
 })
