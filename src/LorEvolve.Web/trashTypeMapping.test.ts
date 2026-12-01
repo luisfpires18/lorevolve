@@ -207,3 +207,23 @@ test('a failed read keeps the last answer on screen and a retry of the same pick
   // A first read that failed has nothing to show: the drawer offers only the retry.
   assert.equal(previewFor(null, 'wren', 1).preview, null)
 })
+
+test('a link the API refuses is left out of the choices, listed as incompatible and Restore waits', () => {
+  const link = 6
+  const dock = source('dock', link)
+  const berth = target('berth', link)
+  const refused = [{ fromFieldId: 'dock', toFieldId: 'berth' }]
+  assert.deepEqual(
+    choicesFor(dock, [berth], []).map((field) => field.id),
+    ['berth'],
+  )
+  assert.deepEqual(choicesFor(dock, [berth], refused), [])
+
+  const state = mappingState([dock], [berth], {}, refused)
+  assert.deepEqual(
+    state.incompatible.map((field) => field.id),
+    ['dock'],
+  )
+  assert.equal(state.canRestore, false)
+  assert.equal(mappingState([dock], [berth], { dock: null }, refused).canRestore, true)
+})

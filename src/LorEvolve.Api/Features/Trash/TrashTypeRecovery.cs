@@ -74,14 +74,18 @@ public static class TrashTypeRecovery
             }
 
             var fields = await TrashTypeMapping.TargetFieldsAsync(db, lineage!, cancellationToken);
-            var suggested = TrashTypeMapping.Suggest(sources, fields);
+            var refused = await TrashTypeLinks.RefusedAsync(
+                db, universeId, entity.ProjectId, sources, fields,
+                sources.SelectMany(source => fields.Select(field => (source.Field.Id, field.Id))), cancellationToken);
+            var suggested = TrashTypeMapping.Suggest(sources, fields, refused);
             target = new TrashRecoveryTarget(
                 picked,
                 [.. fields.Select(field => new TrashRecoveryTargetField(
                     field.Id, field.Name, field.Kind, field.IsRequired,
                     [.. field.Options.OrderBy(option => option.DisplayOrder).Select(option => option.Value)], field.TargetEntityTypeId))],
                 suggested,
-                [.. fields.Where(field => field.IsRequired && suggested.All(pair => pair.ToFieldId != field.Id)).Select(field => field.Id)]);
+                [.. fields.Where(field => field.IsRequired && suggested.All(pair => pair.ToFieldId != field.Id)).Select(field => field.Id)],
+                [.. refused.Select(pair => new TrashRecoveryFieldMapping(pair.From, pair.To))]);
         }
 
         var projectName = entity.ProjectId is { } projectId

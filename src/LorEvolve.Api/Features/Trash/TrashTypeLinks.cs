@@ -20,15 +20,40 @@ internal static class TrashTypeLinks
         IReadOnlyList<TrashRecoveryFieldMapping> mapping,
         CancellationToken cancellationToken)
     {
-        var links = sources
-            .Where(source => source.Field.Kind == EntityFieldKind.EntityReference && source.Values.FirstOrDefault()?.ReferencedEntityId is not null)
-            .Select(source => (Source: source, Target: targets.FirstOrDefault(target => target.Id == mapping.First(pair => pair.FromFieldId == source.Field.Id).ToFieldId)))
-            .Where(link => link.Target is { } target && (target.TargetEntityTypeId is not null || target.TargetGroupId is not null))
-            .Select(link => (link.Source, Target: link.Target!))
+        var pairs = mapping.Where(pair => pair.ToFieldId is not null).Select(pair => (pair.FromFieldId, pair.ToFieldId!.Value)).ToList();
+        var refused = await RefusedAsync(db, universeId, projectId, sources, targets, pairs, cancellationToken);
+        var errors = refused.ToDictionary(
+            pair => pair.From.ToString(),
+            _ => new[] { "The field you picked cannot link to the entry this value names." });
+
+        return errors.Count == 0
+            ? null
+            : Results.ValidationProblem(errors, extensions: new Dictionary<string, object?> { ["code"] = TrashTypeMapping.FieldIncompatibleCode });
+    }
+
+    /// <summary>
+    /// The (source, target) pairs among <paramref name="pairs"/> whose link the target's limit refuses. The one rule behind
+    /// the restore check, the preview's refused list and the suggestions.
+    /// </summary>
+    internal static async Task<List<(Guid From, Guid To)>> RefusedAsync(
+        LorEvolveDbContext db,
+        Guid universeId,
+        Guid? projectId,
+        List<TrashTypeMapping.Source> sources,
+        List<EntityFieldDefinition> targets,
+        IEnumerable<(Guid From, Guid To)> pairs,
+        CancellationToken cancellationToken)
+    {
+        var links = pairs
+            .Select(pair => (pair.From, Source: sources.FirstOrDefault(source => source.Field.Id == pair.From), Target: targets.FirstOrDefault(target => target.Id == pair.To)))
+            .Where(link => link.Source is { } source && source.Field.Kind == EntityFieldKind.EntityReference
+                && source.Values.FirstOrDefault()?.ReferencedEntityId is not null
+                && link.Target is { } target && (target.TargetEntityTypeId is not null || target.TargetGroupId is not null))
+            .Select(link => (link.From, Source: link.Source!, Target: link.Target!))
             .ToList();
         if (links.Count == 0)
         {
-            return null;
+            return [];
         }
 
         var wanted = links.Select(link => link.Source.Values[0].ReferencedEntityId!.Value).ToList();
@@ -44,15 +69,10 @@ internal static class TrashTypeLinks
             .Select(member => (member.EntityTypeGroupId, member.EntityTypeId))
             .ToHashSet();
 
-        var errors = links
+        return links
             .Where(link => !typeOf.TryGetValue(link.Source.Values[0].ReferencedEntityId!.Value, out var type)
                 || !EntityEndpoints.LinkAllows(link.Target.TargetEntityTypeId, link.Target.TargetGroupId, type, parentOf, members))
-            .ToDictionary(
-                link => link.Source.Field.Id.ToString(),
-                _ => new[] { "The field you picked cannot link to the entry this value names." });
-
-        return errors.Count == 0
-            ? null
-            : Results.ValidationProblem(errors, extensions: new Dictionary<string, object?> { ["code"] = TrashTypeMapping.FieldIncompatibleCode });
+            .Select(link => (link.From, link.Target.Id))
+            .ToList();
     }
 }

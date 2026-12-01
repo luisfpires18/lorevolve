@@ -16,13 +16,22 @@ export function initialMapping(suggested: TrashRecoveryFieldMapping[]): Recovery
   return Object.fromEntries(suggested.map((pair) => [pair.fromFieldId, pair.toFieldId]))
 }
 
-/** The target fields a source field can go to: the same kind, with every chosen text among its options, as the API checks. */
-export function choicesFor(source: TrashRecoverySourceField, targets: TrashRecoveryTargetField[]) {
+/**
+ * The target fields a source field can go to: the same kind, with every chosen text among its options, and not a pair the
+ * API's link rule refuses (`refused`), as the restore checks.
+ */
+export function choicesFor(
+  source: TrashRecoverySourceField,
+  targets: TrashRecoveryTargetField[],
+  refused: TrashRecoveryFieldMapping[] = [],
+) {
   const has = (target: TrashRecoveryTargetField, text: string) =>
     target.options.some((option) => option.toLowerCase() === text.toLowerCase())
   return targets.filter(
     (target) =>
-      target.kind === source.kind && source.optionTexts.every((text) => has(target, text)),
+      target.kind === source.kind &&
+      source.optionTexts.every((text) => has(target, text)) &&
+      !refused.some((pair) => pair.fromFieldId === source.id && pair.toFieldId === target.id),
   )
 }
 
@@ -35,6 +44,7 @@ export function mappingState(
   sources: TrashRecoverySourceField[],
   targets: TrashRecoveryTargetField[],
   mapping: RecoveryMapping,
+  refused: TrashRecoveryFieldMapping[] = [],
 ) {
   const undecided = sources.filter((source) => !(source.id in mapping))
   const chosen = sources.map((source) => mapping[source.id]).filter((id): id is string => !!id)
@@ -44,7 +54,7 @@ export function mappingState(
   )
   const picturesLost = sources.filter((source) => source.hasPicture && mapping[source.id] === null)
   // Listed for as long as the type is picked, whatever is chosen: only "do not keep" fits them.
-  const incompatible = sources.filter((source) => choicesFor(source, targets).length === 0)
+  const incompatible = sources.filter((source) => choicesFor(source, targets, refused).length === 0)
   return {
     undecided,
     incompatible,

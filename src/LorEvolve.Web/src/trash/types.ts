@@ -172,6 +172,8 @@ export interface TrashTypeRecoveryPreview {
     fields: TrashRecoveryTargetField[]
     suggested: TrashRecoveryFieldMapping[]
     requiredUnmapped: string[]
+    /** Pairs whose link the target field's type or group limit refuses, by the API's one rule. */
+    refused: TrashRecoveryFieldMapping[]
   } | null
 }
 

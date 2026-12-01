@@ -78,15 +78,17 @@ internal static class TrashTypeMapping
     /// The pairings offered before the author decides: a field the target also has (an inherited one) maps to itself,
     /// otherwise the first unused target field of the same kind and name whose options cover every chosen text.
     /// </summary>
-    internal static List<TrashRecoveryFieldMapping> Suggest(List<Source> sources, List<EntityFieldDefinition> targets)
+    internal static List<TrashRecoveryFieldMapping> Suggest(
+        List<Source> sources, List<EntityFieldDefinition> targets, IReadOnlyCollection<(Guid From, Guid To)> refused)
     {
         var taken = new HashSet<Guid>();
         var suggested = new List<TrashRecoveryFieldMapping>();
 
         foreach (var source in sources)
         {
-            var match = targets.FirstOrDefault(target => target.Id == source.Field.Id)
+            var match = targets.FirstOrDefault(target => target.Id == source.Field.Id && !refused.Contains((source.Field.Id, target.Id)))
                 ?? targets.FirstOrDefault(target => !taken.Contains(target.Id)
+                    && !refused.Contains((source.Field.Id, target.Id))
                     && target.Kind == source.Field.Kind
                     && string.Equals(target.Name, source.Field.Name, StringComparison.OrdinalIgnoreCase)
                     && OptionIds(source, target) is not null);

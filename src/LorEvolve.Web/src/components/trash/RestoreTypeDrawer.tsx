@@ -36,7 +36,7 @@ export function RestoreTypeDrawer({
   if (!item) return null
   const target = preview?.target ?? null
   const sources = preview?.sourceFields ?? []
-  const state = target ? mappingState(sources, target.fields, mapping) : null
+  const state = target ? mappingState(sources, target.fields, mapping, target.refused) : null
   const typeName = preview?.originalTypeName ?? item.entityTypeName ?? ''
 
   return (
@@ -175,7 +175,7 @@ export function RestoreTypeDrawer({
                       <option value="" disabled>
                         {t('data.trash.recovery.chooseField')}
                       </option>
-                      {choicesFor(source, target.fields).map((field) => (
+                      {choicesFor(source, target.fields, target.refused).map((field) => (
                         <option key={field.id} value={field.id}>
                           {field.name}
                         </option>

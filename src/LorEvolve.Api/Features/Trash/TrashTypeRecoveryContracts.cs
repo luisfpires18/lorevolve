@@ -29,12 +29,13 @@ public sealed record TrashRecoverySourceField(
 /// <summary>A live type of the entry's scope it can be restored into.</summary>
 public sealed record TrashRecoveryTypeOption(Guid Id, string Name, string? Icon, string? AccentColor);
 
-/// <summary>The picked type's active fields (own and inherited), the suggested pairings and the required fields none fills.</summary>
+/// <summary>The picked type's active fields (own and inherited), the suggested pairings, the required fields none fills and the pairs whose link the field's limit refuses.</summary>
 public sealed record TrashRecoveryTarget(
     Guid EntityTypeId,
     IReadOnlyList<TrashRecoveryTargetField> Fields,
     IReadOnlyList<TrashRecoveryFieldMapping> Suggested,
-    IReadOnlyList<Guid> RequiredUnmapped);
+    IReadOnlyList<Guid> RequiredUnmapped,
+    IReadOnlyList<TrashRecoveryFieldMapping> Refused);
 
 public sealed record TrashRecoveryTargetField(
     Guid Id,
