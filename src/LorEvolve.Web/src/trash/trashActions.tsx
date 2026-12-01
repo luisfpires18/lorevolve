@@ -16,6 +16,7 @@ import {
 } from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import type { useAuth } from '../auth/useAuth'
+import { recoveryPrivacy, recoveryStart } from './recoveryPublication'
 import { backText } from './trashText'
 import type { useTrashState } from './useTrashState'
 import { errorText } from '../lib/errorText'
@@ -74,7 +75,7 @@ export function trashActions({
     if (item.blockedBy === TrashBlock.TypeDeleted) {
       setBlocked(null)
       setOutcome(null)
-      if (item.publication !== TrashPublication.None && access.publish) {
+      if (recoveryStart(item.publication !== TrashPublication.None, access.publish) === 'confirm') {
         setConfirming(item)
       } else {
         recover(item)
@@ -161,9 +162,14 @@ export function trashActions({
   /** A recovery restore went through (#610): the usual outcome, naming what the author chose not to keep. */
   async function recovered(item: TrashItem, restored: TrashRecoveryRestored, keepPrivate = false) {
     let privateNote: ReactNode = null
-    if (!access.publish && item.publication !== TrashPublication.None) {
+    const privacy = recoveryPrivacy(
+      item.publication !== TrashPublication.None,
+      access.publish,
+      keepPrivate,
+    )
+    if (privacy === 'restoredPrivately') {
       privateNote = ` ${t('data.trash.outcome.restoredPrivately')}`
-    } else if (keepPrivate) {
+    } else if (privacy === 'unpublish') {
       try {
         await unpublishContent(universe.id, 'entry', item.id)
         privateNote = ` ${t('data.trash.outcome.nowPrivate')}`

@@ -34,12 +34,34 @@ public sealed partial class TrashTypeRecoveryTests
         Assert.Equal(ContentVisibility.Private, await VisibilityAsync(w.Entry));
     }
 
-    private async Task RecoverAsync(World w)
+    [Fact]
+    public async Task An_editor_without_publish_rights_gets_a_private_entry_from_recovery()
     {
-        var made = await w.Client.PostAsJsonAsync($"{w.U}/trash/{w.Entry}/type-recovery/type", new TrashRecoveryTypeRequest(null));
+        var w = await CollaborationTestClient.NewSharedWorld(_factory, "tombpubeditor");
+        var entry = await PlotTestClient.CreateEntity(w.Owner, w.U, "Selected wren");
+        await SelectAsync(entry);
+        (await w.Owner.DeleteAsync($"/api/universes/{w.U}/entities/{entry}")).EnsureSuccessStatusCode();
+        Guid typeId;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LorEvolveDbContext>();
+            typeId = await db.Entities.IgnoreQueryFilters().Where(candidate => candidate.Id == entry).Select(candidate => candidate.EntityTypeId).SingleAsync();
+        }
+
+        await TombstoneAsync(typeId);
+        await RecoverAsync(w.Editor, $"/api/universes/{w.U}", entry);
+
+        Assert.Equal(ContentVisibility.Private, await VisibilityAsync(entry));
+    }
+
+    private Task RecoverAsync(World w) => RecoverAsync(w.Client, w.U, w.Entry);
+
+    private static async Task RecoverAsync(HttpClient client, string u, Guid entry)
+    {
+        var made = await client.PostAsJsonAsync($"{u}/trash/{entry}/type-recovery/type", new TrashRecoveryTypeRequest(null));
         var created = (await made.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TrashRecoveryTypeCreated>())!;
-        var target = (await w.Client.GetFromJsonAsync<TrashTypeRecoveryPreview>($"{w.U}/trash/{w.Entry}/type-recovery?entityTypeId={created.Id}"))!.Target!;
-        (await w.Client.PostAsJsonAsync($"{w.U}/trash/{w.Entry}/type-recovery/restore", new TrashRecoveryRestoreRequest(created.Id, target.Suggested)))
+        var target = (await client.GetFromJsonAsync<TrashTypeRecoveryPreview>($"{u}/trash/{entry}/type-recovery?entityTypeId={created.Id}"))!.Target!;
+        (await client.PostAsJsonAsync($"{u}/trash/{entry}/type-recovery/restore", new TrashRecoveryRestoreRequest(created.Id, target.Suggested)))
             .EnsureSuccessStatusCode();
     }
 
