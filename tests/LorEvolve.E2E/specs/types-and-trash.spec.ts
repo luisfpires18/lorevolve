@@ -5,7 +5,7 @@ import { acceptConfirm, answerConfirms, confirmDialog, dismissConfirm } from './
  * Product refinement 020. The Lore Types list reads as types - a picture, a name, a count, Edit, Fields and a menu - with
  * a type's settings in its editor; an existing type is renamed and re-iconed in place; deleting says why it cannot happen
  * when an entry, in Lore or in the Trash, still uses the type; Lore's types wrap instead of scrolling sideways; and Lore
- * can select entries on the page on screen and move them to the Trash together.
+ * can select entries, across pages, and move them to the Trash together.
  */
 const PASSWORD = 'Test-password-123!'
 
@@ -456,7 +456,7 @@ test.describe('moving Lore to the Trash together', () => {
     await expect(select).toHaveAttribute('aria-pressed', 'true')
     await expect(checks(page)).toHaveCount(5)
     await expect(page.getByTestId('lore-selected-count')).toHaveText(
-      'Select entries on this page to move them to the Trash.',
+      'Select entries to move them to the Trash.',
     )
     await expect(page.getByTestId('lore-trash-selected')).toBeDisabled()
 
@@ -532,7 +532,7 @@ test.describe('moving Lore to the Trash together', () => {
     await expect(page.getByText('Wanderer 13')).toBeVisible()
   })
 
-  test('a failure keeps the selection; another page or filter starts with none selected', async ({
+  test('a failure keeps the selection; another page keeps it, a filter starts with none selected', async ({
     page,
   }) => {
     const universeId = await seeded(page, 14)
@@ -562,15 +562,15 @@ test.describe('moving Lore to the Trash together', () => {
     expect(await liveCount(page, universeId)).toBe(14)
     await page.unroute('**/entities/bulk-trash')
 
-    // Nothing is carried to a list the author cannot see.
+    // Another page of the same list keeps what is selected (lore-selection-across-pages.spec.ts goes deeper);
+    // a filter is another list, so nothing is carried into it.
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page).toHaveURL(/page=2/)
-    await expect(page.getByTestId('lore-selected-count')).not.toContainText('selected')
+    await expect(page.getByTestId('lore-selected-count')).toContainText('2 selected')
     await page.getByRole('button', { name: 'Previous' }).click()
-    await expect(checks(page).nth(0)).not.toBeChecked()
-    await checks(page).nth(0).check()
+    await expect(checks(page).nth(0)).toBeChecked()
     await page.getByLabel('Filter entries').fill('Wanderer')
-    await expect(page.getByTestId('lore-selected-count')).not.toContainText('selected')
+    await expect(page.getByTestId('lore-selected-count')).not.toContainText('2 selected')
   })
 
   test('from the keyboard, on a phone, in both themes and at 200%, with a right-to-left name', async ({

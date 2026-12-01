@@ -52,9 +52,11 @@ const lorePage: Dictionary['lore']['page'] = {
     'Não há nada arquivado em {name} nem em nada que esteja dentro. Escreve a primeira, e as restantes terão algo a que apontar.',
   emptyType:
     'Ainda não há nada arquivado em {name}. Escreve a primeira, e as restantes terão algo a que apontar.',
-  selectHint: 'Seleciona entradas desta página para as mover para a reciclagem.',
+  selectHint: 'Seleciona entradas para as mover para a reciclagem.',
   selected: '{n} selecionadas',
   moving: 'A mover…',
+  movingProgress: 'A mover {done} de {total}…',
+  selectAllFailed: 'Não foi possível selecionar todas as entradas. {reason}',
   moveSelected: 'Mover {n} para a reciclagem',
   moveToTrash: 'Mover para a reciclagem',
   selectPage: 'Selecionar página',
@@ -73,9 +75,44 @@ const lorePage: Dictionary['lore']['page'] = {
     busy: 'A mover…',
     failure: 'Nada foi movido. {reason}',
     tryAgain: 'Tenta novamente.',
+    partial: {
+      one: 'Movidas {moved} de {total}. Ainda há 1 entrada selecionada. {reason}',
+      other: 'Movidas {moved} de {total}. Ainda há {n} entradas selecionadas. {reason}',
+    },
+    gone: { one: '1 entrada já não existia.', other: '{n} entradas já não existiam.' },
     moved: {
       one: '1 entrada movida para a reciclagem.',
       other: '{n} entradas movidas para a reciclagem.',
+    },
+  },
+  erase: {
+    button: 'Eliminar {n} para sempre',
+    progress: 'A eliminar {done} de {total}…',
+    title: {
+      one: 'Eliminar 1 entrada para sempre?',
+      other: 'Eliminar {n} entradas para sempre?',
+    },
+    message: {
+      one: 'É removida para sempre, com o artigo, o histórico e as ligações, e não pode voltar da reciclagem. Isto não se pode desfazer.',
+      other:
+        'São removidas para sempre, com os artigos, o histórico e as ligações, e não podem voltar da reciclagem. Isto não se pode desfazer.',
+    },
+    confirm: 'Eliminar {n} para sempre',
+    more: 'e mais {n}',
+    failure: 'Nada foi eliminado. {reason}',
+    deletedOf: 'Eliminadas {done} de {total}.',
+    stillSelected: {
+      one: 'Ainda há 1 entrada selecionada.',
+      other: 'Ainda há {n} entradas selecionadas.',
+    },
+    inTrash: {
+      one: '1 entrada está na reciclagem mas não foi eliminada. Elimina-a aqui outra vez, ou restaura-a lá.',
+      other:
+        '{n} entradas estão na reciclagem mas não foram eliminadas. Elimina-as aqui outra vez, ou restaura-as lá.',
+    },
+    done: {
+      one: '1 entrada eliminada para sempre.',
+      other: '{n} entradas eliminadas para sempre.',
     },
   },
 }

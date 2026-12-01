@@ -3,11 +3,13 @@ import { useI18n } from '../../i18n'
 import { createEntityType, updateEntityType } from '../../lore/typesApi'
 import type { EntityType, EntityTypeGroup } from '../../lore/typeDefinitions'
 import type { TypeTree } from '../../lore/typeTree'
+import type { TypeFold } from '../../lore/useTypeFold'
 
 /** The Types screen's drawer for a new type or an existing one, saved through the Lore types API. */
 export function TypeEditorDialog({
   universe,
   tree,
+  fold,
   groups,
   editing,
   setEditing,
@@ -18,6 +20,7 @@ export function TypeEditorDialog({
 }: {
   universe: { id: string }
   tree: TypeTree
+  fold: TypeFold
   groups: EntityTypeGroup[]
   editing: EntityType | 'new'
   setEditing: (editing: null) => void
@@ -66,6 +69,7 @@ export function TypeEditorDialog({
           wasNew && childOf && parentId ? tree.byId.get(parentId)?.type.name : undefined
         setEditing(null)
         setBlocked(null)
+        fold.reveal(tree, parentId)
         setNotice(
           parent
             ? t('entityTypes.page.createdInside', { name: savedName, parent })

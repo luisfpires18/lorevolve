@@ -165,6 +165,12 @@ export interface EntityPage {
   totalPages: number
 }
 
+/** Every entry a list matches, no page: what Select all reads. */
+export interface EntryIds {
+  items: { id: string; name: string }[]
+  totalCount: number
+}
+
 export interface TagSummary {
   id: string
   name: string

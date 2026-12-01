@@ -3,6 +3,7 @@ import { t, tx, useI18n } from '../../i18n'
 import { Quoted } from '../NameList'
 import { TRASH_KIND_KEYS, TRASH_KIND_LABELS, type TrashItem } from '../../trash/types'
 import { eraseText, keyOf } from '../../trash/trashText'
+import type { TrashRef } from '../../trash/bulkEraseRun'
 import { FormActions } from '../FormActions'
 import { InlineConfirm } from '../InlineConfirm'
 
@@ -21,7 +22,7 @@ export function EraseConfirm(
     error: ReactNode
     onErase: () => void
     onCancel: () => void
-  } & ({ item: TrashItem } | { items: TrashItem[] }),
+  } & ({ item: TrashItem } | { items: TrashRef[] }),
 ) {
   const { tn } = useI18n()
   const { panelRef, busy, error, onErase, onCancel } = props

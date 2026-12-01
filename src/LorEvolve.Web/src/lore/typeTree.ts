@@ -107,3 +107,68 @@ export function typeChoices(types: readonly EntityType[]) {
     label: typePathLabel(node),
   }))
 }
+
+/** Whether any type in the list has a type nested under it: a flat list has nothing to fold. */
+export function hasNested(tree: TypeTree<TreeType>) {
+  return tree.ordered.some((node) => node.children.length > 0)
+}
+
+/**
+ * The rows a foldable list draws, in `ordered`'s order. Folding hides a type's whole branch. Searching ignores the folding
+ * (it never changes it): every type whose name holds the text, with each type above it so the path reads.
+ */
+export function shownNodes<T extends TreeType>(
+  tree: TypeTree<T>,
+  collapsed: ReadonlySet<string>,
+  query = '',
+): TypeNode<T>[] {
+  const text = query.trim().toLocaleLowerCase()
+  if (!text) {
+    return tree.ordered.filter((node) => !node.path.slice(0, -1).some((o) => collapsed.has(o.id)))
+  }
+  const keep = new Set<string>()
+  for (const node of tree.ordered) {
+    if (!node.type.name.toLocaleLowerCase().includes(text)) continue
+    for (const above of node.path) keep.add(above.id)
+  }
+  return tree.ordered.filter((node) => keep.has(node.type.id))
+}
+
+/** The folded set without that type and every type above it: what shows a type just saved inside a folded branch. */
+export function withoutAncestors(
+  tree: TypeTree<TreeType>,
+  collapsed: ReadonlySet<string>,
+  parentId: string | null,
+): ReadonlySet<string> {
+  const node = parentId === null ? undefined : tree.byId.get(parentId)
+  if (!node || !node.path.some((type) => collapsed.has(type.id))) return collapsed
+  const next = new Set(collapsed)
+  for (const type of node.path) next.delete(type.id)
+  return next
+}
+
+/** What a fold remembers for one scope (a universe, a project). */
+export interface FoldState {
+  scope: string
+  collapsed: ReadonlySet<string>
+  query: string
+}
+
+/** The fold as `scopeKey` sees it: another scope's folding and text are never read, not even for one render. */
+export function foldFor(state: FoldState, scopeKey: string): FoldState {
+  return state.scope === scopeKey ? state : { scope: scopeKey, collapsed: new Set(), query: '' }
+}
+
+/**
+ * A row's `nested`: a toggle on a type with types under it, a spacer on the others, nothing in a flat list. A list being
+ * searched is a result list: no toggles and no spacers.
+ */
+export function nestedFor(
+  tree: TypeTree<TreeType>,
+  node: TypeNode<TreeType>,
+  { collapsed, searching }: { collapsed: ReadonlySet<string>; searching: boolean },
+) {
+  if (searching || !hasNested(tree)) return undefined
+  if (node.children.length === 0) return null
+  return { open: !collapsed.has(node.type.id), count: node.children.length, name: node.type.name }
+}

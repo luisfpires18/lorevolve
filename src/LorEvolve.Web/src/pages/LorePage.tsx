@@ -100,6 +100,7 @@ export default function LorePage() {
     addressFilters,
   })
   const {
+    query,
     types,
     typesFailed,
     groups,
@@ -125,7 +126,7 @@ export default function LorePage() {
     entityTypeId === null && entityTypeGroupId === null ? { kind: 'idle' } : state
   const result = view.kind === 'ready' ? view.value : null
 
-  const entrySelection = useLoreSelection({ location, pageSize, result, reread })
+  const entrySelection = useLoreSelection({ query, result, reread })
   const { isSelecting } = entrySelection
 
   // A page past the last one - a hand-edited address, or entries gone since - lands on the last page there is, in place.

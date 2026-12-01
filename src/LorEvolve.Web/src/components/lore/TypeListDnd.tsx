@@ -10,6 +10,7 @@ import { LoreTypeRow as TypeRow } from './LoreTypeRow'
 /** The Lore types as one list reordered by the grip: the drag context, its words, each row, and what the pointer carries. */
 export function TypeListDnd({
   tree,
+  fold,
   carried,
   sensors,
   dragId,
@@ -34,6 +35,7 @@ export function TypeListDnd({
   reorder: (type: EntityType, to: number) => Promise<void>
 }) {
   const { t, tn } = useI18n()
+  const shown = fold.shown(tree)
   return (
     <DndContext
       sensors={sensors}
@@ -78,24 +80,27 @@ export function TypeListDnd({
         },
       }}
     >
-      <ul
-        className="types__list"
-        data-testid="type-list"
-        data-count={countBelow ? 'below' : undefined}
-        data-reordering={carried ? 'true' : undefined}
-      >
-        {tree.ordered.map((node) => (
-          <TypeRow
-            key={node.type.id}
-            node={node}
-            tree={tree}
-            carried={carried}
-            setLifted={setLifted}
-            setTarget={setTarget}
-            {...row}
-          />
-        ))}
-      </ul>
+      {shown.length > 0 ? (
+        <ul
+          className="types__list"
+          data-testid="type-list"
+          data-count={countBelow ? 'below' : undefined}
+          data-reordering={carried ? 'true' : undefined}
+        >
+          {shown.map((node) => (
+            <TypeRow
+              key={node.type.id}
+              node={node}
+              tree={tree}
+              fold={fold}
+              carried={carried}
+              setLifted={setLifted}
+              setTarget={setTarget}
+              {...row}
+            />
+          ))}
+        </ul>
+      ) : null}
       {/* What the pointer carries: the row's grip, picture and name - and, for a branch, how much comes with it. */}
       <DragOverlay dropAnimation={null}>
         {dragId && carried ? (

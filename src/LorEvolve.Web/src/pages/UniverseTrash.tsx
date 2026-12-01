@@ -35,7 +35,7 @@ export default function UniverseTrash() {
   const { universe, refreshProjects } = useOutletContext<WorkspaceContext>()
   const { user } = useAuth()
 
-  const trash = useTrashState()
+  const trash = useTrashState(universe.id)
   const {
     setPage,
     state,
@@ -55,9 +55,9 @@ export default function UniverseTrash() {
   const result = state.kind === 'ready' ? state.value : null
   const pageItems = result?.items ?? []
 
-  // Only rows still on screen count.
+  // Every selected row counts, on any page.
   const selectedKeys = selecting.selectedIds
-  const selected = pageItems.filter((item) => selectedKeys.has(keyOf(item)))
+  const selected = selecting.selectedItems
   // While the question is open or the delete is working, the selection cannot change underneath it.
   const selectionLocked = bulkConfirming || bulkBusy
 
@@ -120,7 +120,7 @@ export default function UniverseTrash() {
 
       {isSelecting && bulkConfirming ? (
         <EraseConfirm
-          items={selected}
+          items={selected.map((row) => row.payload)}
           panelRef={bulkPanelRef}
           busy={bulkBusy}
           error={bulkError}
@@ -133,7 +133,8 @@ export default function UniverseTrash() {
         <TrashSelectBar
           {...trash}
           {...selectionActions}
-          selected={selected}
+          selectedCount={selected.length}
+          totalCount={result?.totalCount}
           pageItems={pageItems}
         />
       ) : null}

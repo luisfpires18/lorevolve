@@ -145,6 +145,21 @@ public sealed class McpEntryImageToolTests(McpProjectEntityFixture fixture) : IC
         return (await Message(response)).GetProperty("result");
     }
 
+    [Fact]
+    public async Task The_tool_text_ranks_the_file_route_first_and_states_the_base64_ceiling()
+    {
+        var response = await Post(_f.Api.CreateClient(), _f.Proposer.UniverseId, _f.Proposer.AccessToken, ListTools());
+        var tool = (await Message(response)).GetProperty("result").GetProperty("tools").EnumerateArray()
+            .Single(item => item.GetProperty("name").GetString() == LorEvolveMcpEntryImageTools.ProposeImageTool);
+        var text = tool.GetProperty("description").GetString()!;
+        Assert.All(new[] { "image_file", "last resort", "about 6 MB", "8 MB" }, part => Assert.Contains(part, text));
+        Assert.True(text.IndexOf("image_file", StringComparison.Ordinal) < text.IndexOf("image_base64", StringComparison.Ordinal));
+        Assert.DoesNotContain("if you can read", text);
+        var parameter = tool.GetProperty("inputSchema").GetProperty("properties").GetProperty("image_base64").GetProperty("description").GetString()!;
+        Assert.Contains("already holds", parameter);
+        Assert.Contains("never transcribe", parameter);
+    }
+
     private async Task<List<string>> ToolsAsync(Connection connection)
     {
         var response = await Post(_f.Api.CreateClient(), connection.UniverseId, connection.AccessToken, ListTools());

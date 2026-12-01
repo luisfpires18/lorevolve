@@ -161,8 +161,8 @@ a manual upload. `propose_entry_image` stages one `image` change and holds its f
 review upload's own step (`AiChangeMediaEndpoints.HoldAsync`): the same decoders and bounds, the same keys on the media store
 (R2), the same 64 MB per account. Approval is unchanged, and still the person's. This reverses only "the AI sends no file".
 
-- **Two ways in, nothing else.** Base64, for a client that can read the file, capped at the upload limit before decoding. Or
-  a ChatGPT file link (`openai/fileParams`), fetched once: HTTPS, a host on `Mcp:ImageDownloadHosts` (default
+- **Two ways in, nothing else.** A ChatGPT file link first, up to the 8 MB picture limit. Or base64, a last resort for a client
+  that already holds the bytes, capped by the host body limit of 8 MiB at about 6 MB of picture. The file link (`openai/fileParams`), fetched once: HTTPS, a host on `Mcp:ImageDownloadHosts` (default
   `oaiusercontent.com` and its subdomains), no redirect, a public address only (the client metadata fetch's own guard), the
   upload limit while reading, a 20 second timeout. The link is never stored; only R2 keys are.
 - **Named after the entry.** "Grey Wolf" gives `grey-wolf.png`; a name with no ASCII letter gives `picture.png`.

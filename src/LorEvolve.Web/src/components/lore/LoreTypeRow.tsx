@@ -9,12 +9,14 @@ import { useI18n } from '../../i18n'
 import type { EntityType, EntityTypeGroup } from '../../lore/typeDefinitions'
 import { typePathLabel, type TypeNode, type TypeTree } from '../../lore/typeTree'
 import { formatCount } from '../../i18n/format'
+import type { TypeFold } from '../../lore/useTypeFold'
 import { BlockedCallout } from './FieldBlockedNote'
 
 /** One type in the Types list: its grip, icon, name, groups and count, its actions, description, why it cannot go, and its fields. */
 export function LoreTypeRow({
   node,
   tree,
+  fold,
   groups,
   access,
   openTypeId,
@@ -39,6 +41,7 @@ export function LoreTypeRow({
 }: {
   node: TypeNode
   tree: TypeTree
+  fold: TypeFold
   groups: EntityTypeGroup[]
   access: { editContent: boolean }
   openTypeId: string | null
@@ -82,13 +85,15 @@ export function LoreTypeRow({
         parent ? t('entityTypes.page.inside', { path: typePathLabel(parent) }) : undefined
       }
       depth={node.depth}
+      nested={fold.nestedOf(tree, node, 'type-nested-toggle')}
       data-type-id={type.id}
       data-type-name={type.name}
       data-carried={carried?.type.id === type.id ? 'true' : undefined}
       data-drop={dropLine?.typeId === type.id ? dropLine.edge : undefined}
       lead={
         // Wide screens reorder by this grip; a phone keeps Up and Down.
-        edit ? (
+        // A list being searched shows only some of the siblings, so there is nothing to drop among.
+        edit && !fold.searching ? (
           <TypeReorderHandle
             id={type.id}
             name={type.name}
