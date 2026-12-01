@@ -47,6 +47,7 @@ example and Literata. Still open there: the step 4 screenshot shows an empty sce
 deferred.
 
 ## In flight
+- **#655 shared level names** (M16, PR #659, C1 of #599, plan PR #654): project outline, Add buttons, row types, delete dialog and node drawer use the author's level labels; `OutlineBranch` gains `rootBeatId` and `readOnly`, `NodeEditor` `where` (unused until C2); no migration. Before captures on draft release `evidence-599-writing-workspace`. Owner DEV check: rename a Film level, see it in the outline and drawer.
 - **#597 Levels view done** (M16, #646 PR #648, #647 Writing stories, plan PR #644): Series, Film, Comic and story-backed Writing get a Levels view (story built-ins locked, custom levels after Beat, empty Arc removable); no API or migration; specs written, not run. Owner DEV checks: Writing default hierarchy and custom Speech level; rename a Comic level, try removing a populated Film level. Next: #598 statuses, then #599 Writing workspace.
 - **#640 Trash bulk erase names** (M16, PR #642): the bulk Delete permanently question lists five rows then `and N more`, button reads `Delete N permanently`; owner DEV check incl. pt-PT; specs written, not run (milestone rule).
 - **#635 MCP picture upload** (M16, PR #641): `propose_entry_image` text ranks `image_file` first, base64 a last resort (about 6 MB, host 8 MiB body limit kept); no migration; owner DEV check (ChatGPT upload takes the file route) deferred to milestone end.

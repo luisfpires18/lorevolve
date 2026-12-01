@@ -6,11 +6,12 @@ import { ComicArt, ComicPageEditor } from '../ComicPageEditor'
 import { ScriptField } from './ScriptPartFields'
 import { ART_LEVELS, PANEL_SCRIPT, type ProjectNodeSummary } from '../../projectEntities/structure'
 import { nodeChangedCode, useNodeEdit } from '../../projectEntities/useNodeEdit'
-import { capital, levelWord, nameOf } from '../../projectEntities/levelWords'
+import { capital, nameOf } from '../../projectEntities/levelWords'
 import { t } from '../../i18n'
 import { useUniverseAccess } from '../../universes/access'
 import { FormActions } from '../FormActions'
 import { FormMessage } from '../FormMessage'
+import { QuietNote } from '../QuietNote'
 
 /**
  * One node's title, summary and text, saved over the version it was opened at (ADR 0043). A panel adds its script, a
@@ -20,12 +21,18 @@ export function NodeEditor({
   projectId,
   nodeId,
   panels,
+  levelName,
+  where,
   onClose,
   onSaved,
 }: {
   projectId: string
   nodeId: string
   panels: ProjectNodeSummary[]
+  /** What each level is called, from the tree's levels. */
+  levelName: (key: string) => string
+  /** Where the node sits (a story node's Beat), shown above its fields; nothing when absent. */
+  where?: string
   onClose: () => void
   onSaved: () => void
 }) {
@@ -56,8 +63,8 @@ export function NodeEditor({
     <Drawer
       testId="project-node-editor"
       titleId="project-node-editor-title"
-      eyebrow={node ? capital(levelWord(node.level)) : null}
-      title={node ? nameOf(node) : t('projects.common.loading')}
+      eyebrow={node ? capital(levelName(node.level)) : null}
+      title={node ? nameOf(node, levelName) : t('projects.common.loading')}
       isDirty={edit.isDirty || panelsDirty}
       leaveMessage={t('projects.structure.leave')}
       onClose={onClose}
@@ -77,6 +84,11 @@ export function NodeEditor({
       {failed ? <FormMessage testId="project-node-editor-failed">{failed}</FormMessage> : null}
       {node ? (
         <>
+          {where ? (
+            <QuietNote spacing="hint" testId="project-node-where">
+              {where}
+            </QuietNote>
+          ) : null}
           <Field
             label={t('projects.structure.titleLabel')}
             name={null}

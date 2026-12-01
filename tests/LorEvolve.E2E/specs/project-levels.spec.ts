@@ -237,3 +237,39 @@ test('a story with an arc keeps its Arc level: the counts show and nothing chang
   await expect(page.getByTestId('level-name-0')).toHaveValue('Arc')
   expect(await levelsOf(page, storyId)).toEqual(before)
 })
+
+test('a renamed film level reaches the outline heading, the Add button and the drawer title', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const film = await newProject(page, universeId, FILM, 'feature-film')
+  const before = await levelsOf(page, film)
+  const saved = await page.request.put(`/api/projects/${film}/levels`, {
+    data: {
+      expectedVersion: before.version,
+      levels: before.levels.map((level) => ({
+        id: level.id,
+        key: level.key,
+        label: level.key === 'act' ? 'Movement' : level.label,
+        isOptional: level.isOptional,
+      })),
+    },
+  })
+  expect(saved.ok()).toBe(true)
+
+  await page.goto(`/app/universes/${universeId}/projects/${film}/structure`)
+  const outline = page.getByTestId('project-outline')
+  await expect(outline.getByTestId('project-node-add-act')).toHaveText('Add Movement')
+
+  await outline.getByTestId('project-node-add-act').click()
+  const drawer = page.getByTestId('project-node-editor')
+  await expect(drawer).toContainText('Movement')
+  await page.getByTestId('project-node-save').click()
+
+  const row = outline.getByTestId('project-outline-list-root').locator(':scope > li').first()
+  await expect(row).toContainText('Movement')
+  await expect(row.getByTestId(/project-node-add-sequence-/)).toBeVisible()
+  // A level with no label keeps today's word.
+  await expect(row.getByTestId(/project-node-add-scene-/)).toHaveText('Add scene')
+})
