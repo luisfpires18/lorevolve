@@ -30,6 +30,19 @@ export interface LevelInput {
 export const LEVEL_KEY_MAX = 24
 export const LEVEL_NAME_MAX = 40
 
+/**
+ * A Writing story's built-in levels in order (#616, mirrors `ProjectLevels.WritingKeys`): each keeps whether it can be
+ * skipped, and only Arc may be removed. Custom levels go after Beat. The server stays the authority.
+ */
+export const WRITING_KEYS: readonly string[] = ['arc', 'chapter', 'scene', 'beat']
+
+/** A saved Writing built-in (a new row's temporary key never matches one). */
+export const isWritingBuiltIn = (row: Pick<LevelRow, 'key'>) => WRITING_KEYS.includes(row.key)
+
+/** Whether a story row may be removed: Arc and custom levels may, Chapter, Scene and Beat may not. */
+export const writingRemovable = (row: Pick<LevelRow, 'key'>) =>
+  row.key === 'arc' || !isWritingBuiltIn(row)
+
 /** What a level is called: its label, else the built-in word. `word` names a key (`capital(levelWord(key))`). */
 export const levelName = (
   level: Pick<ProjectLevel, 'key' | 'label'>,

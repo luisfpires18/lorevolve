@@ -8,6 +8,8 @@ import {
   levelKeyFor,
   levelRequest,
   rowsOf,
+  writingRemovable,
+  isWritingBuiltIn,
   type LevelRow,
   type ProjectLevel,
 } from './src/projectEntities/levelRows.ts'
@@ -100,4 +102,15 @@ test('a refused save names its levels and a stale one its version', () => {
   assert.deepEqual(conflictLevels(null), [])
   assert.equal(currentVersionOf(problem), 'v2')
   assert.equal(currentVersionOf({}), null)
+})
+
+test('a story keeps Chapter, Scene and Beat and their skip flags; Arc and custom levels may go', () => {
+  assert.deepEqual(
+    ['arc', 'chapter', 'scene', 'beat', 'speech', 'new:1'].map((key) => writingRemovable({ key })),
+    [true, false, false, false, true, true],
+  )
+  assert.deepEqual(
+    ['arc', 'chapter', 'scene', 'beat', 'speech', 'new:1'].map((key) => isWritingBuiltIn({ key })),
+    [true, true, true, true, false, false],
+  )
 })

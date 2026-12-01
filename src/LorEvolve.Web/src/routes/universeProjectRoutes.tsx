@@ -103,13 +103,17 @@ export function universeProjectRoutes() {
       />
       {/*
        * A Story shown as a Writing Project opens its project shell like any other kind, and the shell renders
-       * the story's own page, which reads `storyId` and `sceneId` from the address (#194). These three routes
+       * the story's own page, which reads `storyId` and `sceneId` from the address (#194). These routes
        * carry those names; any other project reached through one reads it as that view. Every element below is
        * the same `ProjectPage`, so moving between views keeps the page, as the story's own routes did.
        */}
       <Route
         path="projects/:storyId/structure"
         element={asSection('project', <ProjectPage inUniverse view="structure" />)}
+      />
+      <Route
+        path="projects/:storyId/levels"
+        element={asSection('project', <ProjectPage inUniverse view="levels" />)}
       />
       <Route
         path="projects/:storyId/manuscript/:sceneId?"
