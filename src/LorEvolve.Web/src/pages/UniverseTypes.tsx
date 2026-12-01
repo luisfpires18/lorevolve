@@ -17,6 +17,7 @@ import { TypesHeader } from '../components/lore/TypesHeader'
 import { TypeEditorDialog } from '../components/lore/TypeEditorDialog'
 import { TypesNotices } from '../components/lore/TypesNotices'
 import { TypeListDnd } from '../components/lore/TypeListDnd'
+import { TypeSearch } from '../components/TypeSearch'
 import { LoadingNote } from '../components/LoadingNote'
 
 /**
@@ -63,7 +64,7 @@ export default function UniverseTypes() {
     chooseGame,
   } = useTypesGames({ universe })
 
-  const state = useTypesState({ typesRead, groupsRead, t })
+  const state = useTypesState({ universeId: universe.id, typesRead, groupsRead, t })
   const {
     types,
     groups,
@@ -80,6 +81,7 @@ export default function UniverseTypes() {
     notice,
     setNotice,
     tree,
+    fold,
     moving,
     moveButtons,
     dragId,
@@ -91,7 +93,7 @@ export default function UniverseTypes() {
     sensors,
   } = state
 
-  const { siblingsOf, lastOf } = typeSiblings({ tree })
+  const { siblingsOf, lastOf } = typeSiblings({ tree, collapsed: fold.collapsed })
   const { report, refresh, refreshGroups, move, removeType, openChild } = typeActions({
     ...state,
     universe,
@@ -162,6 +164,7 @@ export default function UniverseTypes() {
         <TypeEditorDialog
           universe={universe}
           tree={tree}
+          fold={fold}
           groups={groups}
           editing={editing}
           setEditing={setEditing}
@@ -186,38 +189,42 @@ export default function UniverseTypes() {
             <LoadingNote>{t('entityTypes.page.reading')}</LoadingNote>
           )
         ) : (
-          <TypeListDnd
-            tree={tree}
-            carried={carried}
-            sensors={sensors}
-            dragId={dragId}
-            setDragId={setDragId}
-            setLifted={setLifted}
-            target={target}
-            setTarget={setTarget}
-            siblingsOf={siblingsOf}
-            onDragMove={onDragMove}
-            reorder={reorder}
-            countBelow
-            groups={groups}
-            access={access}
-            openTypeId={openTypeId}
-            dropLine={dropLine}
-            blocked={blocked}
-            universe={universe}
-            refresh={refresh}
-            moving={moving}
-            lifted={lifted}
-            setNotice={setNotice}
-            moveButtons={moveButtons}
-            setOpenTypeId={setOpenTypeId}
-            setBlocked={setBlocked}
-            setEditing={setEditing}
-            onHandleKey={onHandleKey}
-            move={move}
-            openChild={openChild}
-            removeType={removeType}
-          />
+          <>
+            <TypeSearch tree={tree} fold={fold} />
+            <TypeListDnd
+              tree={tree}
+              fold={fold}
+              carried={carried}
+              sensors={sensors}
+              dragId={dragId}
+              setDragId={setDragId}
+              setLifted={setLifted}
+              target={target}
+              setTarget={setTarget}
+              siblingsOf={siblingsOf}
+              onDragMove={onDragMove}
+              reorder={reorder}
+              countBelow
+              groups={groups}
+              access={access}
+              openTypeId={openTypeId}
+              dropLine={dropLine}
+              blocked={blocked}
+              universe={universe}
+              refresh={refresh}
+              moving={moving}
+              lifted={lifted}
+              setNotice={setNotice}
+              moveButtons={moveButtons}
+              setOpenTypeId={setOpenTypeId}
+              setBlocked={setBlocked}
+              setEditing={setEditing}
+              onHandleKey={onHandleKey}
+              move={move}
+              openChild={openChild}
+              removeType={removeType}
+            />
+          </>
         )}
       </TabPanel>
 
