@@ -7,6 +7,7 @@ import {
   type TrashItem,
   type TrashPage,
 } from './types'
+import type { TrashRef } from './bulkEraseRun'
 
 /** The same page size the lore browser uses, so the two screens read at the same rhythm. */
 export const TRASH_PAGE_SIZE = 12
@@ -84,11 +85,16 @@ export async function deleteFromTrash(universeId: string, item: TrashItem): Prom
  * Answers how many selected rows went and the ids of every entry and scene that went - a selected story's scenes included -
  * read only after the server has answered, so a failed delete names nothing.
  */
-export function bulkDeleteFromTrash(universeId: string, items: TrashItem[]) {
+export function bulkDeleteFromTrash(universeId: string, items: Pick<TrashItem, 'kind' | 'id'>[]) {
   return apiFetch<TrashBulkErased>(`${base(universeId)}/bulk-delete`, {
     method: 'POST',
     body: JSON.stringify({ items: items.map(({ kind, id }) => ({ kind, id })) }),
   })
+}
+
+/** Every row of the Trash as kind, id and name, with no page: what Select all selects and a stopped delete rereads. */
+export function listTrashKeys(universeId: string) {
+  return apiFetch<{ items: TrashRef[]; totalCount: number }>(`${base(universeId)}/keys`)
 }
 
 /** Where a restored row lives, so the Trash can offer the way to it. */

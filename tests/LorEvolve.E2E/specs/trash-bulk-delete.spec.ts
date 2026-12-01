@@ -83,9 +83,7 @@ async function binEntries(page: Page, universeId: string, count: number) {
 }
 
 test.describe('deleting a selection from the Trash permanently', () => {
-  test('Select is a mode of its own, scoped to the page on screen, with one red action', async ({
-    page,
-  }) => {
+  test('Select is a mode of its own, kept across pages, with one red action', async ({ page }) => {
     await signUp(page)
     const universeId = await world(page)
     const relics = await binEntries(page, universeId, 13)
@@ -110,9 +108,7 @@ test.describe('deleting a selection from the Trash permanently', () => {
     await expect(page.locator('[data-testid^="restore-"]')).toHaveCount(0)
     await expect(page.locator('[data-testid^="erase-"]')).toHaveCount(0)
     await expect(selectedCount(page)).toHaveAttribute('role', 'status')
-    await expect(selectedCount(page)).toHaveText(
-      'Select rows on this page to delete them permanently.',
-    )
+    await expect(selectedCount(page)).toHaveText('Select rows to delete them permanently.')
 
     // Nothing selected: the red action says what it does, and cannot be pressed.
     await expect(bulkDelete(page)).toBeDisabled()
@@ -157,16 +153,14 @@ test.describe('deleting a selection from the Trash permanently', () => {
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
     await expect(page.getByTestId('trash-select-page')).toBeFocused()
 
-    // Another page is another list: nothing carried there, nothing brought back.
+    // Another page keeps the selection (#628): still counted there, still checked on the way back.
     await page.getByTestId('select-Relic 13').check()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(list.locator('li')).toHaveCount(1)
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
-    await expect(selectedCount(page)).toHaveText(
-      'Select rows on this page to delete them permanently.',
-    )
+    await expect(selectedCount(page)).toHaveText('1 selected')
     await page.getByRole('button', { name: 'Previous' }).click()
-    await expect(page.getByTestId('select-Relic 13')).not.toBeChecked()
+    await expect(page.getByTestId('select-Relic 13')).toBeChecked()
 
     // A reload starts ordinary browsing again, with no selection.
     await page.getByTestId('select-Relic 13').check()
@@ -424,23 +418,22 @@ test.describe('deleting a selection from the Trash permanently', () => {
     expect(await trashCount(page, universeId)).toBe(4)
     await page.unroute('**/api/universes/*/trash/bulk-delete')
 
-    // The Trash changed in another tab: nothing deleted, nothing let go, the selection let go and the list read again.
+    // The Trash changed in another tab (409): nothing deleted; the row now gone leaves the selection, the rest stay (#628).
     expect(
       (await page.request.post(`/api/universes/${universeId}/trash/${changing.id}/restore`)).ok(),
     ).toBe(true)
     await page.getByTestId('trash-bulk-delete-confirm').click()
     await expect(page.getByTestId('trash-message')).toHaveText(
-      'The Trash changed before these items could be deleted, so nothing was deleted. Select them again.',
+      'The Trash changed while deleting, so the delete stopped. Deleted: 0. Already gone: 1. Still selected: 3.',
     )
     await expect(page.locator('.trash__outcome')).toBeFocused()
-    await expect(page.getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(3)
     await expect(row(page, 'Restored Elsewhere')).toHaveCount(0)
     expect(await trashCount(page, universeId)).toBe(3)
     expect(await heldCopies(page)).toEqual(everyCopy)
 
     // Erased: the entry's article and the three scenes' manuscripts go; the unrelated entry, scene and idea stay.
-    await select.click()
-    await page.getByTestId('trash-select-page').click()
+    await expect(selectedCount(page)).toHaveText('3 selected')
     await bulkDelete(page).click()
     await page.getByTestId('trash-bulk-delete-confirm').click()
     await expect(page.getByTestId('trash-message')).toHaveText('3 items were permanently deleted.')

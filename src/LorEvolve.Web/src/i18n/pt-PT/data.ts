@@ -139,8 +139,9 @@ const data: Dictionary['data'] = {
         one: '{n} item eliminado para sempre.',
         other: '{n} itens eliminados para sempre.',
       },
-      bulkChanged:
-        'A reciclagem mudou antes de estes itens poderem ser eliminados, por isso nada foi eliminado. Seleciona-os de novo.',
+      bulkChanged: 'A reciclagem mudou durante a eliminação, por isso esta parou.',
+      bulkStopped: 'Não foi possível eliminar o resto agora. Tenta novamente.',
+      bulkCounts: 'Eliminados: {erased}. Já não estavam: {gone}. Ainda selecionados: {left}.',
       bulkFailed:
         'Nada foi eliminado. Não foi possível eliminar os itens selecionados agora. Tenta novamente.',
     },
@@ -158,12 +159,13 @@ const data: Dictionary['data'] = {
       hint: 'Tudo o que removeres do teu lore, das tuas histórias ou das tuas regras do mundo fica aqui à espera.',
     },
     bar: {
-      hint: 'Seleciona linhas nesta página para as eliminar para sempre.',
+      hint: 'Seleciona linhas para as eliminar para sempre.',
       selected: '{n} selecionados',
       delete: 'Eliminar para sempre ({n})',
       deleteNone: 'Eliminar para sempre',
       selectPage: 'Selecionar página',
       clear: 'Limpar seleção',
+      selectAllFailed: 'Não foi possível selecionar todas as linhas agora. Tenta novamente.',
     },
     publish: {
       titleVisible: 'Restaurar {name} volta a torná-la pública.',
