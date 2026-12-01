@@ -3,7 +3,7 @@ import { arcCountLabel, arcLabel, chapterCountLabel, chapterLabel, sceneCountLab
 import { scenesIn } from './structure'
 import type { Chapter, PlotArc, Scene, StoryDetail } from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
-import { confirmAction } from '../lib/confirm'
+import { confirmAction, confirmOutcome } from '../lib/confirm'
 import { permanentOption } from '../trash/permanentOption'
 import { TrashKind, type TrashKindValue } from '../trash/types'
 import type { NavigateFunction } from 'react-router-dom'
@@ -61,7 +61,7 @@ export function storyRemovals({
     const count = groups.arcs[index]?.chapters.length ?? 0
     const trash = () => deletePlotArc(universe.id, story.id, arc.id)
     setMessage(null)
-    const removed = await confirmAction({
+    const removed = await confirmOutcome({
       title: t('stories.page.removeArc.title', { label: arcLabel(index, arc.title) }),
       message:
         count === 0
@@ -82,7 +82,7 @@ export function storyRemovals({
   async function removeScene(scene: Scene) {
     const trash = () => deleteScene(universe.id, story.id, scene.id)
     setMessage(null)
-    const removed = await confirmAction({
+    const removed = await confirmOutcome({
       title: tx('stories.page.removeScene.title', { title: <bdi>{scene.title}</bdi> }),
       message:
         scene.beats.length === 0
@@ -105,7 +105,7 @@ export function storyRemovals({
     const count = scenesIn(scenes, chapter.id).length
     const trash = () => deleteChapter(universe.id, story.id, chapter.id)
     setMessage(null)
-    const removed = await confirmAction({
+    const removed = await confirmOutcome({
       title: t('stories.page.removeChapter.title', { label: chapterLabel(index, chapter.title) }),
       message:
         count === 0

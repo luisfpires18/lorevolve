@@ -95,11 +95,17 @@ export function settleConfirm(request: ConfirmRequest, confirmed: ConfirmOutcome
 
 /**
  * Asks before something consequential, in LorEvolve's own dialog (Issue #50), and answers true once it is confirmed - and,
- * when `action` is given, once that has succeeded. Cancel, Escape and a press outside answer false and run nothing; `'erased'` answers a
- * `permanent` delete.
+ * when `action` is given, once that has succeeded. Cancel, Escape and a press outside answer false and run nothing.
+ * A `permanent` delete answers true as well: the thing is gone from where the caller stood, as after a move to the Trash.
+ * A caller that must tell the two apart asks `confirmOutcome`.
  * Callable from anywhere, components or not; `ConfirmHost` (components/ConfirmDialog), mounted once beside the router, draws it.
  */
-export function confirmAction(options: ConfirmOptions): Promise<ConfirmOutcome> {
+export async function confirmAction(options: ConfirmOptions): Promise<boolean> {
+  return (await confirmOutcome(options)) !== false
+}
+
+/** `confirmAction`, answering how it was confirmed: `true` (the plain way, or moved to the Trash) or `'erased'`. */
+export function confirmOutcome(options: ConfirmOptions): Promise<ConfirmOutcome> {
   return new Promise((resolve) => {
     queue = [...queue, { id: nextId++, options, resolve }]
     emit()
