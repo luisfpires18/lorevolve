@@ -88,7 +88,7 @@ const SECTIONS_BY_KIND: Record<ProjectDetail['kind'], readonly ProjectSection[]>
 
 // A Story shown as a Writing Project has the story's own views and nothing else: it is not a stored project, so it
 // holds no project types or entries (#194).
-const STORY_SECTIONS: readonly ProjectSection[] = [structure, manuscript]
+const STORY_SECTIONS: readonly ProjectSection[] = [structure, levels, manuscript]
 
 /** The sections a project of this kind offers, in order; a story-backed project offers the story's views. */
 export function projectSections(
