@@ -7,6 +7,7 @@ import type {
   EntityInput,
   EntityPage,
   EntityQuery,
+  EntryIds,
 } from './types'
 
 export const ENTITY_PAGE_SIZE = 12
@@ -46,11 +47,8 @@ function base(universeId: string) {
 
 // ---------- Entities ----------
 
-export function listEntities(universeId: string, query: EntityQuery, signal?: AbortSignal) {
-  const params = new URLSearchParams({
-    page: String(query.page),
-    pageSize: String(query.pageSize ?? ENTITY_PAGE_SIZE),
-  })
+/** What narrows the list: the same words the list and Select all send, so the two name the same entries. */
+function filterParams(params: URLSearchParams, query: EntityQuery) {
   if (query.search.trim()) params.set('search', query.search.trim())
   if (query.entityTypeId) params.set('entityTypeId', query.entityTypeId)
   if (query.entityTypeId && query.includeDescendants) params.set('includeDescendants', 'true')
@@ -60,14 +58,29 @@ export function listEntities(universeId: string, query: EntityQuery, signal?: Ab
   if (query.familyTreeEligible) params.set('familyTreeEligible', 'true')
   if (query.exact && query.search.trim()) params.set('exact', 'true')
   if (query.namesOnly && query.search.trim()) params.set('namesOnly', 'true')
-  if (query.sort) params.set('sort', query.sort)
   if (query.entityTypeId) {
     for (const filter of query.fieldFilters ?? []) {
       params.append(FIELD_FILTER_PARAM, encodeFieldFilter(filter))
     }
   }
+}
+
+export function listEntities(universeId: string, query: EntityQuery, signal?: AbortSignal) {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize ?? ENTITY_PAGE_SIZE),
+  })
+  if (query.sort) params.set('sort', query.sort)
+  filterParams(params, query)
 
   return apiFetch<EntityPage>(`${base(universeId)}/entities?${params.toString()}`, { signal })
+}
+
+/** Every entry the list matches under these filters, as ids and names with no page: what Select all reads. */
+export function listEntityIds(universeId: string, query: EntityQuery, signal?: AbortSignal) {
+  const params = new URLSearchParams()
+  filterParams(params, query)
+  return apiFetch<EntryIds>(`${base(universeId)}/entities/ids?${params.toString()}`, { signal })
 }
 
 export function getEntity(universeId: string, entityId: string, signal?: AbortSignal) {

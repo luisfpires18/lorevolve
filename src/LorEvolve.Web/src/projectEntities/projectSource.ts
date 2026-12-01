@@ -9,6 +9,7 @@ import {
   getProjectEntity,
   importLoreEntity,
   listProjectEntities,
+  listProjectEntityIds,
   PROJECT_ENTRY_CHANGED,
   saveProjectEntity,
 } from './api'
@@ -44,6 +45,18 @@ export function projectSource(
         fields: query.entityTypeId ? (query.fieldFilters ?? []).map(encodeFieldFilter) : [],
       }).then((found) => asEntryPage(found, query.page, size))
     },
+    listIds: (query, signal) =>
+      listProjectEntityIds(
+        projectId,
+        query.entityTypeId ?? undefined,
+        {
+          q: query.search.trim().slice(0, PROJECT_SEARCH_MAX) || undefined,
+          includeDescendants: query.includeDescendants,
+          exact: query.exact,
+          fields: query.entityTypeId ? (query.fieldFilters ?? []).map(encodeFieldFilter) : [],
+        },
+        signal,
+      ),
     create: (input) =>
       createProjectEntity(projectId, projectInput(input, null)).then(asEntryDetail),
     save: (id, input, detail) =>

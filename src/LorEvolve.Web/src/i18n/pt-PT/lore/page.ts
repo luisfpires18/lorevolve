@@ -52,9 +52,11 @@ const lorePage: Dictionary['lore']['page'] = {
     'Não há nada arquivado em {name} nem em nada que esteja dentro. Escreve a primeira, e as restantes terão algo a que apontar.',
   emptyType:
     'Ainda não há nada arquivado em {name}. Escreve a primeira, e as restantes terão algo a que apontar.',
-  selectHint: 'Seleciona entradas desta página para as mover para a reciclagem.',
+  selectHint: 'Seleciona entradas para as mover para a reciclagem.',
   selected: '{n} selecionadas',
   moving: 'A mover…',
+  movingProgress: 'A mover {done} de {total}…',
+  selectAllFailed: 'Não foi possível selecionar todas as entradas. {reason}',
   moveSelected: 'Mover {n} para a reciclagem',
   moveToTrash: 'Mover para a reciclagem',
   selectPage: 'Selecionar página',
@@ -73,6 +75,11 @@ const lorePage: Dictionary['lore']['page'] = {
     busy: 'A mover…',
     failure: 'Nada foi movido. {reason}',
     tryAgain: 'Tenta novamente.',
+    partial: {
+      one: 'Movidas {moved} de {total}. Ainda há 1 entrada selecionada. {reason}',
+      other: 'Movidas {moved} de {total}. Ainda há {n} entradas selecionadas. {reason}',
+    },
+    gone: { one: '1 entrada já não existia.', other: '{n} entradas já não existiam.' },
     moved: {
       one: '1 entrada movida para a reciclagem.',
       other: '{n} entradas movidas para a reciclagem.',
