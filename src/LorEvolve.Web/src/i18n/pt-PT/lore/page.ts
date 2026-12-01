@@ -106,9 +106,9 @@ const lorePage: Dictionary['lore']['page'] = {
       other: 'Ainda há {n} entradas selecionadas.',
     },
     inTrash: {
-      one: '1 entrada foi movida para a reciclagem mas não eliminada: elimina-a ou restaura-a aí.',
+      one: '1 entrada está na reciclagem mas não foi eliminada. Elimina-a aqui outra vez, ou restaura-a lá.',
       other:
-        '{n} entradas foram movidas para a reciclagem mas não eliminadas: elimina-as ou restaura-as aí.',
+        '{n} entradas estão na reciclagem mas não foram eliminadas. Elimina-as aqui outra vez, ou restaura-as lá.',
     },
     done: {
       one: '1 entrada eliminada para sempre.',

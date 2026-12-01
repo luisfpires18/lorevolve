@@ -109,7 +109,9 @@ test.describe('Lore bulk permanent delete', () => {
     expect(await trashCount(page, universeId)).toBe(0)
   })
 
-  test('an erase the server refuses leaves the rows in the Trash and says so', async ({ page }) => {
+  test('an erase the server refuses keeps every row selected, says why and that they are in the Trash', async ({
+    page,
+  }) => {
     const { universeId, address } = await ownerWorld(page)
     await startSelecting(page, address)
     await page.getByTestId('lore-select-all').click()
@@ -126,11 +128,18 @@ test.describe('Lore bulk permanent delete', () => {
     )
     await erase(page).click()
     await acceptConfirm(page)
-    await expect(page.getByTestId('lore-selectbar')).toHaveCount(0)
-    const notice = page.getByTestId('lore-trashed')
-    await expect(notice).toContainText('moved to the Trash but not deleted')
-    await expect(notice).not.toContainText('still selected')
+    await expect(count(page)).toContainText(`${COUNT} selected`)
+    await expect(count(page)).toContainText('Deleted 0 of 14. 14 entries are still selected.')
+    await expect(count(page)).toContainText('The Trash changed.')
+    await expect(count(page)).toContainText('14 entries are in the Trash but not deleted')
     expect(await trashCount(page, universeId)).toBe(COUNT)
+
+    // Try again: they are only erased now, not moved a second time.
+    await page.unroute('**/trash/bulk-delete')
+    await erase(page).click()
+    await acceptConfirm(page, 'Delete 14 entries permanently?')
+    await expect(page.getByTestId('lore-trashed')).toContainText('14 entries deleted permanently.')
+    expect(await trashCount(page, universeId)).toBe(0)
   })
 
   test('an erase refused on the first chunk of 101 leaves the unsent row selected, with the reason and the Trash guidance', async ({
@@ -157,7 +166,7 @@ test.describe('Lore bulk permanent delete', () => {
     await expect(count(page)).toContainText('1 selected')
     await expect(count(page)).toContainText('Deleted 0 of 101. 1 entry is still selected.')
     await expect(count(page)).toContainText('The Trash changed.')
-    await expect(count(page)).toContainText('100 entries were moved to the Trash but not deleted')
+    await expect(count(page)).toContainText('100 entries are in the Trash but not deleted')
   })
 
   test('an editor sees Move to trash and no Delete permanently', async ({ browser }) => {

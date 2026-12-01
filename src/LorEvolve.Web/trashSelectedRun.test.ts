@@ -100,3 +100,19 @@ test('a move refused on chunk 2 never erases it and names the gone row', async (
   assert.equal(run.failed.length, 100)
   assert.equal(run.unprocessed.length, 50)
 })
+
+test('rows already in the Trash are only erased, never moved again', async () => {
+  const items = Array.from({ length: 150 }, (_, i) => item(`e${i}`))
+  const moved: string[] = []
+  const erased: number[] = []
+  const run = await trashInChunks(
+    items,
+    async (ids) => void moved.push(...ids),
+    undefined,
+    async (ids) => void erased.push(ids.length),
+    new Set(items.slice(0, 100).map((row) => row.key)),
+  )
+  assert.equal(moved.length, 50)
+  assert.deepEqual(erased, [100, 50])
+  assert.equal(run.done.length, 150)
+})

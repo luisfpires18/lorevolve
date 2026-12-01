@@ -61,9 +61,9 @@ export function useLoreSelection({
   const [isSelectingAll, setIsSelectingAll] = useState(false)
   const busy = useRef(false)
   // Said on the dataset it happened in: a trash result, or the line a problem leaves on the bar.
-  const [trashed, setTrashed] = useState<{ text: string; scope: string; failed?: boolean } | null>(
-    null,
-  )
+  const [trashed, setTrashed] = useState<{ text: string; scope: string } | null>(null)
+  // Erase: rows moved to the Trash but not erased stay selected; the next erase only erases them, never moves them again.
+  const stranded = useRef({ scope, keys: new Set<string>() })
   const [problem, setProblem] = useState<{ text: string; scope: string } | null>(null)
 
   const reason = (error: unknown) =>
@@ -148,6 +148,7 @@ export function useLoreSelection({
                     )
                   }
                 : undefined,
+              stranded.current.scope === scope ? stranded.current.keys : undefined,
             )
             outcome.run = result
             // Nothing went and nothing was gone: the dialog stays open with the reason, to try again.
@@ -165,10 +166,16 @@ export function useLoreSelection({
 
       const gone = result.gone.length
       const inTrash = result.inTrash.length
-      const left = result.failed.length - gone - inTrash + result.unprocessed.length
+      const left = result.failed.length - gone + result.unprocessed.length
       const goneText = gone > 0 ? tn('lore.page.trash.gone', gone, { n: gone }) : ''
       const inTrashText = inTrash > 0 ? tn('lore.page.erase.inTrash', inTrash, { n: inTrash }) : ''
-      drop([...result.done, ...result.gone, ...result.inTrash].map((item) => item.key))
+      drop([...result.done, ...result.gone].map((item) => item.key))
+      if (erase) {
+        const keys = stranded.current.scope === scope ? stranded.current.keys : new Set<string>()
+        for (const item of result.done) keys.delete(item.key)
+        for (const item of result.inTrash) keys.add(item.key)
+        stranded.current = { scope, keys }
+      }
       if (erase && user && universeId) {
         // The recovery copies of what was erased are no use any more.
         for (const item of result.done) {
@@ -184,19 +191,12 @@ export function useLoreSelection({
       if (left === 0) {
         const done = result.done.length
         const movedText =
-          erase && inTrash > 0
-            ? t('lore.page.erase.deletedOf', { done, total: count })
-            : done === 0
-              ? ''
-              : erase
-                ? tn('lore.page.erase.done', done, { n: done })
-                : tn('lore.page.trash.moved', done, { n: done })
-        const why = erase && inTrash > 0 ? reasonText : ''
-        setTrashed({
-          text: [movedText, inTrashText, why, goneText].filter(Boolean).join(' '),
-          scope,
-          failed: erase && inTrash > 0,
-        })
+          done === 0
+            ? ''
+            : erase
+              ? tn('lore.page.erase.done', done, { n: done })
+              : tn('lore.page.trash.moved', done, { n: done })
+        setTrashed({ text: [movedText, goneText].filter(Boolean).join(' '), scope })
         stopSelecting()
       } else {
         const partial = erase
@@ -223,7 +223,6 @@ export function useLoreSelection({
   }
 
   const trashedNotice = trashed?.scope === scope ? trashed.text : null
-  const trashedFailed = trashed?.scope === scope && !!trashed.failed
 
   return {
     isSelecting: selection.isSelecting,
@@ -253,6 +252,5 @@ export function useLoreSelection({
     trashSelected: () => run(false),
     eraseSelected: () => run(true),
     trashedNotice,
-    trashedFailed,
   }
 }

@@ -94,8 +94,9 @@ const lorePage = {
       other: '{n} entries are still selected.',
     },
     inTrash: {
-      one: '1 entry was moved to the Trash but not deleted: delete or restore it there.',
-      other: '{n} entries were moved to the Trash but not deleted: delete or restore them there.',
+      one: '1 entry is in the Trash but not deleted. Delete it again here, or restore it there.',
+      other:
+        '{n} entries are in the Trash but not deleted. Delete them again here, or restore them there.',
     },
     done: { one: '1 entry deleted permanently.', other: '{n} entries deleted permanently.' },
   },
