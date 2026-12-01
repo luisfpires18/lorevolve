@@ -423,7 +423,11 @@ async function checkEverySize(
 test.describe('Delete permanently from the move-to-Trash dialog', () => {
   const dialog = (page: import('@playwright/test').Page) => page.getByTestId('confirm-dialog')
 
-  async function openQuestion(page: import('@playwright/test').Page, universeId: string, id: string) {
+  async function openQuestion(
+    page: import('@playwright/test').Page,
+    universeId: string,
+    id: string,
+  ) {
     await page.goto(`/app/universes/${universeId}/lore/${id}`)
     await page.getByTestId('entity-actions').click()
     await page.getByTestId('trash-entity').click()
