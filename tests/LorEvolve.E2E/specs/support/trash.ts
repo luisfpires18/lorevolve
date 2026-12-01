@@ -18,6 +18,7 @@ export async function signUp(page: Page) {
   await page.getByLabel('Confirm password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.waitForURL('/app')
+  return `${username}@example.test`
 }
 
 export async function post(page: Page, path: string, data: unknown) {

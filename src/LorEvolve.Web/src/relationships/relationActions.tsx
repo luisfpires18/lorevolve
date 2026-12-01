@@ -3,6 +3,8 @@ import { createRelationship, deleteRelationship, updateRelationship } from './ap
 import type { RelationshipView } from './types'
 import { CanonStatus } from '../lore/types'
 import { confirmAction } from '../lib/confirm'
+import { permanentOption } from '../trash/permanentOption'
+import { TrashKind } from '../trash/types'
 import type { useI18n } from '../i18n'
 import { draftFromView, draftKey, type RelationDraft } from './relationDraft'
 import type { useRelationsState } from './useRelationsState'
@@ -10,6 +12,7 @@ import type { useRelationsState } from './useRelationsState'
 export function relationActions({
   universeId,
   entityId,
+  canErase,
   confirmLeave,
   reckonsInEras,
   custom,
@@ -29,6 +32,7 @@ export function relationActions({
 }: ReturnType<typeof useRelationsState> & {
   universeId: string
   entityId: string
+  canErase: boolean
   /** The section's discard guard: true when there is nothing to lose or the author lets it go. */
   confirmLeave: () => Promise<boolean>
   reckonsInEras: boolean
@@ -128,6 +132,14 @@ export function relationActions({
       variant: 'warning',
       failure: t('relationships.section.removeFailed'),
       action: () => deleteRelationship(universeId, view.id),
+      permanent: permanentOption({
+        can: canErase,
+        universeId,
+        kind: TrashKind.Relationship,
+        id: view.id,
+        name: `${view.label} ${view.relatedEntityName}`,
+        trash: () => deleteRelationship(universeId, view.id),
+      }),
     })
     if (!removed) return
     if (editingId === view.id) close()

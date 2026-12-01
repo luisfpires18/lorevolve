@@ -3,6 +3,8 @@ import { deleteTimelineEntry } from './api'
 import type { TimelineEntry, TimelineItemPage } from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import { confirmAction } from '../lib/confirm'
+import { permanentOption } from '../trash/permanentOption'
+import { TrashKind } from '../trash/types'
 import type { useI18n } from '../i18n'
 import type { useTimelineState } from './useTimelineState'
 
@@ -18,6 +20,7 @@ export function timelineActions({
   page,
   setForm,
   setMessage,
+  canErase,
 }: ReturnType<typeof useTimelineState> & {
   universe: WorkspaceContext['universe']
   tx: ReturnType<typeof useI18n>['tx']
@@ -25,6 +28,7 @@ export function timelineActions({
   update: (change: Record<string, string | null>) => void
   reload: () => void
   forgetMoment: () => void
+  canErase: boolean
 }) {
   function closeForm() {
     setForm({ mode: 'closed' })
@@ -41,6 +45,14 @@ export function timelineActions({
       variant: 'warning',
       failure: t('time.timeline.remove.failure'),
       action: () => deleteTimelineEntry(universe.id, entry.id),
+      permanent: permanentOption({
+        can: canErase,
+        universeId: universe.id,
+        kind: TrashKind.TimelineEvent,
+        id: entry.id,
+        name: entry.title,
+        trash: () => deleteTimelineEntry(universe.id, entry.id),
+      }),
     })
     if (!removed) return
 

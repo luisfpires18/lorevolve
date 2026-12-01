@@ -4,6 +4,12 @@ import { isChangedElsewhere } from '../lib/editConflict'
 import type { CanonStatusValue } from './types'
 import { useEntrySource } from './entrySource'
 import { confirmAction } from '../lib/confirm'
+import { useOutletContext } from 'react-router-dom'
+import type { WorkspaceContext } from '../pages/UniverseWorkspace'
+import { useUniverseAccess } from '../universes/access'
+import { useAuth } from '../auth/useAuth'
+import { permanentOption } from '../trash/permanentOption'
+import { TrashKind } from '../trash/types'
 import { useI18n } from '../i18n'
 import { draftFromDetail } from './entryDraft'
 import type { NavigateFunction } from 'react-router-dom'
@@ -32,6 +38,9 @@ export function useEntryActions({
   }) {
   const { t } = useI18n()
   const entrySource = useEntrySource()
+  const { universe } = useOutletContext<WorkspaceContext>()
+  const canErase = useUniverseAccess().permanentlyDelete
+  const accountId = useAuth().user?.id
   const isNew = entityId === undefined
 
   /**
@@ -112,6 +121,16 @@ export function useEntryActions({
       failure: t('entity.page.trash.failed'),
       variant: 'warning',
       action: () => entrySource.remove(entityId),
+      // A project's entry has no erase wiring: only lore entries offer it.
+      permanent: permanentOption({
+        can: canErase && entrySource.kind === 'lore',
+        universeId: universe.id,
+        kind: TrashKind.Entry,
+        id: entityId,
+        name: draft?.name ?? detail?.name ?? '',
+        trash: () => entrySource.remove(entityId),
+        accountId,
+      }),
     })
     if (trashed) await navigate(entrySource.href.afterRemove, { replace: true })
   }
