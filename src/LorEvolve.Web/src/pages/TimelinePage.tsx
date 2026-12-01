@@ -65,6 +65,7 @@ export default function TimelinePage() {
     update,
     reload,
     forgetMoment,
+    canErase: access.permanentlyDelete,
   })
 
   const { groups, unreckoned, unplaced, mixedEras } = groupTimeline(result?.items ?? [], chronology)

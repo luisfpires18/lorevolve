@@ -115,6 +115,28 @@ test.describe('the confirmation dialog', () => {
     expect(deletes).toHaveLength(1)
   })
 
+  test('the owner can delete a story permanently from the same question, after a second, irreversible stage', async ({
+    page,
+  }) => {
+    await account(page)
+    const { u, s, storiesUrl } = await storyOpen(page)
+    await askToTrash(page)
+    const dialog = confirmDialog(page)
+    // Move to Trash stays the first button; the permanent one follows Cancel.
+    await expect(dialog.getByTestId('confirm-dialog-confirm')).toHaveText('Move story to Trash')
+    await dialog.getByTestId('confirm-dialog-permanent').click()
+    await expect(dialog).toHaveAttribute('data-variant', 'destructive')
+    await expect(dialog.getByTestId('confirm-dialog-cancel')).toBeFocused()
+    await expect(dialog.getByTestId('confirm-dialog-details').locator('li')).toHaveCount(1)
+    await dialog.getByTestId('confirm-dialog-confirm').click()
+    await page.waitForURL(storiesUrl)
+    expect((await page.request.get(`/api/universes/${u}/stories/${s}`)).status()).toBe(404)
+    const trash = (await (await page.request.get(`/api/universes/${u}/trash`)).json()) as {
+      totalCount: number
+    }
+    expect(trash.totalCount).toBe(0)
+  })
+
   test('a failure keeps the dialog open and says so, a double press sends once, and trying again works', async ({
     page,
   }) => {

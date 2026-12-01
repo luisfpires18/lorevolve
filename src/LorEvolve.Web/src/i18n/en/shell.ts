@@ -97,6 +97,22 @@ const shell = {
       confirm: 'Leave without saving',
       cancel: 'Stay',
     },
+    permanent: {
+      open: 'Delete permanently',
+      title: 'Delete {name} permanently?',
+      message:
+        'It is removed for good and cannot be brought back from the Trash. This cannot be undone.',
+      confirm: 'Delete permanently',
+      done: 'Deleted “{title}” permanently.',
+      busy: 'Deleting…',
+      failed: 'It could not be deleted permanently.',
+      inTrash: 'It is in the Trash, where you can delete or restore it.',
+      holds: {
+        entry: 'Its article, history and connections',
+        story: 'Every chapter, scene and manuscript in it',
+        scene: 'Its manuscript and saved versions',
+      },
+    },
   },
   api: {
     fallbackError: 'Something went wrong. Try again.',

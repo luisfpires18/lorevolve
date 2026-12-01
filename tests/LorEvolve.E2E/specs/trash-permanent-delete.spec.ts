@@ -2,6 +2,7 @@ import { expect, test, type Browser, type BrowserContext } from '@playwright/tes
 import {
   everyKind,
   heldCopies,
+  invite,
   keepCopies,
   row,
   seeder,
@@ -414,3 +415,133 @@ async function checkEverySize(
     }
   }
 }
+
+/**
+ * Issue #604. The move-to-Trash question offers "Delete permanently" to the owner only, as a second, irreversible stage:
+ * Cancel and Escape on either stage leave the entry, and a failed erase after the move says where it is.
+ */
+test.describe('Delete permanently from the move-to-Trash dialog', () => {
+  const dialog = (page: import('@playwright/test').Page) => page.getByTestId('confirm-dialog')
+
+  async function openQuestion(page: import('@playwright/test').Page, universeId: string, id: string) {
+    await page.goto(`/app/universes/${universeId}/lore/${id}`)
+    await page.getByTestId('entity-actions').click()
+    await page.getByTestId('trash-entity').click()
+    await expect(dialog(page)).toBeVisible()
+  }
+
+  test('the owner reaches a second stage; Cancel and Escape keep the entry; confirming erases it', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const universeId = await world(page)
+    const entry = await seeder(page, universeId).entry('Thalia of the Reeds')
+    const alive = async () =>
+      (await page.request.get(`/api/universes/${universeId}/entities/${entry.id}`)).status()
+
+    await openQuestion(page, universeId, entry.id)
+    // Move to Trash stays the first button; the extra one sits after Cancel.
+    await expect(dialog(page).getByTestId('confirm-dialog-confirm')).toHaveText('Move to Trash')
+    const permanent = dialog(page).getByTestId('confirm-dialog-permanent')
+    await expect(permanent).toHaveText('Delete permanently')
+    await permanent.click()
+
+    // The second stage names what is lost, says it cannot be undone, and starts on Cancel.
+    await expect(dialog(page)).toHaveAttribute('data-variant', 'destructive')
+    await expect(dialog(page)).toContainText('cannot be undone')
+    await expect(dialog(page).getByTestId('confirm-dialog-cancel')).toBeFocused()
+    await expect(dialog(page).getByTestId('confirm-dialog-permanent')).toHaveCount(0)
+    await dialog(page).getByTestId('confirm-dialog-cancel').click()
+    await expect(dialog(page)).toHaveCount(0)
+    expect(await alive()).toBe(200)
+
+    await openQuestion(page, universeId, entry.id)
+    await dialog(page).getByTestId('confirm-dialog-permanent').click()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    expect(await alive()).toBe(200)
+
+    await openQuestion(page, universeId, entry.id)
+    await dialog(page).getByTestId('confirm-dialog-permanent').click()
+    await dialog(page).getByTestId('confirm-dialog-confirm').click()
+    await page.waitForURL(`**/universes/${universeId}/trash`)
+    expect(await alive()).toBe(404)
+    expect(await trashCount(page, universeId)).toBe(0)
+  })
+
+  test('a failed erase keeps the dialog open and says it is in the Trash; trying again erases without moving twice', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const universeId = await world(page)
+    const entry = await seeder(page, universeId).entry('Marek the Ferryman')
+    let moves = 0
+    let erases = 0
+    await page.route(`**/api/universes/${universeId}/entities/${entry.id}`, (route) => {
+      if (route.request().method() === 'DELETE') moves += 1
+      return route.continue()
+    })
+    await page.route(`**/api/universes/${universeId}/trash/${entry.id}`, (route) => {
+      if (route.request().method() !== 'DELETE') return route.continue()
+      erases += 1
+      if (erases > 1) return route.continue()
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ title: 'The store is unavailable.' }),
+      })
+    })
+
+    await openQuestion(page, universeId, entry.id)
+    await dialog(page).getByTestId('confirm-dialog-permanent').click()
+    await dialog(page).getByTestId('confirm-dialog-confirm').click()
+    await expect(dialog(page).getByTestId('confirm-dialog-error')).toContainText(
+      'It is in the Trash',
+    )
+    expect(await trashCount(page, universeId)).toBe(1)
+
+    await dialog(page).getByTestId('confirm-dialog-confirm').click()
+    await page.waitForURL(`**/universes/${universeId}/trash`)
+    expect(moves).toBe(1)
+    expect(erases).toBe(2)
+    expect(await trashCount(page, universeId)).toBe(0)
+  })
+
+  test('cancelling after a failed erase leaves the entry in the Trash and the page moves on', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const universeId = await world(page)
+    const entry = await seeder(page, universeId).entry('Ilse of the Marsh')
+    await page.route(`**/api/universes/${universeId}/trash/${entry.id}`, (route) =>
+      route.request().method() === 'DELETE'
+        ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' })
+        : route.continue(),
+    )
+    await openQuestion(page, universeId, entry.id)
+    await dialog(page).getByTestId('confirm-dialog-permanent').click()
+    await dialog(page).getByTestId('confirm-dialog-confirm').click()
+    await expect(dialog(page).getByTestId('confirm-dialog-error')).toBeVisible()
+    await dialog(page).getByTestId('confirm-dialog-cancel').click()
+    await page.waitForURL(`**/universes/${universeId}/trash`)
+    expect(await trashCount(page, universeId)).toBe(1)
+  })
+
+  test('an editor can move to the Trash but is not offered Delete permanently', async ({
+    browser,
+  }) => {
+    const owner = await (await browser.newContext()).newPage()
+    const editor = await (await browser.newContext()).newPage()
+    await signUp(owner)
+    const email = await signUp(editor)
+    const universeId = await world(owner)
+    const entry = await seeder(owner, universeId).entry('Corvin the Quiet')
+    await invite(owner, editor, `/api/universes/${universeId}/invitations`, email, 3)
+
+    await openQuestion(editor, universeId, entry.id)
+    await expect(dialog(editor).getByTestId('confirm-dialog-confirm')).toHaveText('Move to Trash')
+    await expect(dialog(editor).getByTestId('confirm-dialog-permanent')).toHaveCount(0)
+    await owner.context().close()
+    await editor.context().close()
+  })
+})

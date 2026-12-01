@@ -29,7 +29,29 @@ export interface ConfirmOptions {
    */
   action?: () => Promise<unknown>
   failure?: string | ((error: unknown) => string)
+  /**
+   * A second way out for a `warning` question that moves something to the Trash: "Delete permanently", offered only when
+   * this is passed (the caller checks the owner's capability). It swaps the dialog to a `destructive` second stage with
+   * its own words; `action` there runs the move and the erase.
+   */
+  permanent?: PermanentOption
 }
+
+export interface PermanentOption {
+  title: ReactNode
+  message?: ReactNode
+  details?: ReactNode[]
+  confirmLabel: string
+  busyLabel?: string
+  failure?: string | ((error: unknown) => string)
+  /** The move to the Trash, then the erase. A retry after a failed erase must not move it twice. */
+  action: () => Promise<unknown>
+  /** True once the move happened: a Cancel on the second stage then answers `true`, as the plain question would have. */
+  trashed?: () => boolean
+}
+
+/** `false`: cancelled, nothing done. `true`: confirmed (moved to the Trash). `'erased'`: deleted permanently. */
+export type ConfirmOutcome = boolean | 'erased'
 
 export function failureText(error: unknown, failure: ConfirmOptions['failure']) {
   if (typeof failure === 'function') return failure(error)
@@ -40,7 +62,7 @@ export function failureText(error: unknown, failure: ConfirmOptions['failure']) 
 export interface ConfirmRequest {
   id: number
   options: ConfirmOptions
-  resolve: (confirmed: boolean) => void
+  resolve: (outcome: ConfirmOutcome) => void
 }
 
 // One dialog at a time, app-wide: a second question waits for the first to be answered.
@@ -65,7 +87,7 @@ export function currentConfirm() {
 }
 
 /** Answers a question: it leaves the queue, and whoever asked hears `confirmed`. */
-export function settleConfirm(request: ConfirmRequest, confirmed: boolean) {
+export function settleConfirm(request: ConfirmRequest, confirmed: ConfirmOutcome) {
   queue = queue.filter((each) => each !== request)
   emit()
   request.resolve(confirmed)
@@ -73,10 +95,11 @@ export function settleConfirm(request: ConfirmRequest, confirmed: boolean) {
 
 /**
  * Asks before something consequential, in LorEvolve's own dialog (Issue #50), and answers true once it is confirmed - and,
- * when `action` is given, once that has succeeded. Cancel, Escape and a press outside answer false and run nothing.
+ * when `action` is given, once that has succeeded. Cancel, Escape and a press outside answer false and run nothing; `'erased'` answers a
+ * `permanent` delete.
  * Callable from anywhere, components or not; `ConfirmHost` (components/ConfirmDialog), mounted once beside the router, draws it.
  */
-export function confirmAction(options: ConfirmOptions): Promise<boolean> {
+export function confirmAction(options: ConfirmOptions): Promise<ConfirmOutcome> {
   return new Promise((resolve) => {
     queue = [...queue, { id: nextId++, options, resolve }]
     emit()
@@ -88,14 +111,16 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
  * `title` names what is open - "Close the article without saving your changes?" - when that says more than the default.
  * Every default is read here, when the question is asked, so it is in the language the reader has at that moment.
  */
-export function confirmDiscard(title?: ReactNode) {
-  return confirmAction({
-    title: title ?? t('shell.confirm.discard.title'),
-    message: t('shell.confirm.discard.message'),
-    confirmLabel: t('shell.confirm.discard.confirm'),
-    cancelLabel: t('shell.confirm.discard.cancel'),
-    variant: 'destructive',
-  })
+export async function confirmDiscard(title?: ReactNode): Promise<boolean> {
+  return (
+    (await confirmAction({
+      title: title ?? t('shell.confirm.discard.title'),
+      message: t('shell.confirm.discard.message'),
+      confirmLabel: t('shell.confirm.discard.confirm'),
+      cancelLabel: t('shell.confirm.discard.cancel'),
+      variant: 'destructive',
+    })) !== false
+  )
 }
 
 /**
