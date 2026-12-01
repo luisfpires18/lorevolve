@@ -11,7 +11,7 @@ import { isChangedElsewhere } from '../lib/editConflict'
 import { useFormSave } from '../lib/useFormSave'
 
 /** Every state and shared ref of the entry screen, as one object, with the focus a refused save asks for. */
-export function useEntryState({ isNew }: { isNew: boolean }) {
+export function useEntryState({ isNew, entityId }: { isNew: boolean; entityId?: string }) {
   const entrySource = useEntrySource()
   const [source, setSource] = useState<CopySource | null>(null)
   const [sourceStatus, setSourceStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading')
@@ -42,6 +42,9 @@ export function useEntryState({ isNew }: { isNew: boolean }) {
     focusField.current = null
   })
   const [blocked, setBlocked] = useState<CanonBlockingFinding[] | null>(null)
+  // What the last Import lore entity did, said in one status line; it belongs to the entry it was made on.
+  const [importOutcome, setImportOutcome] = useState<string | null>(null)
+  useEffect(() => setImportOutcome(null), [entityId])
 
   // The form's save was refused because the entry was saved somewhere else while it was open (ADR 0043). The form keeps
   // every unsaved change until the author has reviewed the latest and chosen.
@@ -115,6 +118,8 @@ export function useEntryState({ isNew }: { isNew: boolean }) {
     setFieldErrors: form.setFieldErrors,
     message: form.message,
     setMessage: form.setMessage,
+    importOutcome,
+    setImportOutcome,
     sectionOpen,
     setSectionOpen,
     focusField,

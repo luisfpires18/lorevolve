@@ -22,6 +22,7 @@ export function useEntryActions({
   setDraft,
   isEditing,
   setMessage,
+  setImportOutcome,
   setBlocked,
   runSave,
   selectedType,
@@ -60,6 +61,7 @@ export function useEntryActions({
     if (isNew || isEditing) return
 
     setBlocked(null)
+    setImportOutcome(null)
     // Every refusal is handled inside: the step is rolled back first, then the words are its own.
     await runSave(async () => {
       try {
@@ -99,8 +101,10 @@ export function useEntryActions({
           } catch {
             /* The message below still holds; the page shows what it last read. */
           }
+          setImportOutcome(null)
           setMessage(t('entity.page.canon.changedElsewhere'))
         } else {
+          setImportOutcome(null)
           setMessage(t('entity.page.canon.failed'))
         }
       }
@@ -113,6 +117,7 @@ export function useEntryActions({
    */
   async function moveToTrash() {
     if (isNew) return
+    setImportOutcome(null)
     const trashed = await confirmAction({
       title: t('entity.page.trash.title'),
       message: t('entity.page.trash.message'),
@@ -142,31 +147,42 @@ export function useEntryActions({
   async function importLore(loreEntityId: string, loreName: string) {
     if (isNew || entityId === undefined || !entrySource.importLore) return
     setMessage(null)
+    setImportOutcome(null)
     await runSave(async () => {
       try {
         const done = await entrySource.importLore!(entityId, loreEntityId, detail?.version ?? null)
         setDetail(done.detail)
         setDraft(draftFromDetail(done.detail))
         setHistoryKey((key) => key + 1)
-        if (done.skipped.length > 0) {
-          setMessage(
-            t('projects.entries.import.skipped', {
-              name: loreName,
-              fields: done.skipped.join(', '),
-            }),
-          )
-        }
+        const fields = done.imported.join(', ')
+        const skipped = done.skipped.join(', ')
+        const key = done.imported.length > 0 ? 'done' : 'nothing'
+        setImportOutcome(
+          t(`projects.entries.import.${key}${done.skipped.length > 0 ? 'Skipped' : ''}`, {
+            name: loreName,
+            fields,
+            skipped,
+          }),
+        )
       } catch (error: unknown) {
         if (isChangedElsewhere(error, entrySource.changedCode)) {
+          let refreshed = true
           try {
             const latest = await entrySource.get(entityId)
             setDetail(latest)
             setDraft(draftFromDetail(latest))
             setHistoryKey((key) => key + 1)
           } catch {
-            /* The message below still holds; the page shows what it last read. */
+            refreshed = false
           }
-          setMessage(t('entity.page.canon.changedElsewhere'))
+          // Only claim the latest version is shown when it was read.
+          setImportOutcome(
+            t(
+              refreshed
+                ? 'projects.entries.import.changedElsewhere'
+                : 'projects.entries.import.changedElsewhereStale',
+            ),
+          )
         } else {
           setMessage(t('projects.entries.import.failed'))
         }
