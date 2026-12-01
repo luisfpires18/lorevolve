@@ -22,7 +22,7 @@ test('6 and 300 rows: first 5 shown, rest counted', () => {
 })
 
 test('unnamed rows are skipped; the count still follows the formula', () => {
-  const items = [{ name: '' }, { name: 'a' }, { name: '' }, { name: 'b' }]
+  const items = [{ name: '' }, { name: 'a' }, { name: '   ' }, { name: 'b' }]
   const r = shownNames(items, items.length)
   assert.deepEqual(
     r.shown.map((i) => i.name),
