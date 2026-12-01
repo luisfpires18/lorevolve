@@ -31,6 +31,8 @@ export type ProjectNodeInput = {
   summary?: string | null
   body?: string | null
   place?: number | null
+  /** The Beat a story node hangs under (#616); absent for a project node. */
+  beatId?: string | null
 }
 
 export type ProjectNodeUpdate = {
@@ -80,7 +82,7 @@ export function deleteNode(projectId: string, nodeId: string) {
 export function moveNode(
   projectId: string,
   nodeId: string,
-  input: { place: number; parentId: string | null },
+  input: { place: number; parentId: string | null; beatId?: string | null },
 ) {
   return apiFetch<void>(`${base(projectId)}/${nodeId}/move`, {
     method: 'POST',

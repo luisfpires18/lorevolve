@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../lib/api'
-import { confirmAction } from '../lib/confirm'
 import { listSeasons } from './seasons'
 import {
   createNode,
   deleteNode,
-  descendantCount,
   getStructure,
   type ProjectNodeSummary,
   type ProjectStructureTree,
 } from './structure'
-import { nameOf } from './levelWords'
-import { t, tn } from '../i18n'
+import { levelNames } from './levelWords'
+import { confirmRemoveNode } from './nodeRemoval'
+import { t } from '../i18n'
 import { errorText } from '../lib/errorText'
 import { settleRead } from '../lib/settleRead'
 import { useLoadedList } from '../lib/useLoadedList'
@@ -89,28 +88,15 @@ export function useProjectOutline({ projectId }: { projectId: string }) {
     }
   }
 
-  function add(level: string, parentId: string | null) {
+  function add(level: string, parentId: string | null, beatId?: string) {
     setBusy(true)
-    createNode(projectId, { level, parentId })
+    createNode(projectId, { level, parentId, beatId })
       .then((created) => refresh().then(() => setEditing(created.id)))
       .catch(failing)
   }
 
   async function remove(current: ProjectStructureTree, node: ProjectNodeSummary) {
-    const inside = descendantCount(current, node.id)
-    if (
-      !(await confirmAction({
-        title: t('projects.structure.deleteTitle', { name: nameOf(node) }),
-        message:
-          inside === 0
-            ? t('projects.structure.deleteEmpty')
-            : tn('projects.structure.deleteMessage', inside),
-        confirmLabel: t('projects.structure.delete'),
-        variant: 'destructive',
-      }))
-    ) {
-      return
-    }
+    if (!(await confirmRemoveNode(current, node, levelNames(current.levels)))) return
     run(() => deleteNode(projectId, node.id))
   }
   return {

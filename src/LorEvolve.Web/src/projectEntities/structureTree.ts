@@ -2,6 +2,7 @@
 
 /** A project's rule-shaped structure (#290): acts, sequences, scenes, beats, and the levels later formats add. */
 import type { CanonStatusValue, FieldImageRef } from '../lore/types'
+import type { ProjectLevel } from './levelRows'
 
 /** The longest text one node may hold: the API's `SeriesLimits.ScriptMaxLength`, which refuses anything longer. */
 export const NODE_BODY_MAX_LENGTH = 400_000
@@ -19,6 +20,8 @@ export type ProjectNodeSummary = {
   bodyLength: number
   sortOrder: number
   version: number
+  /** The Beat a story node sits under (#616); null for a node of a project or one not under a Beat. */
+  beatId?: string | null
   /** Its own Idea / Draft / Canon status (#598), never inherited. */
   canonStatus: CanonStatusValue
   /** A page's or panel's picture (#295); `fieldId` is the node id. */
@@ -28,6 +31,8 @@ export type ProjectNodeSummary = {
 /** The tree with the rules that shape it, so the client never holds its own copy of them. */
 export type ProjectStructureTree = {
   format: string
+  /** The levels in order, each with the author's label or null for the built-in word (#616). */
+  levels: ProjectLevel[]
   roots: string[]
   children: Record<string, string[]>
   nodes: ProjectNodeSummary[]
