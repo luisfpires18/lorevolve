@@ -108,6 +108,7 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
             ("plain http", new { entry, image_file = new { download_url = "http://files.oaiusercontent.com/a.png", file_id = "f" } }, null),
             ("no download_url", new { entry, image_file = new { file_id = "f" } }, null),
             ("expired link (404)", new { entry, image_file = File() }, _ => new HttpResponseMessage(HttpStatusCode.NotFound)),
+            ("download failed", new { entry, image_file = File() }, _ => throw new HttpRequestException("down")),
             ("over 8 MB, length known", new { entry, image_file = File() }, _ => Ok(big)),
             ("over 8 MB, length unknown", new { entry, image_file = File() }, _ => new HttpResponseMessage { Content = new Unsized(big) }),
             ("not a picture", new { entry, image_file = File() }, _ => Ok("not a picture"u8.ToArray())),
@@ -122,6 +123,8 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
             var text = Json(call.Text);
             output.WriteLine($"E {label}: request {call.Request} B, response {call.Response} B, error {text.GetProperty("error").GetString()}, mentions base64 {call.Text.Contains("base64", StringComparison.OrdinalIgnoreCase)}: {text.GetProperty("message").GetString()}");
             Assert.InRange(call.Response, 1, 1024);
+            if (label is "expired link (404)" or "download failed") Assert.Contains("try the file again", text.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+            if (arguments.GetType().GetProperty("image_file") is not null) Assert.DoesNotContain("base64", call.Text, StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -140,7 +143,7 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
     }
 
     [Fact]
-    public async Task H6_the_body_cap_of_the_host_is_below_the_base64_of_the_8_MB_the_tool_promises()
+    public async Task H6_the_body_cap_of_the_host_fits_the_base64_ceiling_the_tool_states()
     {
         var limit = _f.Api.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value.Limits.MaxRequestBodySize;
         var mcp = _f.Api.Services.GetServices<EndpointDataSource>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
@@ -173,7 +176,7 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
         }
 
         Assert.Equal(HttpStatusCode.OK, statuses[6_000_000]);
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, statuses[8_000_000]);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, statuses[6_500_000]);
     }
 
     private Stub Serve(Func<HttpRequestMessage, HttpResponseMessage> answer)
