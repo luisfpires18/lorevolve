@@ -1,9 +1,16 @@
 import { useRef, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
 import { useI18n } from '../i18n'
 import { ApiError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
+import { discardDraft } from '../lib/localDrafts'
 import type { SelectionItem } from '../lib/selectionState'
 import { useSelection } from '../lib/useSelection'
+import type { WorkspaceContext } from '../pages/UniverseWorkspace'
+import { bulkDeleteFromTrash } from '../trash/api'
+import { TrashKind } from '../trash/types'
+import { useUniverseAccess } from '../universes/access'
 import { encodeFieldFilter } from './fieldFilters'
 import { useEntrySource } from './entrySource'
 import { trashInChunks, type TrashRun } from './trashSelectedRun'
@@ -26,6 +33,9 @@ export function useLoreSelection({
 }) {
   const { t, tn } = useI18n()
   const entrySource = useEntrySource()
+  const universeId = useOutletContext<WorkspaceContext | undefined>()?.universe.id
+  const { user } = useAuth()
+  const canErase = useUniverseAccess().permanentlyDelete && !!universeId
   const pageItems = result?.items ?? []
   const scope = [
     entrySource.href.list(),
@@ -46,6 +56,7 @@ export function useLoreSelection({
   })
   const { selectedItems, drop, stop: stopSelecting } = selection
   const [isTrashing, setIsTrashing] = useState(false)
+  const [isErasing, setIsErasing] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [isSelectingAll, setIsSelectingAll] = useState(false)
   const busy = useRef(false)
@@ -81,68 +92,125 @@ export function useLoreSelection({
   }
 
   /**
-   * Moves what is selected to the Trash after one question that says what it means: out of Lore, not erased,
-   * restorable. It goes a chunk at a time; a chunk is all or nothing. A refused chunk stops the run: what moved and what
-   * was already gone leave the selection, everything else stays selected and the bar says how it went.
+   * Moves what is selected to the Trash, or with `erase` deletes it for good, after one question that says what it means.
+   * Moving: out of Lore, not erased, restorable. Erasing (owner only): each chunk is moved, then erased. It goes a chunk
+   * at a time; a chunk is all or nothing. A refused chunk stops the run: what went and what was already gone leave the
+   * selection, everything else stays selected and the bar says how it went.
    */
-  async function trashSelected() {
+  async function run(erase: boolean) {
     const items = selectedItems
     const count = items.length
-    if (busy.current || count === 0) return
+    if (busy.current || count === 0 || (erase && !universeId)) return
 
     busy.current = true
     setProblem(null)
     const outcome: { run?: TrashRun } = {}
+    const named = items.filter((item) => item.label)
+    const shown = named.slice(0, 5)
     try {
       const moved = await confirmAction({
-        title: tn('lore.page.trash.title', count, { n: count }),
-        message: tn('lore.page.trash.message', count),
-        details:
-          count <= 5 ? items.map((item) => <bdi key={item.key}>{item.label}</bdi>) : undefined,
-        confirmLabel: t('lore.page.trash.confirm', { n: count }),
-        busyLabel: t('lore.page.trash.busy'),
-        variant: 'warning',
-        failure: (error) => t('lore.page.trash.failure', { reason: reason(error) }),
+        title: tn(erase ? 'lore.page.erase.title' : 'lore.page.trash.title', count, { n: count }),
+        message: tn(erase ? 'lore.page.erase.message' : 'lore.page.trash.message', count),
+        details: erase
+          ? [
+              ...shown.map((item) => <bdi key={item.key}>{item.label}</bdi>),
+              ...(shown.length > 0 && count > shown.length
+                ? [t('lore.page.erase.more', { n: count - shown.length })]
+                : []),
+            ]
+          : count <= 5
+            ? items.map((item) => <bdi key={item.key}>{item.label}</bdi>)
+            : undefined,
+        confirmLabel: t(erase ? 'lore.page.erase.confirm' : 'lore.page.trash.confirm', {
+          n: count,
+        }),
+        busyLabel: t(erase ? 'shell.confirm.permanent.busy' : 'lore.page.trash.busy'),
+        variant: erase ? 'destructive' : 'warning',
+        failure: (error) =>
+          t(erase ? 'lore.page.erase.failure' : 'lore.page.trash.failure', {
+            reason: reason(error),
+          }),
         action: async () => {
           setIsTrashing(true)
+          setIsErasing(erase)
           try {
-            const run = await trashInChunks(
+            const result = await trashInChunks(
               items,
               (ids) => entrySource.removeMany(ids),
               (done, total) => setProgress({ done, total }),
+              erase && universeId
+                ? async (ids) => {
+                    await bulkDeleteFromTrash(
+                      universeId,
+                      ids.map((id) => ({ kind: TrashKind.Entry, id })),
+                    )
+                  }
+                : undefined,
             )
-            outcome.run = run
-            // Nothing moved and nothing was gone: the dialog stays open with the reason, to try again.
-            if (run.done.length === 0 && run.gone.length === 0 && run.error) throw run.error
+            outcome.run = result
+            // Nothing went and nothing was gone: the dialog stays open with the reason, to try again.
+            const changed = result.gone.length > 0 || result.inTrash.length > 0
+            if (result.done.length === 0 && !changed && result.error) throw result.error
           } finally {
             setIsTrashing(false)
+            setIsErasing(false)
             setProgress(null)
           }
         },
       })
-      const run = outcome.run
-      if (!moved || !run) return
+      const result = outcome.run
+      if (!moved || !result) return
 
-      const left = run.failed.length - run.gone.length + run.unprocessed.length
-      const goneText =
-        run.gone.length > 0
-          ? tn('lore.page.trash.gone', run.gone.length, { n: run.gone.length })
-          : ''
-      drop([...run.done, ...run.gone].map((item) => item.key))
+      const gone = result.gone.length
+      const inTrash = result.inTrash.length
+      const left = result.failed.length - gone - inTrash + result.unprocessed.length
+      const goneText = gone > 0 ? tn('lore.page.trash.gone', gone, { n: gone }) : ''
+      const inTrashText = inTrash > 0 ? tn('lore.page.erase.inTrash', inTrash, { n: inTrash }) : ''
+      drop([...result.done, ...result.gone, ...result.inTrash].map((item) => item.key))
+      if (erase && user && universeId) {
+        // The recovery copies of what was erased are no use any more.
+        for (const item of result.done) {
+          void discardDraft({
+            accountId: user.id,
+            universeId,
+            kind: 'article',
+            contentId: item.key,
+          }).catch(() => undefined)
+        }
+      }
+      const reasonText = reason(result.error)
       if (left === 0) {
+        const done = result.done.length
         const movedText =
-          run.done.length > 0
-            ? tn('lore.page.trash.moved', run.done.length, { n: run.done.length })
-            : ''
-        setTrashed({ text: [movedText, goneText].filter(Boolean).join(' '), scope })
+          erase && inTrash > 0
+            ? t('lore.page.erase.deletedOf', { done, total: count })
+            : done === 0
+              ? ''
+              : erase
+                ? tn('lore.page.erase.done', done, { n: done })
+                : tn('lore.page.trash.moved', done, { n: done })
+        const why = erase && inTrash > 0 ? reasonText : ''
+        setTrashed({
+          text: [movedText, inTrashText, why, goneText].filter(Boolean).join(' '),
+          scope,
+        })
         stopSelecting()
       } else {
-        const partial = tn('lore.page.trash.partial', left, {
-          moved: run.done.length,
-          total: count,
-          n: left,
-          reason: reason(run.error),
-        })
+        const partial = erase
+          ? [
+              t('lore.page.erase.deletedOf', { done: result.done.length, total: count }),
+              tn('lore.page.erase.stillSelected', left, { n: left }),
+              reasonText,
+              inTrashText,
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : tn('lore.page.trash.partial', left, {
+              moved: result.done.length,
+              total: count,
+              n: left,
+              reason: reasonText,
+            })
         setProblem({ text: [partial, goneText].filter(Boolean).join(' '), scope })
       }
       reread()
@@ -157,6 +225,8 @@ export function useLoreSelection({
     isSelecting: selection.isSelecting,
     setIsSelecting: selection.setIsSelecting,
     isTrashing,
+    isErasing,
+    canErase,
     progress,
     isSelectingAll,
     selectedIds: selection.selectedIds,
@@ -176,7 +246,8 @@ export function useLoreSelection({
       setProblem(null)
       stopSelecting()
     },
-    trashSelected,
+    trashSelected: () => run(false),
+    eraseSelected: () => run(true),
     trashedNotice,
   }
 }

@@ -5,6 +5,8 @@ export type TrashItem = SelectionItem<undefined>
 export type TrashRun = ChunkedResult<TrashItem> & {
   /** Refused as already gone (`entityIds[i]`): not in Lore any more, so they leave the selection too. */
   gone: TrashItem[]
+  /** Erase mode: moved to the Trash but refused by the erase, so they are in the Trash, not in Lore. */
+  inTrash: TrashItem[]
 }
 
 /** The rows of a refused chunk the server named: its `entityIds[i]` errors, by position in what was sent. */
@@ -25,13 +27,17 @@ function goneRows(error: unknown, chunk: TrashItem[]): TrashItem[] {
 /**
  * Moves the entries to the Trash a chunk at a time (all or nothing within a chunk). A refused chunk stops the run; the
  * rows it named as already gone are returned in `gone`, the rest of it and everything not yet sent stay with the caller.
+ * With `erase`, each chunk is moved and then erased for good (so a failure leaves at most one chunk in the Trash); a chunk
+ * moved but not erased is returned in `inTrash`.
  */
 export async function trashInChunks(
   items: readonly TrashItem[],
   removeMany: (ids: string[]) => Promise<void>,
   onProgress?: (done: number, total: number) => void,
+  erase?: (ids: string[]) => Promise<void>,
 ): Promise<TrashRun> {
   const gone: TrashItem[] = []
+  const inTrash: TrashItem[] = []
   let sent = 0
   const result = await runInChunks(items, async (chunk) => {
     try {
@@ -40,8 +46,16 @@ export async function trashInChunks(
       gone.push(...goneRows(error, chunk))
       throw error
     }
+    if (erase) {
+      try {
+        await erase(chunk.map((item) => item.key))
+      } catch (error) {
+        inTrash.push(...chunk)
+        throw error
+      }
+    }
     sent += chunk.length
     onProgress?.(sent, items.length)
   })
-  return { ...result, gone }
+  return { ...result, gone, inTrash }
 }
