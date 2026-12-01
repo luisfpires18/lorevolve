@@ -226,17 +226,9 @@ test.describe('deleting a selection from the Trash permanently', () => {
     await expect(panel).toHaveAccessibleName('Permanently delete 6 selected items?')
     await expect(panel).toHaveAccessibleDescription('This cannot be undone.')
     await expect(bar(page)).toHaveCount(0)
-    const listed = panel.getByTestId('trash-bulk-list')
-    for (const [kind, label] of [
-      ['entry', 'Entry'],
-      ['story', 'Story'],
-      ['chapter', 'Chapter'],
-      ['scene', 'Scene'],
-      ['arc', 'Arc'],
-      ['rule', 'World rule'],
-    ] as const) {
-      await expect(listed.getByText(`${label} ${names[kind]}`, { exact: true })).toBeVisible()
-    }
+    // Five names, then how many more: the sixth row is counted, not listed.
+    await expect(panel.getByTestId('trash-bulk-list').locator('li')).toHaveCount(5)
+    await expect(panel.getByTestId('trash-bulk-more')).toHaveText('and 1 more')
     await expect(text).toContainText(
       'Each story: Everything in it goes with it: its chapters, its scenes',
     )
@@ -246,7 +238,7 @@ test.describe('deleting a selection from the Trash permanently', () => {
     await expect(text).toContainText('Each chapter: Only the chapter goes')
     await expect(panel).toContainText('This cannot be undone.')
     const final = panel.getByTestId('trash-bulk-delete-confirm')
-    await expect(final).toHaveText('Delete permanently')
+    await expect(final).toHaveText('Delete 6 permanently')
     await expect(final).toHaveClass(/button--danger/)
     const red = await dangerColour(page)
     await expect.poll(() => background(final)).toBe(red)
@@ -412,7 +404,7 @@ test.describe('deleting a selection from the Trash permanently', () => {
     )
     await expect(error).toHaveAttribute('role', 'alert')
     await expect(page.getByText('Sqlite')).toHaveCount(0)
-    await expect(page.getByTestId('trash-bulk-delete-confirm')).toHaveText('Delete permanently')
+    await expect(page.getByTestId('trash-bulk-delete-confirm')).toHaveText('Delete 4 permanently')
     expect(await heldCopies(page)).toEqual(everyCopy)
     expect(await trashCount(page, universeId)).toBe(4)
     await page.unroute('**/api/universes/*/trash/bulk-delete')

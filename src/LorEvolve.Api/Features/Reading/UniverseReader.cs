@@ -1,6 +1,7 @@
 using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.Chronology;
 using LorEvolve.Api.Features.Lore;
+using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Relationships;
 using LorEvolve.Api.Features.Search;
 using LorEvolve.Api.Features.Stories;
@@ -184,6 +185,8 @@ public static class UniverseReader
 
         var numbers = StoryEndpoints.ChapterNumbers(story.Chapters);
 
+        var nodes = await StoryNodeReader.ReadAsync(db, story.Id, cancellationToken);
+
         return new StoryReading(
             story.Id,
             story.Title,
@@ -192,7 +195,10 @@ public static class UniverseReader
             [.. story.Chapters.Take(ChapterLimit).Select(chapter => Chapter(chapter, numbers))],
             [.. story.Scenes.Take(SceneLimit).Select(Outline)],
             story.Scenes.Count > SceneLimit,
-            [.. story.Arcs.Take(ArcLimit).Select(arc => new ArcReading(arc.Id, arc.SortOrder + 1, arc.Title, ReadingText.Cut(arc.Description, OutlineLength)))]);
+            [.. story.Arcs.Take(ArcLimit).Select(arc => new ArcReading(arc.Id, arc.SortOrder + 1, arc.Title, ReadingText.Cut(arc.Description, OutlineLength)))],
+            ProjectLevels.Summaries((await ProjectLevels.ResolveStoryAsync(db, story.Id, cancellationToken)).Levels),
+            [.. nodes.Take(StoryNodeReader.NodeLimit)],
+            nodes.Count > StoryNodeReader.NodeLimit);
     }
 
     /// <summary>One live arc of this universe, or null: its chapters in the story's order and their scenes in order.</summary>

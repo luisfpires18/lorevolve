@@ -24,6 +24,9 @@ public static partial class ProjectLevels
     private static readonly ProjectStructures.Level[] WritingLevels =
         [new("arc", IsOptional: true), new("chapter", IsOptional: true), new("scene"), new("beat")];
 
+    /// <summary>The Writing built-in level keys (#617): a story node of any other key is a custom level's.</summary>
+    public static readonly IReadOnlyCollection<string> WritingKeys = [.. WritingLevels.Select(level => level.Key)];
+
     /// <summary>One resolved level: saved, or a default with a derived id.</summary>
     public sealed record ResolvedLevel(Guid Id, string Key, string? Label, bool IsOptional);
 
