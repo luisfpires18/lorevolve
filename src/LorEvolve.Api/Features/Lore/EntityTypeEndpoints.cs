@@ -716,7 +716,7 @@ public static class EntityTypeEndpoints
         CancellationToken cancellationToken,
         Guid? projectId = null) =>
         await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-            .Where(type => type.UniverseId == universeId && type.ProjectId == projectId)
+            .Where(type => type.UniverseId == universeId && type.ProjectId == projectId && type.Tombstone == null)
             .ToDictionaryAsync(type => type.Id, type => type.ParentId, cancellationToken);
 
     private static IResult ParentMissing() =>

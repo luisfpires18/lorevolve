@@ -107,7 +107,7 @@ internal static partial class AiChangeSnapshots
     /// <summary>What a project's type holds now, or null when no type of that id belongs to a project of this universe.</summary>
     public static Task<ProjectTypeValues?> ProjectTypeAsync(LorEvolveDbContext db, Guid universeId, Guid typeId, CancellationToken cancellationToken) =>
         db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-            .Where(type => type.Id == typeId && type.ProjectId != null && type.UniverseId == universeId)
+            .Where(type => type.Id == typeId && type.ProjectId != null && type.UniverseId == universeId && type.Tombstone == null)
             .Select(type => new ProjectTypeValues(
                 type.ProjectId!.Value,
                 type.Name,

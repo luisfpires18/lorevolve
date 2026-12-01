@@ -159,7 +159,8 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
             await DismissedMachineFindingsAsync(universeId, cancellationToken),
             await BackupProjectStructure.ExportLevelsAsync(db, universeId, cancellationToken),
             await BackupStoryStructure.ExportLevelsAsync(db, universeId, cancellationToken),
-            await BackupStoryStructure.ExportNodesAsync(db, universeId, cancellationToken));
+            await BackupStoryStructure.ExportNodesAsync(db, universeId, cancellationToken),
+            await BackupTypeTombstones.ExportAsync(db, universeId, cancellationToken));
 
         // Read-only, so there is nothing to commit; this just closes the snapshot.
         await transaction.CommitAsync(cancellationToken);
@@ -431,9 +432,8 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
     {
         // Both scopes: the universe's lore types and its projects' types, which travel with the projects themselves
         // (version 39). This is the one read that means to see past the query filter (#143).
-        var types = await db.EntityTypes.AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(type => type.UniverseId == universeId)
+        // A tombstoned type (#610) is exported too, with its schema: its trashed entries travel and need it.
+        var types = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters().Where(type => type.UniverseId == universeId)
             .ToListAsync(cancellationToken);
 
         // IgnoreQueryFilters on each of these three as well, and not only on the types above: they reach the type

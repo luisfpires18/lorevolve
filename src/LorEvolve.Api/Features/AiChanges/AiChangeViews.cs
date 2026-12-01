@@ -844,7 +844,7 @@ internal static partial class AiChangeViews
 
                 // A project's types are hidden from every ordinary read of the table, so they are read on their own.
                 _projectTypes = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-                    .Where(type => type.UniverseId == universeId && type.ProjectId != null)
+                    .Where(type => type.UniverseId == universeId && type.ProjectId != null && type.Tombstone == null)
                     .ToDictionaryAsync(type => type.Id, type => type.Name, cancellationToken),
                 _appearances = await db.EntityAppearances.AsNoTracking()
                     .Where(look => look.Entity!.UniverseId == universeId && ids.Contains(look.EntityId))
