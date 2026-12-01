@@ -43,6 +43,7 @@ const projectsStructure = {
     panelArt: 'Panel artwork',
   },
   levels: {
+    arc: 'arc',
     season: 'season',
     episode: 'episode',
     act: 'act',

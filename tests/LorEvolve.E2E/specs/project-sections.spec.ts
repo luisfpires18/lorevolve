@@ -182,9 +182,9 @@ test.describe('Project sections', () => {
     const world = await universe(page)
     const cases: Array<[number, string[]]> = [
       [0, ['structure', 'manuscript', 'entities', 'types', 'systems']],
-      [2, ['structure', 'script', 'entities', 'types', 'systems']],
-      [3, ['structure', 'script', 'entities', 'types', 'systems']],
-      [4, ['structure', 'script', 'entities', 'types', 'systems']],
+      [2, ['structure', 'levels', 'script', 'entities', 'types', 'systems']],
+      [3, ['structure', 'levels', 'script', 'entities', 'types', 'systems']],
+      [4, ['structure', 'levels', 'script', 'entities', 'types', 'systems']],
     ]
 
     for (const [kind, expected] of cases) {
@@ -239,9 +239,9 @@ test.describe('Project sections', () => {
     const cases: Array<[number, string[]]> = [
       [0, ['structure', 'manuscript', 'entities', 'types', 'systems']],
       [1, ['entities', 'types', 'systems']],
-      [2, ['structure', 'script', 'entities', 'types', 'systems']],
-      [3, ['structure', 'script', 'entities', 'types', 'systems']],
-      [4, ['structure', 'script', 'entities', 'types', 'systems']],
+      [2, ['structure', 'levels', 'script', 'entities', 'types', 'systems']],
+      [3, ['structure', 'levels', 'script', 'entities', 'types', 'systems']],
+      [4, ['structure', 'levels', 'script', 'entities', 'types', 'systems']],
     ]
     await page.setViewportSize({ width: 375, height: 740 })
 
