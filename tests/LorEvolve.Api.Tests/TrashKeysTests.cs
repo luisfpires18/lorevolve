@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using LorEvolve.Api.Data;
-using LorEvolve.Api.Features.Selection;
 using LorEvolve.Api.Features.Trash;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static LorEvolve.Api.Tests.CollaborationTestClient;
 using static LorEvolve.Api.Tests.PlotTestClient;
 
 namespace LorEvolve.Api.Tests;
@@ -18,25 +18,23 @@ public sealed class TrashKeysTests(LorEvolveApiFactory factory) : IClassFixture<
     private readonly LorEvolveApiFactory _factory = factory;
 
     [Fact]
-    public async Task Every_row_is_named_by_kind_and_id_and_matches_the_list()
+    public async Task Every_row_of_every_kind_is_named_by_kind_id_and_name_exactly_as_the_list_has_it()
     {
         var (client, universe) = await SignedInWithUniverse(_factory, "keys-all");
         var u = universe.Id;
-        var entry = await CreateEntity(client, u, "Binned entry");
-        var story = await CreateStory(client, u, "Binned story");
+        var trashed = await FillTrash(client, u);
         await CreateEntity(client, u, "Stays live");
-        (await client.DeleteAsync($"/api/universes/{u}/entities/{entry}")).EnsureSuccessStatusCode();
-        (await client.DeleteAsync(Story(u, story))).EnsureSuccessStatusCode();
 
         var keys = (await client.GetFromJsonAsync<TrashKeysResponse>($"/api/universes/{u}/trash/keys"))!;
         var list = (await client.GetFromJsonAsync<TrashPage>($"/api/universes/{u}/trash?pageSize=50"))!;
 
-        Assert.Equal(2, keys.TotalCount);
+        // One of every kind the Trash holds: if the list gains a kind or changes what a row is, this fails until keys follow.
+        Assert.Equal(8, keys.TotalCount);
         Assert.Equal(
             list.Items.Select(item => (item.Kind, item.Id, item.Name)),
             keys.Items.Select(item => (item.Kind, item.Id, item.Name)));
-        Assert.Contains(keys.Items, key => key is { Kind: TrashItemKind.Entry } && key.Id == entry && key.Name == "Binned entry");
-        Assert.Contains(keys.Items, key => key is { Kind: TrashItemKind.Story } && key.Id == story);
+        Assert.Contains(keys.Items, key => key is { Kind: TrashItemKind.Entry } && key.Id == trashed.Entry);
+        Assert.Contains(keys.Items, key => key is { Kind: TrashItemKind.Relationship } && key.Id == trashed.Relationship);
     }
 
     [Fact]
