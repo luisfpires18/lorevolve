@@ -104,9 +104,19 @@ export function listTrashKeys(universeId: string) {
  * A trashed entry of a deleted type (#610): what it holds and the live types of its own scope; with `entityTypeId`, that
  * type's fields and the suggested pairings too. Read only.
  */
-export function typeRecovery(universeId: string, entryId: string, entityTypeId?: string) {
+export function typeRecovery(
+  universeId: string,
+  entryId: string,
+  entityTypeId?: string,
+  signal?: AbortSignal,
+) {
   const query = entityTypeId ? `?${new URLSearchParams({ entityTypeId }).toString()}` : ''
-  return apiFetch<TrashTypeRecoveryPreview>(`${base(universeId)}/${entryId}/type-recovery${query}`)
+  return apiFetch<TrashTypeRecoveryPreview>(
+    `${base(universeId)}/${entryId}/type-recovery${query}`,
+    {
+      signal,
+    },
+  )
 }
 
 /** "Create another type": a copy of the deleted type, named `name`. The entry stays in the Trash until it is restored. */
@@ -126,10 +136,11 @@ export function restoreWithType(
   entryId: string,
   entityTypeId: string,
   fields: TrashRecoveryFieldMapping[],
+  keepPrivate = false,
 ) {
   return apiFetch<TrashRecoveryRestored>(`${base(universeId)}/${entryId}/type-recovery/restore`, {
     method: 'POST',
-    body: JSON.stringify({ entityTypeId, fields }),
+    body: JSON.stringify({ entityTypeId, fields, keepPrivate }),
   })
 }
 

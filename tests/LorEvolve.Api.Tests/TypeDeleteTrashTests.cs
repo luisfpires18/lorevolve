@@ -17,7 +17,7 @@ namespace LorEvolve.Api.Tests;
 /// tombstoned with everything its entries hold, and what only the Trash still needs from it refuses the delete with
 /// <c>entity_type_trash_blocked</c> instead of orphaning a deleted type or losing values no recovery could move.
 /// </summary>
-public sealed class TypeDeleteTrashTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
+public sealed partial class TypeDeleteTrashTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
     private readonly LorEvolveApiFactory _factory = factory;
 

@@ -1,6 +1,8 @@
 import { t, useI18n } from '../i18n'
 import { useUniverseAccess } from '../universes/access'
+import { useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
+import { useConfirmFocus } from '../lib/useConfirmFocus'
 import { useAuth } from '../auth/useAuth'
 import { EmptyState } from '../components/EmptyState'
 import type { WorkspaceContext } from './UniverseWorkspace'
@@ -53,6 +55,13 @@ export default function UniverseTrash() {
   } = trash
   const { load } = useTrashReads({ ...trash, universe })
   const recovery = useTypeRecovery(universe.id)
+  // Cancelling a recovery hands the focus back to the Restore button that asked, once the drawer has gone.
+  const recoveryPanel = useRef<HTMLElement | null>(null)
+  useConfirmFocus(recovery.item, recoveryPanel, () => {
+    const id = trash.returnFocusTo.current
+    trash.returnFocusTo.current = null
+    return id ? trash.restoreButtons.current.get(id) : null
+  })
   const rowActions = trashActions({
     ...trash,
     access,
@@ -134,8 +143,7 @@ export default function UniverseTrash() {
         <RestoreTypeDrawer
           recovery={recovery}
           onRestored={(restored) => {
-            if (recovery.item)
-              void rowActions.recovered(recovery.item, restored, recovery.keepPrivate)
+            if (recovery.item) rowActions.recovered(recovery.item, restored, recovery.keepPrivate)
             recovery.close()
           }}
           onCancel={() => {

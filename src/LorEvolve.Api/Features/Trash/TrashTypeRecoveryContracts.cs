@@ -53,7 +53,8 @@ public sealed record TrashRecoveryTypeRequest(string? Name);
 public sealed record TrashRecoveryTypeCreated(Guid Id, string Name);
 
 /// <summary>Restore into <c>EntityTypeId</c>, naming every source field once.</summary>
-public sealed record TrashRecoveryRestoreRequest(Guid EntityTypeId, IReadOnlyList<TrashRecoveryFieldMapping>? Fields);
+public sealed record TrashRecoveryRestoreRequest(
+    Guid EntityTypeId, IReadOnlyList<TrashRecoveryFieldMapping>? Fields, bool KeepPrivate = false);
 
 /// <summary>The restored entry, and what the author chose not to keep: values stay readable in History, pictures are gone.</summary>
 public sealed record TrashRecoveryRestored(

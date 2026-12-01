@@ -136,7 +136,8 @@ public static class TrashTypeRecovery
         }
 
         // Whoever may restore but not publish gets the entry back private, as the plain restore does (ADR 0041 amendment).
-        var keepPublication = UniverseAccess.Allows(role, UniverseCapability.Publish);
+        // The author's "restore private" answer rides in the request, so the restore and the private choice commit together.
+        var keepPublication = UniverseAccess.Allows(role, UniverseCapability.Publish) && !request.KeepPrivate;
         var actor = principal.RequireUserId();
 
         var result = await gate.RunAsync(

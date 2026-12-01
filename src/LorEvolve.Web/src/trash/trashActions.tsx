@@ -160,7 +160,7 @@ export function trashActions({
   }
 
   /** A recovery restore went through (#610): the usual outcome, naming what the author chose not to keep. */
-  async function recovered(item: TrashItem, restored: TrashRecoveryRestored, keepPrivate = false) {
+  function recovered(item: TrashItem, restored: TrashRecoveryRestored, keepPrivate = false) {
     let privateNote: ReactNode = null
     const privacy = recoveryPrivacy(
       item.publication !== TrashPublication.None,
@@ -169,13 +169,9 @@ export function trashActions({
     )
     if (privacy === 'restoredPrivately') {
       privateNote = ` ${t('data.trash.outcome.restoredPrivately')}`
-    } else if (privacy === 'unpublish') {
-      try {
-        await unpublishContent(universe.id, 'entry', item.id)
-        privateNote = ` ${t('data.trash.outcome.nowPrivate')}`
-      } catch {
-        privateNote = ` ${t('data.trash.outcome.privateFailed')}`
-      }
+    } else if (privacy === 'keptPrivate') {
+      // The recovery request carried the choice, so the entry was restored private in the same commit.
+      privateNote = ` ${t('data.trash.outcome.nowPrivate')}`
     }
     const values = restored.discardedValues.join(', ')
     const pictures = restored.discardedPictures.join(', ')
@@ -199,6 +195,8 @@ export function trashActions({
 
   /** A recovery the author cancelled: nothing moved, and the line says so. */
   function recoveryCancelled(item: TrashItem) {
+    // The drawer closes right after this: the Restore button that asked gets the focus back (see UniverseTrash).
+    returnFocusTo.current = item.id
     setOutcome({
       text: tx('data.trash.outcome.stillInTrash', { name: <Quoted text={item.name} /> }),
       link: null,

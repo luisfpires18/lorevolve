@@ -27,9 +27,8 @@ public sealed partial class TrashTypeRecoveryTests
         var w = await LoreWorld("tombpubprivate");
         await SelectAsync(w.Entry);
 
-        await RecoverAsync(w);
-        // The client's "restore private" answer: the ordinary unpublish right after the recovery restore.
-        (await w.Client.PostAsync($"{w.U}/entities/{w.Entry}/unpublish", null)).EnsureSuccessStatusCode();
+        // The author's "restore private" answer rides in the one restore request.
+        await RecoverAsync(w, keepPrivate: true);
 
         Assert.Equal(ContentVisibility.Private, await VisibilityAsync(w.Entry));
     }
@@ -54,14 +53,14 @@ public sealed partial class TrashTypeRecoveryTests
         Assert.Equal(ContentVisibility.Private, await VisibilityAsync(entry));
     }
 
-    private Task RecoverAsync(World w) => RecoverAsync(w.Client, w.U, w.Entry);
+    private Task RecoverAsync(World w, bool keepPrivate = false) => RecoverAsync(w.Client, w.U, w.Entry, keepPrivate);
 
-    private static async Task RecoverAsync(HttpClient client, string u, Guid entry)
+    private static async Task RecoverAsync(HttpClient client, string u, Guid entry, bool keepPrivate = false)
     {
         var made = await client.PostAsJsonAsync($"{u}/trash/{entry}/type-recovery/type", new TrashRecoveryTypeRequest(null));
         var created = (await made.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TrashRecoveryTypeCreated>())!;
         var target = (await client.GetFromJsonAsync<TrashTypeRecoveryPreview>($"{u}/trash/{entry}/type-recovery?entityTypeId={created.Id}"))!.Target!;
-        (await client.PostAsJsonAsync($"{u}/trash/{entry}/type-recovery/restore", new TrashRecoveryRestoreRequest(created.Id, target.Suggested)))
+        (await client.PostAsJsonAsync($"{u}/trash/{entry}/type-recovery/restore", new TrashRecoveryRestoreRequest(created.Id, target.Suggested, keepPrivate)))
             .EnsureSuccessStatusCode();
     }
 

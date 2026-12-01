@@ -103,6 +103,8 @@ public static class EntityTypeTombstones
             .CountAsync(
                 entity => entity.EntityTypeId == typeId
                     && (db.EntityFieldValues.Any(value => value.EntityId == entity.Id && value.FieldDefinition!.ArchivedAt != null)
+                        || db.EntityFieldImages.Any(image => image.EntityId == entity.Id
+                            && db.EntityFieldDefinitions.Any(field => field.Id == image.FieldDefinitionId && field.ArchivedAt != null))
                         || db.EntityEraFieldValues.Any(value => value.EntityEra!.EntityId == entity.Id)),
                 cancellationToken);
 
@@ -110,8 +112,8 @@ public static class EntityTypeTombstones
         {
             return TrashBlocked(
                 held == 1
-                    ? $"{type.Name} can't be deleted because 1 entry in the Trash holds values only this type can show: an archived field's value or an era's own value. Restore it and clear those values, or delete it from the Trash, first."
-                    : $"{type.Name} can't be deleted because {held} entries in the Trash hold values only this type can show: an archived field's value or an era's own value. Restore them and clear those values, or delete them from the Trash, first.",
+                    ? $"{type.Name} can't be deleted because 1 entry in the Trash holds values only this type can show: an archived field's value or picture, or an era's own value. Restore it and clear those values, or delete it from the Trash, first."
+                    : $"{type.Name} can't be deleted because {held} entries in the Trash hold values only this type can show: an archived field's value or picture, or an era's own value. Restore them and clear those values, or delete them from the Trash, first.",
                 held);
         }
 

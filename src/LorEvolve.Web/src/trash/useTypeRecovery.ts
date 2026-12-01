@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useAsyncRead } from '../lib/useAsyncRead'
 import { errorText } from '../lib/errorText'
 import { t } from '../i18n'
 import { createRecoveryType, restoreWithType, typeRecovery } from './api'
@@ -22,63 +23,72 @@ export function useTypeRecovery(universeId: string) {
   const [item, setItem] = useState<TrashItem | null>(null)
   // The author's "restore private" answer, taken before the drawer opened.
   const [keepPrivate, setKeepPrivate] = useState(false)
-  const [preview, setPreview] = useState<TrashTypeRecoveryPreview | null>(null)
-  const [readError, setReadError] = useState<string | null>(null)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [mode, setMode] = useState<RecoveryMode>('move')
   const [typeId, setTypeId] = useState('')
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
   const [mapping, setMapping] = useState<RecoveryMapping>({})
-  // Reads overlap when the author changes the type quickly: only the newest may land.
-  const [reads] = useState(latestOnly)
+  const [mappedFor, setMappedFor] = useState<TrashTypeRecoveryPreview | null>(null)
   const [creates] = useState(latestOnly)
 
-  async function read(entry: TrashItem, entityTypeId?: string) {
-    const ticket = reads.next()
-    setReadError(null)
-    try {
-      const next = await typeRecovery(universeId, entry.id, entityTypeId)
-      if (!reads.isCurrent(ticket)) return null
-      setPreview(next)
-      setMapping(next.target ? initialMapping(next.target.suggested) : {})
-      return next
-    } catch (error: unknown) {
-      if (reads.isCurrent(ticket))
-        setReadError(errorText(error, t('data.trash.recovery.readFailed')))
-      return null
-    }
+  // One abortable read per entry and picked type: a newer pick, closing the drawer or leaving the page aborts it.
+  const readPreview = useCallback(
+    (signal: AbortSignal) =>
+      item
+        ? typeRecovery(universeId, item.id, typeId || undefined, signal).then((preview) => ({
+            entryId: item.id,
+            typeId,
+            preview,
+          }))
+        : undefined,
+    [universeId, item, typeId],
+  )
+  const { load } = useAsyncRead(readPreview, {
+    keep: true,
+    failed: t('data.trash.recovery.readFailed'),
+  })
+  // Only the answer for this entry; the fields of a type no longer picked go at once, so Restore cannot send them.
+  const answer = item && load.kind === 'ready' && load.value.entryId === item.id ? load.value : null
+  const preview = answer
+    ? answer.typeId === typeId
+      ? answer.preview
+      : { ...answer.preview, target: null }
+    : null
+  const readError = createError ?? (item && load.kind === 'error' ? load.message : null)
+
+  // A new answer starts the mapping from its suggestions.
+  if ((answer?.preview ?? null) !== mappedFor) {
+    setMappedFor(answer?.preview ?? null)
+    setMapping(answer?.preview.target ? initialMapping(answer.preview.target.suggested) : {})
   }
 
   function open(entry: TrashItem, privately = false) {
     creates.cancel()
-    setKeepPrivate(privately)
     setCreating(false)
+    setCreateError(null)
+    setKeepPrivate(privately)
     setItem(entry)
-    setPreview(null)
     setMode('move')
     setTypeId('')
     setMapping({})
     setNewName(entry.entityTypeName ?? '')
-    void read(entry)
   }
 
   function close() {
-    reads.cancel()
     creates.cancel()
     setCreating(false)
+    setCreateError(null)
     setItem(null)
-    setPreview(null)
   }
 
   function pickType(id: string) {
     // A create still pending must not override this choice when it lands.
     creates.cancel()
     setCreating(false)
+    setCreateError(null)
     setTypeId(id)
     setMapping({})
-    // The previous type's fields go at once, so Restore cannot send them while the new ones load.
-    setPreview((current) => (current ? { ...current, target: null } : current))
-    if (item) void read(item, id || undefined)
   }
 
   function switchMode(next: RecoveryMode) {
@@ -90,14 +100,11 @@ export function useTypeRecovery(universeId: string) {
   async function createType() {
     if (!item || creating) return
     setCreating(true)
-    setReadError(null)
+    setCreateError(null)
     // Its own gate: the follow-up read bumps `reads`, and a closed drawer or another entry cancels this one whole.
     await runLatest(creates, () => createRecoveryType(universeId, item.id, newName.trim()), {
-      ok: async (made) => {
-        setTypeId(made.id)
-        await read(item, made.id)
-      },
-      fail: (error) => setReadError(errorText(error, t('data.trash.recovery.createFailed'))),
+      ok: (made) => setTypeId(made.id),
+      fail: (error) => setCreateError(errorText(error, t('data.trash.recovery.createFailed'))),
       done: () => setCreating(false),
     })
   }
@@ -113,6 +120,7 @@ export function useTypeRecovery(universeId: string) {
       item.id,
       preview.target.entityTypeId,
       toRequest(preview.sourceFields, mapping),
+      keepPrivate,
     )
   }
 

@@ -13,7 +13,7 @@ export function recoveryPrivacy(
   selected: boolean,
   canPublish: boolean,
   keepPrivate: boolean,
-): 'restoredPrivately' | 'unpublish' | null {
+): 'restoredPrivately' | 'keptPrivate' | null {
   if (selected && !canPublish) return 'restoredPrivately'
-  return keepPrivate ? 'unpublish' : null
+  return keepPrivate ? 'keptPrivate' : null
 }

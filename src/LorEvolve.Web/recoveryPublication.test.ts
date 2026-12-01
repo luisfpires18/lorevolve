@@ -9,8 +9,8 @@ test('a selected entry asks the publication question first, only for someone who
   assert.equal(recoveryStart(false, true), 'recover')
 })
 
-test('restore private unpublishes after the recovery, and a user without publish is told it is private', () => {
-  assert.equal(recoveryPrivacy(true, true, true), 'unpublish')
+test('restore private is carried by the recovery request, and a user without publish is told it is private', () => {
+  assert.equal(recoveryPrivacy(true, true, true), 'keptPrivate')
   assert.equal(recoveryPrivacy(true, true, false), null)
   assert.equal(recoveryPrivacy(true, false, false), 'restoredPrivately')
   assert.equal(recoveryPrivacy(false, false, false), null)
