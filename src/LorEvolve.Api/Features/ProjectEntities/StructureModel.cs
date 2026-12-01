@@ -110,3 +110,33 @@ public static class ProjectNodeImageKeys
     public static string Crop(Guid universeId, Guid projectId, Guid nodeId, Guid assetId, Guid cropId) =>
         $"{Prefix(universeId, projectId, nodeId, assetId)}/crop-{cropId:D}.webp";
 }
+
+/// <summary>
+/// One structure level a project defines for itself (#614): its key, its display label, its place and whether a parent
+/// may skip it. Stored only once the author changes the levels (#615); until then a project resolves to its format's
+/// defaults (<see cref="ProjectLevels"/>), whose ids are derived so a saved default keeps the id it was read with.
+/// </summary>
+public sealed class ProjectLevel
+{
+    public Guid Id { get; set; }
+
+    public Guid ProjectId { get; set; }
+
+    public CreativeProject? Project { get; set; }
+
+    /// <summary>What <see cref="ProjectNode.Level"/> holds. Never changes; a rename changes <see cref="Label"/>.</summary>
+    public required string Key { get; set; }
+
+    /// <summary>The author's word for the level, or null for the built-in localized word.</summary>
+    public string? Label { get; set; }
+
+    /// <summary>Its place in the hierarchy, 0 at the top.</summary>
+    public int SortOrder { get; set; }
+
+    /// <summary>True when a parent may skip this level and hold the next one directly.</summary>
+    public bool IsOptional { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+}

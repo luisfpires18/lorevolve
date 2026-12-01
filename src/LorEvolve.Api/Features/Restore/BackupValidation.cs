@@ -650,6 +650,7 @@ internal static partial class BackupValidation
             ? 0L
             : 1L + (template.Fields ?? []).Sum(field => field is null ? 0L : 1L + (field.Options?.Count ?? 0)));
         count += (payload.ProjectNodes ?? []).Sum(node => node?.Image is null ? 1L : 2L);
+        count += (payload.ProjectLevels ?? []).Count;
 
         // Covers (version 58): one row each.
         count += (payload.Stories ?? []).Count(story => story?.Cover is not null);
@@ -678,7 +679,7 @@ internal static partial class BackupValidation
     internal static partial Regex FingerprintPattern();
 
     /// <summary>One walk over a projected payload, adding every problem it finds to one list.</summary>
-    private sealed class ContentChecks(UniverseBackupPayload payload, int version, BackupIssueList issues, OpenedBackup opened)
+    private sealed partial class ContentChecks(UniverseBackupPayload payload, int version, BackupIssueList issues, OpenedBackup opened)
     {
         private readonly HashSet<Guid> _ids = [];
         private readonly HashSet<Guid> _projects = [];
@@ -772,6 +773,7 @@ internal static partial class BackupValidation
             RegisterProjectEntries(Required(payload.ProjectEntities, "the list of project entries", since: 40));
             RegisterCinemaSagas(Required(payload.CinemaSagas, "the list of Cinema sagas", since: 52));
             RegisterProjectSeasons(Required(payload.ProjectSeasons, "the list of project seasons", since: 41));
+            RegisterProjectLevels(Required(payload.ProjectLevels, "the list of project structure levels", since: 60));
             RegisterProjectNodes(Required(payload.ProjectNodes, "the list of project structure nodes", since: 51));
             RegisterComicCollections(Required(payload.ComicCollections, "the list of Comic story arcs and events", since: 53));
             RegisterRelationshipTypes(relationshipTypes);
@@ -1629,90 +1631,6 @@ internal static partial class BackupValidation
                     {
                         Add(BackupIssueCodes.Duplicate, $"{what} references the same part twice.");
                     }
-                }
-            }
-        }
-
-        private void RegisterProjectNodes(IReadOnlyList<BackupProjectNode> nodes)
-        {
-            var byId = new Dictionary<Guid, BackupProjectNode>();
-
-            foreach (var node in nodes)
-            {
-                if (node is null)
-                {
-                    Missing("a project structure node");
-                    continue;
-                }
-
-                var what = $"The {Quote(node.Level)} {Quote(node.Title ?? node.Id.ToString())}";
-                Register(node.Id, what);
-                byId.TryAdd(node.Id, node);
-                _nodes.TryAdd(node.Id, node);
-
-                if (!_projects.Contains(node.ProjectId))
-                {
-                    Add(BackupIssueCodes.MissingReference, $"{what} belongs to a project this file does not hold.");
-                }
-
-                Text(node.Level, StructureLimits.LevelMaxLength, $"{what}'s level", required: true);
-                Text(node.Title, SeriesLimits.NameMaxLength, $"{what}'s title");
-                Text(node.Summary, SeriesLimits.SummaryMaxLength, $"{what}'s summary");
-                Text(node.Body, SeriesLimits.ScriptMaxLength, $"{what}'s text");
-                Text(node.Dialogue, StructureLimits.ScriptFieldMaxLength, $"{what}'s dialogue");
-                Text(node.Caption, StructureLimits.ScriptFieldMaxLength, $"{what}'s caption");
-                Text(node.Sfx, StructureLimits.ScriptFieldMaxLength, $"{what}'s sound effects");
-                Text(node.Notes, StructureLimits.ScriptFieldMaxLength, $"{what}'s notes");
-
-                if (node.Level != "panel" && (node.Dialogue ?? node.Caption ?? node.Sfx ?? node.Notes) is not null)
-                {
-                    Add(BackupIssueCodes.InvalidValue, $"{what} holds script text, which only a panel holds.");
-                }
-
-                if (node.Image is { } image)
-                {
-                    if (!StructureLimits.ArtLevels.Contains(node.Level) || image.FieldDefinitionId != node.Id)
-                    {
-                        Add(BackupIssueCodes.InvalidValue, $"{what} holds a picture, which only a page or a panel holds.");
-                    }
-                    else
-                    {
-                        CheckStoredPicture(image, BackupArchive.NodeImageMediaPathFor(node.Id, image.ContentType), ImageFrame.FieldFree, what);
-                    }
-                }
-            }
-
-            foreach (var node in byId.Values)
-            {
-                var what = $"The {Quote(node.Level)} {Quote(node.Title ?? node.Id.ToString())}";
-                BackupProjectNode? parent = null;
-
-                if (node.ParentId is { } parentId
-                    && (!byId.TryGetValue(parentId, out parent) || parent.ProjectId != node.ProjectId))
-                {
-                    Add(BackupIssueCodes.MissingReference, $"{what} sits under a node its project does not hold.");
-                    continue;
-                }
-
-                // Walk up; more steps than there are nodes means the parents loop.
-                var steps = 0;
-                for (var at = parent; at is not null && steps <= byId.Count; steps++)
-                {
-                    at = at.ParentId is { } up && byId.TryGetValue(up, out var next) ? next : null;
-                }
-
-                if (steps > byId.Count)
-                {
-                    Add(BackupIssueCodes.InvalidValue, $"{what} sits inside itself.");
-                    continue;
-                }
-
-                if (_projects.Contains(node.ProjectId)
-                    && (!_projectRules.TryGetValue(node.ProjectId, out var rules)
-                        || rules is null
-                        || !ProjectStructures.Allows(rules, parent?.Level, node.Level)))
-                {
-                    Add(BackupIssueCodes.InvalidValue, $"{what} is at a place its project's format does not allow.");
                 }
             }
         }

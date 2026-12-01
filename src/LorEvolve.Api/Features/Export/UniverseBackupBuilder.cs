@@ -5,6 +5,7 @@ using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.Maps;
 using LorEvolve.Api.Features.Progression;
 using LorEvolve.Api.Features.Publishing;
+using LorEvolve.Api.Features.Restore;
 using LorEvolve.Api.Features.Systems;
 using Microsoft.EntityFrameworkCore;
 
@@ -152,10 +153,11 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
             await SystemRulesAsync(universeId, cancellationToken),
             await DismissedFindingsAsync(universeId, cancellationToken),
             await TypeTemplatesAsync(universeId, cancellationToken),
-            await ProjectNodesAsync(universeId, nodeImages, cancellationToken),
+            await BackupProjectStructure.ExportNodesAsync(db, universeId, nodeImages, cancellationToken),
             await CinemaSagasAsync(universeId, cancellationToken),
             await ComicCollectionsAsync(universeId, cancellationToken),
-            await DismissedMachineFindingsAsync(universeId, cancellationToken));
+            await DismissedMachineFindingsAsync(universeId, cancellationToken),
+            await BackupProjectStructure.ExportLevelsAsync(db, universeId, cancellationToken));
 
         // Read-only, so there is nothing to commit; this just closes the snapshot.
         await transaction.CommitAsync(cancellationToken);
@@ -1445,48 +1447,6 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
     /// Nothing of the owning account travels: a restore makes each project the restoring account's, as it does the
     /// universe itself.
     /// </summary>
-    /// <summary>Every structure node of every project of this universe, flat (version 51, #290).</summary>
-    private async Task<IReadOnlyList<BackupProjectNode>> ProjectNodesAsync(
-        Guid universeId,
-        Dictionary<Guid, ProjectEntities.ProjectNodeImage> nodeImages,
-        CancellationToken cancellationToken) =>
-        [.. (await db.ProjectNodes.AsNoTracking()
-            .Where(node => node.Project!.UniverseId == universeId)
-            .OrderBy(node => node.ProjectId)
-            .ThenBy(node => node.ParentId)
-            .ThenBy(node => node.SortOrder)
-            .Select(node => new BackupProjectNode(
-                node.Id,
-                node.ProjectId,
-                node.ParentId,
-                node.Level,
-                node.Title,
-                node.Summary,
-                node.Body,
-                node.SortOrder,
-                node.CreatedAt,
-                node.UpdatedAt,
-                node.Dialogue,
-                node.Caption,
-                node.Sfx,
-                node.Notes,
-                null))
-            .ToListAsync(cancellationToken))
-            .Select(node => nodeImages.TryGetValue(node.Id, out var image)
-                ? node with
-                {
-                    Image = new BackupFieldImage(
-                        node.Id,
-                        image.FileName,
-                        image.ContentType,
-                        image.Width,
-                        image.Height,
-                        image.ByteSize,
-                        BackupArchive.NodeImageMediaPathFor(node.Id, image.ContentType),
-                        new BackupImageCrop(image.CropX, image.CropY, image.CropWidth, image.CropHeight)),
-                }
-                : node)];
-
     /// <summary>
     /// Every season of every project of this universe, each with its episodes and their scripts, in their own order
     /// (version 41, #145). No query filter stands in the way here: seasons are a project's own tables.

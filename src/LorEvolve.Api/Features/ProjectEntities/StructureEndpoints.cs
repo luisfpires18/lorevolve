@@ -40,11 +40,7 @@ public static class StructureEndpoints
         return endpoints;
     }
 
-    /// <summary>The rules of a project's format when its kind and format allow a node structure, else null.</summary>
-    internal static ProjectStructures.Rules? RulesOf(CreativeProject project) =>
-        project.Format is { } format && ProjectFormats.Allows(project.Kind, format) ? ProjectStructures.For(format) : null;
-
-    private static async Task<(CreativeProject? Project, ProjectStructures.Rules? Rules, IResult? Denied)> HolderAsync(
+    private static async Task<(CreativeProject? Project, ProjectLevels.ResolvedStructure? Structure, IResult? Denied)> HolderAsync(
         LorEvolveDbContext db,
         Guid projectId,
         ClaimsPrincipal principal,
@@ -60,7 +56,9 @@ public static class StructureEndpoints
             return (null, null, denied);
         }
 
-        return RulesOf(project!) is { } rules ? (project, rules, null) : (null, null, Results.NotFound());
+        return await ProjectLevels.ResolveAsync(db, project!, cancellationToken) is { } structure
+            ? (project, structure, null)
+            : (null, null, Results.NotFound());
     }
 
     private static async Task<IResult> TreeAsync(
@@ -69,7 +67,7 @@ public static class StructureEndpoints
         LorEvolveDbContext db,
         CancellationToken cancellationToken)
     {
-        var (project, rules, denied) = await HolderAsync(db, projectId, principal, write: false, cancellationToken);
+        var (project, structure, denied) = await HolderAsync(db, projectId, principal, write: false, cancellationToken);
 
         if (denied is not null)
         {
@@ -102,7 +100,8 @@ public static class StructureEndpoints
             ? node with { Image = FieldImageRef.Of(image) }
             : node)];
 
-        return Results.Ok(new ProjectStructureTree(project!.Format!, rules!.Roots, rules.Children, nodes));
+        var (levels, rules) = (ProjectLevels.Summaries(structure!.Levels), structure.Rules);
+        return Results.Ok(new ProjectStructureTree(project!.Format!, rules.Roots, rules.Children, nodes, levels));
     }
 
     private static async Task<IResult> GetNodeAsync(
@@ -140,7 +139,7 @@ public static class StructureEndpoints
         LorEvolveDbContext db,
         CancellationToken cancellationToken)
     {
-        var (_, rules, denied) = await HolderAsync(db, projectId, principal, write: true, cancellationToken);
+        var (_, structure, denied) = await HolderAsync(db, projectId, principal, write: true, cancellationToken);
 
         if (denied is not null)
         {
@@ -171,7 +170,7 @@ public static class StructureEndpoints
 
         var level = request.Level?.Trim() ?? "";
 
-        if (!ProjectStructures.Allows(rules!, parentLevel, level))
+        if (!ProjectStructures.Allows(structure!.Rules, parentLevel, level))
         {
             return Problems.Field("level", parentLevel is null
                 ? "That level can't sit at the top of this project's structure."
@@ -351,7 +350,7 @@ public static class StructureEndpoints
         LorEvolveDbContext db,
         CancellationToken cancellationToken)
     {
-        var (_, rules, denied) = await HolderAsync(db, projectId, principal, write: true, cancellationToken);
+        var (_, structure, denied) = await HolderAsync(db, projectId, principal, write: true, cancellationToken);
 
         if (denied is not null)
         {
@@ -398,7 +397,7 @@ public static class StructureEndpoints
                 parentLevel = parent.Level;
             }
 
-            if (!ProjectStructures.Allows(rules!, parentLevel, node.Level))
+            if (!ProjectStructures.Allows(structure!.Rules, parentLevel, node.Level))
             {
                 return Problems.Field("parentId", "This item can't sit there.");
             }
