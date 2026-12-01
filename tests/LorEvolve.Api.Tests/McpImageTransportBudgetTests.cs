@@ -163,15 +163,11 @@ public sealed class McpImageTransportBudgetTests(McpProjectEntityFixture fixture
         {
             var picture = (int)(megabytes * 1_000_000);
             var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 3, method = "tools/call", @params = new { name = "propose_entry_image", arguments = new { entry = Guid.NewGuid(), image_base64 = new string('A', picture * 4 / 3) } } }));
-            try
-            {
-                using var response = await http.PostAsync("/mcp", new ByteArrayContent(body));
-                statuses[picture] = response.StatusCode;
-            }
-            catch (HttpRequestException)
-            {
-                statuses[picture] = HttpStatusCode.RequestEntityTooLarge; // Kestrel answered 413 and closed while the client was still sending.
-            }
+            // Expect: 100-continue, so Kestrel's 413 reaches the client before it sends the oversized body and a refusal is read as a status.
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new ByteArrayContent(body) };
+            request.Headers.ExpectContinue = true;
+            using var response = await http.SendAsync(request);
+            statuses[picture] = response.StatusCode;
 
             output.WriteLine($"H6 picture {picture} B -> request body {body.Length} B -> HTTP {(int)statuses[picture]}");
         }
