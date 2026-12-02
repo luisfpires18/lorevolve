@@ -358,7 +358,7 @@ Repository index. Paths and one-line responsibilities only.
 | `Features/Restore/BackupRestoreContracts.cs` | The preview, its server-counted totals, the validation answer and the restore request. |
 | `Features/Restore/BackupRestoreLimits.cs` | Every bound on an upload: file, decompressed, document, picture, entries, rows, JSON depth, staging lifetime and budget. |
 | `Features/Restore/BackupIssues.cs` | A refusal's kind, its stable codes, the one exception reading throws, and the capped list of problems. |
-| `Features/Restore/BackupArchiveReader.cs` | Opening an upload as hostile input: ZIP or version 1-2 JSON by its bytes, the end record counted first, safe names, no links or doubles, bounded exact-size reads, the envelope's version before the payload; the supported version range. |
+| `Features/Restore/BackupArchiveReader.cs` (+ `.Entries.cs`, `.Document.cs`; `BackupFormatSupport.cs`, `OpenedBackup.cs`, split #665) | Opening an upload as hostile input: ZIP or version 1-2 JSON by its bytes, the end record counted first, safe names, no links or doubles, bounded exact-size reads, the envelope's version before the payload; the supported version range. |
 | `Features/Restore/BackupValidation.cs` | Structural validation of a parsed backup - ids, references in the file, enums, column bounds, unique indexes, orders, article documents, pictures decoded by the upload gate - with no write. |
 | `Features/Restore/BackupNormalization.cs` | Reading a payload as its version defines it, and normalizing versions 1-12 into the current shape as each migration did. |
 | `Features/Restore/BackupRestoreStaging.cs` | Validated uploads waiting for their restore: random tokens, one per account, a shared budget, expiry, cleanup. |
