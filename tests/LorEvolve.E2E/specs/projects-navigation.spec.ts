@@ -267,12 +267,13 @@ test.describe('Projects navigation', () => {
 
     await expect(page.getByTestId('story-title')).toHaveText(existing.title)
 
-    // One bar of views, the story's own, carrying its two views; the project draws no second one, and the sidebar
-    // has no row for it.
+    // One bar of views, the story's own, carrying its three views (Levels since #647); the project draws no second
+    // one, and the sidebar has no row for it.
     await expect(page.getByTestId('project-tabs')).toHaveCount(0)
     await expect(page.getByTestId('project-breadcrumb')).toHaveCount(0)
     await expect(page.getByTestId('story-views').getByRole('link')).toHaveText([
       'Structure',
+      'Levels',
       'Manuscript',
     ])
     // The same chips every project's views are (#377).

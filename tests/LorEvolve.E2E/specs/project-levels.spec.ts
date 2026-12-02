@@ -173,7 +173,8 @@ test('a story starts with Arc, Chapter, Scene and Beat, takes Speech after Beat,
   const storyId = await story(page, universeId)
 
   await open(page, universeId, storyId)
-  await expect(page.getByTestId('projecttab-levels')).toHaveAttribute('aria-current', 'page')
+  // A story keeps its own bar of views (StoryBar), not the project tabs.
+  await expect(page.getByTestId('story-view-levels')).toHaveAttribute('aria-current', 'page')
   for (const [index, name] of ['Arc', 'Chapter', 'Scene', 'Beat'].entries())
     await expect(page.getByTestId(`level-name-${index}`)).toHaveValue(name)
   // Arc may go; Chapter, Scene and Beat may not, and no built-in changes whether it can be skipped.

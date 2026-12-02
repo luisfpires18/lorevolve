@@ -471,7 +471,8 @@ test.describe('the Structure tab', () => {
     await page.goto(storyUrl)
 
     const views = page.getByTestId('story-views')
-    await expect(views.getByRole('link')).toHaveText(['Structure', 'Manuscript'])
+    // Levels sits between them since #647.
+    await expect(views.getByRole('link')).toHaveText(['Structure', 'Levels', 'Manuscript'])
     await expect(views.getByRole('link', { name: 'Structure' })).toHaveAttribute(
       'aria-current',
       'page',

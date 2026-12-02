@@ -31,16 +31,17 @@ test.describe('deleting a selection from the Trash permanently: layout', () => {
     const rtlName = 'עידן האור הגדול והארוך מאוד'
     const longName =
       'The Exceedingly Long and Winding Chronicle of the Seven Drowned Crowns of Vael'
-    const rtl = await seed.entry(rtlName)
-    await rtl.bin()
-    const long = await seed.story(longName)
-    await long.bin()
     const saga = await seed.story('Sizing Saga')
     for (const name of ['One', 'Two', 'Three']) await (await saga.scene(`Scene ${name}`)).bin()
     for (const name of ['One', 'Two']) await (await saga.arc(`Arc ${name}`)).bin()
     await (await seed.rule('Sizing Rule')).bin()
     for (const name of ['Alpha', 'Beta', 'Gamma', 'Delta'])
       await (await seed.entry(`Relic ${name}`)).bin()
+    // Binned last, so they are the newest rows and among the five names the question shows.
+    const rtl = await seed.entry(rtlName)
+    await rtl.bin()
+    const long = await seed.story(longName)
+    await long.bin()
     const state = await setup.storageState()
     await setup.close()
 

@@ -17,7 +17,7 @@ export type ChapterFormState =
 export type ArcFormState =
   { mode: 'closed' } | { mode: 'new' } | { mode: 'edit'; arc: PlotArc; index: number }
 
-export type StoryViewName = 'scenes' | 'manuscript'
+export type StoryViewName = 'scenes' | 'manuscript' | 'levels'
 
 /** Every state and ref of a story's page: what is read, the open forms, what was sent and said, and what is moving. */
 export function useStoryState() {

@@ -117,8 +117,9 @@ test.describe('Types: fold nested types', () => {
 
     // Add child under the folded Material shows the new type.
     await page.getByTestId('add-child-Material').click()
-    await page.getByLabel('Name').fill('Alloy')
-    await page.getByRole('button', { name: /^(Create|Save)/ }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByTestId('type-name').fill('Alloy')
+    await dialog.getByTestId('save-type').click()
     await expect(row(page, 'Alloy')).toBeVisible()
     await expect(toggle(page, 'Material')).toHaveAttribute('aria-expanded', 'true')
 

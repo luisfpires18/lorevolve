@@ -13,7 +13,6 @@ import { t, useI18n } from '../i18n'
 import { useProjectRead } from '../projects/useProjectRead'
 import { NewProject } from '../components/projects/NewProject'
 import { ProjectBody } from '../components/projects/ProjectBody'
-import { ProjectLevels } from '../components/projects/ProjectLevels'
 import { LoadError } from '../components/LoadError'
 import { ReadGate } from '../components/ReadGate'
 
@@ -121,18 +120,12 @@ function Project({ inUniverse, view }: { inUniverse: boolean; view?: string }) {
         universe={workspace.universe}
         sections={storySections}
       >
-        {view === 'levels' ? (
-          // The story's levels (#647): the same page as Cinema and Comics, with the built-in story levels locked.
-          <ProjectLevels
-            key={read.for}
-            projectId={read.for}
-            canEdit={access.editContent}
-            structureHref={projectPath(read.for, 'structure', workspace.universe.id)}
-            writing
-          />
-        ) : (
-          <StoryPage view={view === 'manuscript' ? 'manuscript' : 'scenes'} />
-        )}
+        {/* Levels (#647) is a view of the story's page, under its header and views. It mounts a page of its own, so
+            Structure reads the levels again after a save there. */}
+        <StoryPage
+          key={view === 'levels' ? 'levels' : 'story'}
+          view={view === 'levels' ? 'levels' : view === 'manuscript' ? 'manuscript' : 'scenes'}
+        />
       </ProjectShell>
     )
   }

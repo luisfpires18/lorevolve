@@ -53,6 +53,8 @@ test.describe('Lore selection across pages', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page).toHaveURL(/page=2/)
     await expect(count(page)).toContainText('2 selected')
+    // Page 2 holds the last two; until it is drawn, the first box is still page 1's, already checked.
+    await expect(cards(page)).toHaveCount(2)
     await checks(page).nth(0).check()
     await expect(count(page)).toContainText('3 selected')
     await page.getByRole('button', { name: 'Previous' }).click()
