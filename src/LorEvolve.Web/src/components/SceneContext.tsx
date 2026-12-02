@@ -10,6 +10,8 @@ import { TypeReorderHandle } from './TypeReorderHandle'
 import { useFold } from './fold'
 import type { Chronology } from '../chronology/types'
 import { sceneWhen } from '../stories/format'
+import { useStoryLevels } from '../stories/useStoryLevels'
+import { storyWord } from '../stories/storyWords'
 import type { Scene, SceneBeat, SceneLoreReference } from '../stories/types'
 import { HeadingCount } from './HeadingCount'
 
@@ -229,6 +231,7 @@ export function SceneBeatList({
   renderBeat?: (beat: SceneBeat) => ReactNode
 }) {
   const { t } = useI18n()
+  const { levels } = useStoryLevels()
   const labelId = useId()
   const {
     open: foldOpen,
@@ -238,7 +241,8 @@ export function SceneBeatList({
   } = useFold<HTMLDivElement>()
   if (beats.length === 0) return null
 
-  const label = t('stories.scene.beatsFoldLabel')
+  const word = storyWord(levels, 'beat')
+  const label = word ?? t('stories.scene.beatsFoldLabel')
   return (
     <Fact
       ref={foldRef}
@@ -261,7 +265,7 @@ export function SceneBeatList({
           >
             {t('stories.page.fold.expand')}
           </DisclosureButton>{' '}
-          {t('stories.scene.beats')} <HeadingCount n={beats.length} look="pill" />
+          {word ?? t('stories.scene.beats')} <HeadingCount n={beats.length} look="pill" />
         </span>
       }
     >

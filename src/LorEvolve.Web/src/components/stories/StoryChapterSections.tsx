@@ -10,6 +10,7 @@ import { TypeRowActions } from '../TypeRowActions'
 import { useFold } from '../fold'
 import { arcLabel, chapterLabel, chapterNumber, sceneCountLabel } from '../../stories/format'
 import { scenesIn } from '../../stories/structure'
+import { useStoryLevels } from '../../stories/useStoryLevels'
 import type { Chapter, Scene } from '../../stories/types'
 import type { storyChapterMoves } from '../../stories/storyChapterMoves'
 import type { storyRemovals } from '../../stories/storyRemovals'
@@ -21,6 +22,8 @@ import { StorySceneCards, type StorySceneCardsProps } from './StorySceneCards'
 interface ArcTarget {
   id: string | null
   label: string
+  /** The arc's place, from 1, for a renamed level's "Move to {level} {n}". */
+  number: number
 }
 
 export type StoryChapterSectionsProps = StorySceneCardsProps &
@@ -51,16 +54,22 @@ export function StoryChapterSections(
     removeChapter,
   } = props
   const { t } = useI18n()
+  const { levels, hasArc, text } = useStoryLevels()
 
   /** Every place a chapter may move to but the one it is in: each other arc, and no arc. */
   function arcTargets(chapter: Chapter): ArcTarget[] {
     const current =
       chapter.plotArcId !== null && arcIndex(chapter.plotArcId) >= 0 ? chapter.plotArcId : null
+    if (!hasArc) return []
     return [
       ...groups.arcs
-        .map((entry, index) => ({ id: entry.arc.id, label: arcLabel(index, entry.arc.title) }))
+        .map((entry, index) => ({
+          id: entry.arc.id,
+          label: arcLabel(index, entry.arc.title),
+          number: index + 1,
+        }))
         .filter((target) => target.id !== current),
-      ...(current === null ? [] : [{ id: null, label: '' }]),
+      ...(current === null ? [] : [{ id: null, label: '', number: 0 }]),
     ]
   }
 
@@ -75,17 +84,27 @@ export function StoryChapterSections(
         index={index}
         count={group.length}
         titleLevel={titleLevel}
-        number={chapterNumber(index)}
-        label={chapterLabel(index, chapter.title)}
-        countLabel={inside.length > 0 ? sceneCountLabel(inside.length) : undefined}
+        number={chapterNumber(index, levels)}
+        label={chapterLabel(index, chapter.title, levels)}
+        countLabel={inside.length > 0 ? sceneCountLabel(inside.length, levels) : undefined}
         summary={chapter.summary}
         empty={inside.length > 0 ? undefined : t('stories.chapter.empty')}
         words={{
-          add: t('stories.chapter.addScene'),
-          edit: t('stories.chapter.edit'),
-          editLabel: t('stories.chapter.editLabel', { label: chapterLabel(index, chapter.title) }),
-          more: t('stories.chapter.moreActions', { label: chapterLabel(index, chapter.title) }),
-          delete: t('stories.chapter.delete'),
+          add: text('add', 'scene', t('stories.chapter.addScene')),
+          edit: text('edit', 'chapter', t('stories.chapter.edit')),
+          editLabel: text(
+            'editLabel',
+            'chapter',
+            t('stories.chapter.editLabel', { label: chapterLabel(index, chapter.title) }),
+            { label: chapterLabel(index, chapter.title, levels) },
+          ),
+          more: text(
+            'more',
+            'chapter',
+            t('stories.chapter.moreActions', { label: chapterLabel(index, chapter.title) }),
+            { label: chapterLabel(index, chapter.title, levels) },
+          ),
+          delete: text('delete', 'chapter', t('stories.chapter.delete')),
         }}
         menuItems={arcTargets(chapter).map((target) => (
           <ActionMenuItem
@@ -95,8 +114,10 @@ export function StoryChapterSections(
             testId="chapter-move-to-arc"
           >
             {target.id === null
-              ? t('stories.chapter.moveOutOfArc')
-              : t('stories.chapter.moveToArc', { label: target.label })}
+              ? text('moveOut', 'arc', t('stories.chapter.moveOutOfArc'))
+              : text('moveTo', 'arc', t('stories.chapter.moveToArc', { label: target.label }), {
+                  n: target.number,
+                })}
           </ActionMenuItem>
         ))}
         onMove={(by) => void moveChapter(chapter, by)}

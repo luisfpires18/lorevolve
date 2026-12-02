@@ -1,6 +1,7 @@
 import type { MoveTarget } from '../components/SceneCard'
 import { arcNumber } from './format'
 import type { chapterGroups, chapterNumbers } from './structure'
+import type { StoryLevel } from './storyWords'
 
 /**
  * Where a scene may move to (its "Move to" items): Unchaptered first, then every chapter in page order, each named by
@@ -11,11 +12,13 @@ export function storyTargets({
   groups,
   numbers,
   arcIndex,
+  levels,
 }: {
   hasChapters: boolean
   groups: ReturnType<typeof chapterGroups>
   numbers: ReturnType<typeof chapterNumbers>
   arcIndex: (arcId: string | null) => number
+  levels?: readonly StoryLevel[]
 }): MoveTarget[] {
   if (!hasChapters) return []
   return [
@@ -25,7 +28,7 @@ export function storyTargets({
       chapter: { index: (numbers.get(chapter.id) ?? 1) - 1, title: chapter.title },
       arc:
         chapter.plotArcId && arcIndex(chapter.plotArcId) >= 0
-          ? arcNumber(arcIndex(chapter.plotArcId))
+          ? arcNumber(arcIndex(chapter.plotArcId), levels)
           : null,
     })),
   ]

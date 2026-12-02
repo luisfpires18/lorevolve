@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { isStoryPublic, unchaptered as unchapteredLabel } from '../stories/format'
 import { storyTargets } from '../stories/storyTargets'
 import { useStoryNodes } from '../stories/useStoryNodes'
+import { StoryLevelsProvider } from '../stories/StoryLevelsContext'
 import { chapterChoices, chapterGroups, chapterNumbers, scenesIn } from '../stories/structure'
 import type { WorkspaceContext } from './UniverseWorkspace'
 import { projectPath } from '../projects/sections'
@@ -147,7 +148,8 @@ function StoryView({ view }: { view: StoryViewName }) {
   const arcIndex = (arcId: string | null) =>
     groups.arcs.findIndex((entry) => entry.arc.id === arcId)
 
-  const targets = storyTargets({ hasChapters, groups, numbers, arcIndex })
+  const levels = nodes.tree?.levels
+  const targets = storyTargets({ hasChapters, groups, numbers, arcIndex, levels })
 
   const patches = storyPatches({ setState })
   const { patchScene } = patches
@@ -231,62 +233,64 @@ function StoryView({ view }: { view: StoryViewName }) {
   }
 
   return (
-    <article className={`story story--${view}`} data-testid="story-page">
-      <StoryHeader {...shared} view={view}>
-        <StoryBar {...shared} />
-      </StoryHeader>
+    <StoryLevelsProvider levels={view === 'manuscript' ? undefined : levels}>
+      <article className={`story story--${view}`} data-testid="story-page">
+        <StoryHeader {...shared} view={view}>
+          <StoryBar {...shared} />
+        </StoryHeader>
 
-      {sent ? (
-        <Callout look="callout" as="p" role="status" testId="suggestion-sent">
-          {t('stories.page.sent')}
-        </Callout>
-      ) : null}
+        {sent ? (
+          <Callout look="callout" as="p" role="status" testId="suggestion-sent">
+            {t('stories.page.sent')}
+          </Callout>
+        ) : null}
 
-      {stale ? (
-        <LoadError
-          message={t('stories.page.stale')}
-          onRetry={reload}
-          retryLabel={t('stories.page.staleRetry')}
-          testId="story-stale"
-        />
-      ) : null}
+        {stale ? (
+          <LoadError
+            message={t('stories.page.stale')}
+            onRetry={reload}
+            retryLabel={t('stories.page.staleRetry')}
+            testId="story-stale"
+          />
+        ) : null}
 
-      {view === 'manuscript' ? (
-        <ManuscriptPanel
-          universeId={universe.id}
-          story={story}
-          chronology={chronology}
-          sceneId={sceneId}
-          onEditScene={(scene) => base.setSceneForm({ mode: 'edit', scene })}
-          onSuggestScene={(scene) => base.setSceneForm({ mode: 'suggest', scene })}
-          onSceneChanged={reload}
-          onSceneSaved={(saved) => patchScene(saved.id, saved)}
-          manuscriptPublication={(scene) =>
-            access.publish ? (
-              <ContentPublication
-                universeId={universe.id}
-                kind="manuscript"
-                id={scene.id}
-                name={scene.title}
-                placement="bar"
-                part={{
-                  storyId: story.id,
-                  visibility: scene.manuscriptVisibility,
-                  storyIsPublic,
-                  onChange: (manuscriptVisibility) =>
-                    patchScene(scene.id, { manuscriptVisibility }),
-                }}
-              />
-            ) : null
-          }
-        />
-      ) : (
-        <StoryScenes {...shared} />
-      )}
+        {view === 'manuscript' ? (
+          <ManuscriptPanel
+            universeId={universe.id}
+            story={story}
+            chronology={chronology}
+            sceneId={sceneId}
+            onEditScene={(scene) => base.setSceneForm({ mode: 'edit', scene })}
+            onSuggestScene={(scene) => base.setSceneForm({ mode: 'suggest', scene })}
+            onSceneChanged={reload}
+            onSceneSaved={(saved) => patchScene(saved.id, saved)}
+            manuscriptPublication={(scene) =>
+              access.publish ? (
+                <ContentPublication
+                  universeId={universe.id}
+                  kind="manuscript"
+                  id={scene.id}
+                  name={scene.title}
+                  placement="bar"
+                  part={{
+                    storyId: story.id,
+                    visibility: scene.manuscriptVisibility,
+                    storyIsPublic,
+                    onChange: (manuscriptVisibility) =>
+                      patchScene(scene.id, { manuscriptVisibility }),
+                  }}
+                />
+              ) : null
+            }
+          />
+        ) : (
+          <StoryScenes {...shared} />
+        )}
 
-      <Announce testId="story-announcer">{announcement}</Announce>
+        <Announce testId="story-announcer">{announcement}</Announce>
 
-      <StoryForms {...shared} />
-    </article>
+        <StoryForms {...shared} />
+      </article>
+    </StoryLevelsProvider>
   )
 }

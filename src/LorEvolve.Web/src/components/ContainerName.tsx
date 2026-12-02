@@ -1,4 +1,5 @@
 import { chapterNumber, unchaptered } from '../stories/format'
+import { useStoryLevels } from '../stories/useStoryLevels'
 
 /**
  * Where a scene sits, drawn: "Chapter 3: The Fall", or "Unchaptered". The number is LorEvolve's and the title the
@@ -6,10 +7,11 @@ import { chapterNumber, unchaptered } from '../stories/format'
  * follows the label into its own direction. `chapterLabel` is the same words as plain text, for where no markup can go.
  */
 export function ContainerName({ chapter }: { chapter: { index: number; title: string } | null }) {
+  const { levels } = useStoryLevels()
   if (chapter === null) return unchaptered()
   return (
     <>
-      {chapterNumber(chapter.index)}: <bdi>{chapter.title}</bdi>
+      {chapterNumber(chapter.index, levels)}: <bdi>{chapter.title}</bdi>
     </>
   )
 }

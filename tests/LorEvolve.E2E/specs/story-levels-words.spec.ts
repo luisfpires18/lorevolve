@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test'
+import { post, signUp, unique } from './support/trash'
+
+/**
+ * Issue #657 (C3 of #599, plan PR #654): a Writing story says its levels with the author's words - headings, Add
+ * buttons, counts and drawer titles - and a story whose Arc level was removed shows Chapters as the root list with no
+ * Arc control anywhere. A level with no label keeps today's words.
+ */
+
+type Levels = {
+  levels: { id: string; key: string; label: string | null; isOptional: boolean }[]
+  version: string
+}
+
+async function setup(page: Page) {
+  const universeId = await post(page, '/api/universes', {
+    name: unique('Wordworld '),
+    description: null,
+    accentColor: null,
+  })
+  const storyId = await post(page, `/api/universes/${universeId}/stories`, {
+    title: unique('Word story '),
+    premise: null,
+    status: 1,
+  })
+  const chapter = await post(page, `/api/universes/${universeId}/stories/${storyId}/chapters`, {
+    title: 'Ashes',
+    summary: null,
+    notes: null,
+  })
+  return { universeId, storyId, chapter }
+}
+
+/** Saves the story's levels as the Levels view does: `labels` renames by key, `drop` removes a level. */
+async function saveLevels(
+  page: Page,
+  storyId: string,
+  labels: Record<string, string>,
+  drop: string[] = [],
+) {
+  const current = (await (
+    await page.request.get(`/api/projects/${storyId}/levels`)
+  ).json()) as Levels
+  const response = await page.request.put(`/api/projects/${storyId}/levels`, {
+    data: {
+      expectedVersion: current.version,
+      levels: current.levels
+        .filter((level) => !drop.includes(level.key))
+        .map((level) => ({
+          id: level.id,
+          key: level.key,
+          label: labels[level.key] ?? level.label ?? '',
+          isOptional: level.isOptional,
+        })),
+    },
+  })
+  expect(response.ok(), await response.text()).toBe(true)
+}
+
+async function openStructure(page: Page, universeId: string, storyId: string) {
+  await page.goto(`/app/universes/${universeId}/projects/${storyId}/structure`)
+  await expect(page.getByTestId('story-page')).toBeVisible()
+}
+
+test('renaming Scene and Chapter changes the buttons, counts and the chapter row; a default story is untouched', async ({
+  page,
+}) => {
+  await signUp(page)
+  const renamed = await setup(page)
+  const plain = await setup(page)
+  await saveLevels(page, renamed.storyId, { scene: 'Sequence', chapter: 'Part' })
+
+  await openStructure(page, renamed.universeId, renamed.storyId)
+  await expect(page.getByTestId('new-scene')).toHaveText('New Sequence')
+  await expect(page.getByTestId('new-chapter')).toHaveText('New Part')
+  await expect(page.getByTestId('chapter-new-scene')).toHaveText('Add Sequence')
+  await expect(page.getByTestId('story-chapter-count')).toHaveText('Part: 1')
+  await page.getByTestId('new-scene').click()
+  await expect(page.getByRole('dialog')).toContainText('New Sequence')
+
+  await openStructure(page, plain.universeId, plain.storyId)
+  await expect(page.getByTestId('new-scene')).toHaveText('New scene')
+  await expect(page.getByTestId('new-chapter')).toHaveText('New chapter')
+  await expect(page.getByTestId('chapter-new-scene')).toHaveText('Add scene')
+  await expect(page.getByTestId('story-chapter-count')).toHaveText('1 chapter')
+})
+
+test('without an Arc level chapters are the root list and no Arc control shows', async ({
+  page,
+}) => {
+  await signUp(page)
+  const s = await setup(page)
+  await saveLevels(page, s.storyId, {}, ['arc'])
+
+  await openStructure(page, s.universeId, s.storyId)
+  await expect(page.getByTestId('chapter')).toHaveCount(1)
+  await expect(page.getByTestId('new-arc')).toHaveCount(0)
+  await expect(page.getByTestId('arc')).toHaveCount(0)
+  await expect(page.getByTestId('chapter-move-to-arc')).toHaveCount(0)
+
+  await page.getByTestId('new-chapter').click()
+  await expect(page.getByTestId('chapter-form')).toBeVisible()
+  await expect(page.getByTestId('chapter-arc-select')).toHaveCount(0)
+})
+
+test('at 390 px in Portuguese the author word reads in the Add button and nothing scrolls sideways', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('lorevolve-locale', 'pt-PT'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signUp(page)
+  const s = await setup(page)
+  await saveLevels(page, s.storyId, { scene: 'Speech' })
+
+  await openStructure(page, s.universeId, s.storyId)
+  await expect(page.getByTestId('chapter-new-scene')).toContainText('Adicionar Speech')
+  await page.getByTestId('chapter-new-scene').click()
+  await expect(page.getByTestId('save-scene')).toContainText('Adicionar Speech')
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow, `the page scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1)
+})

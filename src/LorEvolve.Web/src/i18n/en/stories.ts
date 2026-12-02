@@ -77,6 +77,23 @@ const stories = {
     beats: 'Beats',
     beatsFoldLabel: 'the beats',
   },
+  /** Used for a level the author has named (#599); a level with no label keeps the strings above. */
+  levels: {
+    new: 'New {level}',
+    add: 'Add {level}',
+    edit: 'Edit {level}',
+    editLabel: 'Edit {label}',
+    more: 'More actions for {label}',
+    delete: 'Delete {level}',
+    moveTo: 'Move to {level} {n}',
+    moveOut: 'Move out of {level}',
+    remove: 'Delete {level} {n}',
+    drawerNew: 'New {level}',
+    drawerEdit: 'Edit {level}',
+    number: '{level} {n}',
+    label: '{level} {n}: {title}',
+    count: '{level}: {n}',
+  },
   beats: {
     count: { one: '{n} beat', other: '{n} beats' },
     named: 'beat {n}',

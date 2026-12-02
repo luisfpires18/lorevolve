@@ -79,6 +79,23 @@ const stories: Dictionary['stories'] = {
     beats: 'Momentos da cena',
     beatsFoldLabel: 'os momentos da cena',
   },
+  /** Used for a level the author has named (#599); a level with no label keeps the strings above. */
+  levels: {
+    new: 'Criar {level}',
+    add: 'Adicionar {level}',
+    edit: 'Editar {level}',
+    editLabel: 'Editar {label}',
+    more: 'Mais ações para {label}',
+    delete: 'Eliminar {level}',
+    moveTo: 'Mover para {level} {n}',
+    moveOut: 'Tirar de {level}',
+    remove: 'Eliminar {level} {n}',
+    drawerNew: 'Criar {level}',
+    drawerEdit: 'Editar {level}',
+    number: '{level} {n}',
+    label: '{level} {n}: {title}',
+    count: '{level}: {n}',
+  },
   beats: {
     count: { one: '{n} momento', other: '{n} momentos' },
     named: 'o momento {n}',

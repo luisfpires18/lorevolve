@@ -26,6 +26,7 @@ import { Section } from '../Section'
 import { FormMessage } from '../FormMessage'
 import { StoryNodeDrawer } from './BeatNodes'
 import { useEffect, useRef } from 'react'
+import { useStoryLevels } from '../../stories/useStoryLevels'
 
 /** The Scenes view: the toolbar, the story's scenes or chapters, and each arc with its chapters. */
 export function StoryScenes(
@@ -60,6 +61,7 @@ export function StoryScenes(
     nodes,
   } = props
   const { t } = useI18n()
+  const { levels, hasArc, text } = useStoryLevels()
 
   // Back on Structure from another view of this story, the levels and nodes are read again (#599); the first visit
   // already has the page's own read.
@@ -69,6 +71,12 @@ export function StoryScenes(
     if (loadedAtMount.current) void refreshNodes()
   }, [refreshNodes])
 
+  // Without an Arc level the chapters are the root list, whatever arcs an older story still holds.
+  const arcGroups = hasArc ? groups.arcs : []
+  const roots = hasArc
+    ? groups.unarced
+    : [...groups.unarced, ...groups.arcs.flatMap((entry) => entry.chapters)]
+
   // The toolbar's New scene sits at the thumb on a phone, as Lore's New does; the empty state's stays in its place.
   const newScene = (className?: string) => (
     <NewButton
@@ -76,7 +84,7 @@ export function StoryScenes(
       onClick={() => setSceneForm({ mode: 'new', chapterId: null })}
       data-testid="new-scene"
     >
-      {t('stories.page.newScene')}
+      {text('new', 'scene', t('stories.page.newScene'))}
     </NewButton>
   )
 
@@ -87,20 +95,20 @@ export function StoryScenes(
       onClick={() => setChapterForm({ mode: 'new', arcId: null })}
       data-testid="new-chapter"
     >
-      {t('stories.page.newChapter')}
+      {text('new', 'chapter', t('stories.page.newChapter'))}
     </NewButton>
   )
 
-  const newArc = (
+  const newArc = hasArc ? (
     <NewButton
       tone="secondary"
       icon={Layers}
       onClick={() => setArcForm({ mode: 'new' })}
       data-testid="new-arc"
     >
-      {t('stories.page.newArc')}
+      {text('new', 'arc', t('stories.page.newArc'))}
     </NewButton>
-  )
+  ) : null
 
   return (
     <section
@@ -168,7 +176,7 @@ export function StoryScenes(
           >
             <QuietNote spacing="hint">
               {t('stories.page.unchapteredHint', {
-                scenes: sceneCountLabel(unchaptered.length),
+                scenes: sceneCountLabel(unchaptered.length, levels),
               })}
             </QuietNote>
             <ul className="types__list" data-testid="unchaptered-scenes">
@@ -177,29 +185,39 @@ export function StoryScenes(
           </Section>
         ) : null}
 
-        {groups.unarced.length > 0 || groups.arcs.length > 0 ? (
+        {roots.length > 0 || arcGroups.length > 0 ? (
           <ul className="types__list">
-            <StoryChapterSections {...props} group={groups.unarced} titleLevel={3} />
-            {groups.arcs.map(({ arc, chapters: inArc }, index) => (
+            <StoryChapterSections {...props} group={roots} titleLevel={3} />
+            {arcGroups.map(({ arc, chapters: inArc }, index) => (
               <StoryGroupRow
                 key={arc.id}
                 noun="arc"
                 id={arc.id}
                 title={arc.title}
                 index={index}
-                count={groups.arcs.length}
+                count={arcGroups.length}
                 titleLevel={3}
-                number={arcNumber(index)}
-                label={arcLabel(index, arc.title)}
-                countLabel={inArc.length > 0 ? chapterCountLabel(inArc.length) : undefined}
+                number={arcNumber(index, levels)}
+                label={arcLabel(index, arc.title, levels)}
+                countLabel={inArc.length > 0 ? chapterCountLabel(inArc.length, levels) : undefined}
                 summary={arc.description}
                 empty={inArc.length > 0 ? undefined : t('stories.arc.empty')}
                 words={{
-                  add: t('stories.arc.addChapter'),
-                  edit: t('stories.arc.edit'),
-                  editLabel: t('stories.arc.editLabel', { label: arcLabel(index, arc.title) }),
-                  more: t('stories.arc.moreActions', { label: arcLabel(index, arc.title) }),
-                  delete: t('stories.arc.delete'),
+                  add: text('add', 'chapter', t('stories.arc.addChapter')),
+                  edit: text('edit', 'arc', t('stories.arc.edit')),
+                  editLabel: text(
+                    'editLabel',
+                    'arc',
+                    t('stories.arc.editLabel', { label: arcLabel(index, arc.title) }),
+                    { label: arcLabel(index, arc.title, levels) },
+                  ),
+                  more: text(
+                    'more',
+                    'arc',
+                    t('stories.arc.moreActions', { label: arcLabel(index, arc.title) }),
+                    { label: arcLabel(index, arc.title, levels) },
+                  ),
+                  delete: text('delete', 'arc', t('stories.arc.delete')),
                 }}
                 onMove={(by) => void moveArc(arc, by)}
                 onAdd={() => setChapterForm({ mode: 'new', arcId: arc.id })}
