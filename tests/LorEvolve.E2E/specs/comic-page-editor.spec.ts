@@ -165,8 +165,11 @@ test('a panel card names a lore entry with the picker and keeps it after a reloa
   )
   await card.getByTestId(`project-panel-shows-change-${panel.id}`).click()
   const picker = card.getByTestId(`project-panel-shows-picker-${panel.id}`)
+  // Opening moves focus into the picker; a choice returns it to the button.
+  await expect(picker.getByTestId('picker-input')).toBeFocused()
   await picker.getByTestId('picker-input').fill(hero)
   await picker.getByTestId(`picker-option-${hero}`).click()
+  await expect(card.getByTestId(`project-panel-shows-change-${panel.id}`)).toBeFocused()
   await expect(card.getByTestId(`project-panel-shows-${panel.id}`)).toContainText(hero)
   await card.getByTestId(`comic-panel-${panel.id}-save`).click()
   await expect(card.getByTestId(`comic-panel-${panel.id}-status`)).toBeVisible()
