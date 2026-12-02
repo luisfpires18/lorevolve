@@ -16,8 +16,6 @@ import { StorySceneCards, type StorySceneCardsProps } from './StorySceneCards'
 interface ArcTarget {
   id: string | null
   label: string
-  /** The arc's place, from 1, for a renamed level's "Move to {level} {n}". */
-  number: number
 }
 
 export type StoryChapterSectionsProps = StorySceneCardsProps &
@@ -60,10 +58,9 @@ export function StoryChapterSections(
         .map((entry, index) => ({
           id: entry.arc.id,
           label: arcLabel(index, entry.arc.title, levels),
-          number: index + 1,
         }))
         .filter((target) => target.id !== current),
-      ...(current === null ? [] : [{ id: null, label: '', number: 0 }]),
+      ...(current === null ? [] : [{ id: null, label: '' }]),
     ]
   }
 
@@ -109,9 +106,7 @@ export function StoryChapterSections(
           >
             {target.id === null
               ? text('moveOut', 'arc', t('stories.chapter.moveOutOfArc'))
-              : text('moveTo', 'arc', t('stories.chapter.moveToArc', { label: target.label }), {
-                  n: target.number,
-                })}
+              : t('stories.chapter.moveToArc', { label: target.label })}
           </ActionMenuItem>
         ))}
         onMove={(by) => void moveChapter(chapter, by)}

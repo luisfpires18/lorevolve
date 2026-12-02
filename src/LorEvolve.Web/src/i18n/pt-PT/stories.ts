@@ -87,7 +87,7 @@ const stories: Dictionary['stories'] = {
     editLabel: 'Editar {label}',
     more: 'Mais ações para {label}',
     delete: 'Eliminar {level}',
-    moveTo: 'Mover para {level} {n}',
+    empty: 'Ainda sem {level}.',
     moveOut: 'Tirar de {level}',
     remove: 'Eliminar {level} {n}',
     drawerNew: 'Criar {level}',

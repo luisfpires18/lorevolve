@@ -99,12 +99,34 @@ test('renaming Scene and Chapter changes the buttons, counts and the chapter row
   await page.keyboard.press('Escape')
   await page.getByTestId('scene-edit').click()
   await expect(page.getByTestId('scene-chapter-select')).toContainText('Part 2: Embers')
+  await expect(page.getByRole('dialog')).toContainText('Edit Sequence')
 
   await openStructure(page, plain.universeId, plain.storyId)
   await expect(page.getByTestId('new-scene')).toHaveText('New scene')
   await expect(page.getByTestId('new-chapter')).toHaveText('New chapter')
   await expect(page.getByTestId('chapter-new-scene')).toHaveText('Add scene')
   await expect(page.getByTestId('story-chapter-count')).toHaveText('1 chapter')
+})
+
+test('an empty story names the renamed Scene in its empty heading, and keeps the default words otherwise', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await post(page, '/api/universes', {
+    name: unique('Emptyworld '),
+    description: null,
+    accentColor: null,
+  })
+  const storyId = await post(page, `/api/universes/${universeId}/stories`, {
+    title: unique('Empty story '),
+    premise: null,
+    status: 1,
+  })
+  await openStructure(page, universeId, storyId)
+  await expect(page.getByTestId('scenes-empty')).toContainText('No scenes yet.')
+  await saveLevels(page, storyId, { scene: 'Sequence' })
+  await openStructure(page, universeId, storyId)
+  await expect(page.getByTestId('scenes-empty')).toContainText('No Sequence yet.')
 })
 
 test('renaming Arc changes the arc row, its Add button and the chapter move and choice labels', async ({
@@ -138,6 +160,9 @@ test('renaming Arc changes the arc row, its Add button and the chapter move and 
   await openStructure(page, s.universeId, s.storyId)
   await expect(page.getByTestId('new-arc')).toHaveText('New Saga')
   await expect(page.getByTestId('arc-new-chapter')).toHaveText('Add chapter')
+  await page.getByTestId('chapter-actions').first().click()
+  await expect(page.getByTestId('chapter-move-to-arc')).toContainText('Move to Saga 1: Fall')
+  await page.keyboard.press('Escape')
   await page.getByTestId('scene-actions').click()
   await expect(
     page.getByTestId('scene-move-to-option').filter({ hasText: 'Embers' }),
@@ -168,13 +193,15 @@ test('without an Arc level chapters are the root list and no Arc control shows',
 test('at 390 px in Portuguese the author word reads in the Add button and nothing scrolls sideways', async ({
   page,
 }) => {
+  // The sign-up form is read in English, so Portuguese is chosen once the account exists.
+  await signUp(page)
   await page.addInitScript(() => localStorage.setItem('lorevolve-locale', 'pt-PT'))
   await page.setViewportSize({ width: 390, height: 844 })
-  await signUp(page)
   const s = await setup(page)
-  await saveLevels(page, s.storyId, { scene: 'Speech' })
+  await saveLevels(page, s.storyId, { scene: 'Speech', chapter: 'Parte' })
 
   await openStructure(page, s.universeId, s.storyId)
+  await expect(page.getByTestId('new-chapter')).toContainText('Criar Parte')
   await expect(page.getByTestId('chapter-new-scene')).toContainText('Adicionar Speech')
   await page.getByTestId('chapter-new-scene').click()
   await expect(page.getByTestId('save-scene')).toContainText('Adicionar Speech')

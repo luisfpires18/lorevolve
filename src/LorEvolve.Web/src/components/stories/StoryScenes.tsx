@@ -142,7 +142,7 @@ export function StoryScenes(
         {isEmpty ? (
           <EmptyState
             testId="scenes-empty"
-            title={t('stories.page.empty.title')}
+            title={text('empty', 'scene', t('stories.page.empty.title'))}
             hint={t('stories.page.empty.hint')}
             action={
               access.editContent ? (

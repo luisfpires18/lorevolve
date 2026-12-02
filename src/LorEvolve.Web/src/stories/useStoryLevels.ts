@@ -11,7 +11,7 @@ export type LevelText =
   | 'editLabel'
   | 'more'
   | 'delete'
-  | 'moveTo'
+  | 'empty'
   | 'moveOut'
   | 'remove'
   | 'drawerNew'

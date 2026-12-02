@@ -134,7 +134,7 @@ export function SceneForm({
         scene
           ? suggesting
             ? t('stories.sceneForm.eyebrowSuggesting')
-            : t('stories.sceneForm.eyebrowEditing')
+            : text('drawerEdit', 'scene', t('stories.sceneForm.eyebrowEditing'))
           : null
       }
       title={scene ? scene.title : text('drawerNew', 'scene', t('stories.sceneForm.newTitle'))}

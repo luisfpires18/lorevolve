@@ -85,7 +85,7 @@ const stories = {
     editLabel: 'Edit {label}',
     more: 'More actions for {label}',
     delete: 'Delete {level}',
-    moveTo: 'Move to {level} {n}',
+    empty: 'No {level} yet.',
     moveOut: 'Move out of {level}',
     remove: 'Delete {level} {n}',
     drawerNew: 'New {level}',
