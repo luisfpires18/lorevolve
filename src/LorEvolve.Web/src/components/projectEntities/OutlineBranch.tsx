@@ -110,10 +110,11 @@ function OutlineNode({
       disabled={busy}
       testId={`project-node-move-${node.id}-${target?.id ?? 'root'}`}
       onClick={() =>
-        // Moved to the end of its new list; the server clamps the place.
+        // Moved to the end of its new list; the server clamps the place. The API reads it as an Int32, so its
+        // largest value: MAX_SAFE_INTEGER does not bind and the move was refused.
         run(() =>
           moveNode(projectId, node.id, {
-            place: Number.MAX_SAFE_INTEGER,
+            place: 2_147_483_647,
             parentId: target?.id ?? null,
             beatId: target ? undefined : props.rootBeatId,
           }),
