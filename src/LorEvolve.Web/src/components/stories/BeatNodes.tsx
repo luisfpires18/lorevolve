@@ -20,7 +20,7 @@ export function BeatNodes({ nodes, beat }: { nodes: StoryNodes; beat: SceneBeat 
   if (!tree || beatLevels.length === 0) return null
 
   return (
-    <>
+    <div className="beatnodes" data-testid={`story-beat-nodes-${beat.id}`}>
       <OutlineBranch
         parentId={null}
         projectId={nodes.storyId}
@@ -47,7 +47,7 @@ export function BeatNodes({ nodes, beat }: { nodes: StoryNodes; beat: SceneBeat 
             </NewButton>
           ))
         : null}
-    </>
+    </div>
   )
 }
 
