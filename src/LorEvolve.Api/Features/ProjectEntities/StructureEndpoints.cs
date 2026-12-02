@@ -80,7 +80,7 @@ public static partial class StructureEndpoints
             : node)];
 
         var (levels, rules) = (ProjectLevels.Summaries(owner.Structure.Levels), owner.Structure.Rules);
-        return Results.Ok(new ProjectStructureTree(owner.Format!, rules.Roots, rules.Children, nodes, levels));
+        return Results.Ok(new ProjectStructureTree(owner.Format, rules.Roots, rules.Children, nodes, levels));
     }
 
     private static async Task<IResult> GetNodeAsync(

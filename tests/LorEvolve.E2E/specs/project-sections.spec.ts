@@ -160,15 +160,17 @@ test.describe('Project sections', () => {
     await signUp(page)
     const world = await universe(page)
     for (const kind of [2, 3, 4]) {
+      // Since #600 a Series or Film with no format draws the shared outline; a Comic keeps its seasons panel.
+      const panel = kind === 4 ? 'project-seasons' : 'project-outline'
       const one = await project(page, world.id, kind)
       await page.goto(`/app/projects/${one.id}/structure`)
-      await expect(page.getByTestId('project-seasons')).toBeVisible()
+      await expect(page.getByTestId(panel)).toBeVisible()
       await expect(page.getByTestId('project-schema')).toHaveCount(0)
       await expect(page.getByTestId('project-entries')).toHaveCount(0)
       for (const segment of ['script', 'entities']) {
         await page.getByTestId(`projecttab-${segment}`).click()
         await expect(page).toHaveURL(new RegExp(`/${segment}$`))
-        await expect(page.getByTestId('project-seasons')).toHaveCount(0)
+        await expect(page.getByTestId(panel)).toHaveCount(0)
       }
     }
     const book = await project(page, world.id, 0)

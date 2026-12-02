@@ -47,6 +47,13 @@ stable id, existing projects must open with the hierarchy they have today, and n
    built-in word. A story without the Arc level shows chapters as its root list and no Arc control. Nodes of a custom
    level after Beat sit under their beat on the scene card. No data, API or backup change.
 
+   **Amended by #600 (C1, #669).** A Film or Series without a format resolves its kind's default levels
+   (`ProjectStructures.DefaultLevels(kind, format)`): a Film `sequence, scene, beat`, a Series the `tv-show` list.
+   `ProjectLevels.RulesFor(kind, format)` is the one lookup for the structure, the level routes, the format change
+   guard and backup validation. `Format` stays null, and the tree read names it null. With no saved levels, a kind or
+   format change between Film and Series that would strand a node is refused with `project_structure_conflict` and
+   counts per level; changes to or from other kinds are unchanged.
+
 Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 

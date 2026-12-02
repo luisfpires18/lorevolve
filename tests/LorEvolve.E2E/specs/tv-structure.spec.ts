@@ -116,7 +116,7 @@ test('a tv show outline holds seasons, episodes, an optional act and scenes, and
   await expect(page.getByTestId('project-node-body')).toHaveValue('Cold open')
 })
 
-test('a limited series starts at episodes and a series with no format keeps its seasons', async ({
+test('a limited series starts at episodes and a series with no format starts at seasons', async ({
   page,
 }) => {
   await signUp(page)
@@ -130,6 +130,8 @@ test('a limited series starts at episodes and a series with no format keeps its 
 
   const legacy = await newSeries(page, world, null)
   await page.goto(`/app/universes/${world}/projects/${legacy}/structure`)
-  await expect(page.getByTestId('project-seasons')).toBeVisible()
-  await expect(page.getByTestId('project-outline')).toHaveCount(0)
+  const plain = page.getByTestId('project-outline')
+  await expect(plain.getByTestId('project-node-add-season')).toBeVisible()
+  await expect(plain.getByTestId('project-node-add-episode')).toHaveCount(0)
+  await expect(page.getByTestId('project-outline-earlier')).toHaveCount(0)
 })
