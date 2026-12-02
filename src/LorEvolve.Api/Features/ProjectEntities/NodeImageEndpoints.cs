@@ -71,7 +71,7 @@ public static partial class NodeImageEndpoints
             return (null, denied);
         }
 
-        if (StructureEndpoints.RulesOf(project!) is null)
+        if (ProjectLevels.FormatRulesOf(project!) is null)
         {
             return (null, Results.NotFound());
         }

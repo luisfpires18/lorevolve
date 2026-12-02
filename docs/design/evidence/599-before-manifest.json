@@ -1,0 +1,110 @@
+[
+ {
+  "file": "before-story-default-folded-390.png",
+  "scenario": "story-default-folded",
+  "viewport": "390",
+  "sha256": "3f92b9b9e6dba048f45ae4330b07b82ae64ecf8b6e5829ed7e96559286e16b2a",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-default-folded-1440.png",
+  "scenario": "story-default-folded",
+  "viewport": "1440",
+  "sha256": "99ee92f1f423a83af6c0c987ac32cbc2777c6ec86b58c3cd0672b5b618e6dde5",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-scene-beats-open-390.png",
+  "scenario": "story-scene-beats-open",
+  "viewport": "390",
+  "sha256": "a6ba2c07ccad386c347a606c3ca915c97e79b5d7626f4030e5f0d6664e84c9d9",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-scene-beats-open-1440.png",
+  "scenario": "story-scene-beats-open",
+  "viewport": "1440",
+  "sha256": "a52f1fbb3e759212044464f323e4dfb2290a78b901a8d9c73c8124700d814e25",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-empty-390.png",
+  "scenario": "story-empty",
+  "viewport": "390",
+  "sha256": "c1a5994b131aeb7f93465ef101d58e06e709b180d398f9a2d73d888769bbf06d",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-empty-1440.png",
+  "scenario": "story-empty",
+  "viewport": "1440",
+  "sha256": "f91aa91ad574bc4d660118b6cccaa5aed577f8980e95b8db577b99fe61afb30b",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-reader-390.png",
+  "scenario": "story-reader",
+  "viewport": "390",
+  "sha256": "bd5f4eba2892a54747aa2d44418337b3be9226062e275aeffbddf11c479e0ff0",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-story-reader-1440.png",
+  "scenario": "story-reader",
+  "viewport": "1440",
+  "sha256": "42ed59fb489830b77d8fe0def52ad7f129e6e6717cab5de65f659c0689b7a460",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-film-outline-renamed-level-390.png",
+  "scenario": "film-outline-renamed-level",
+  "viewport": "390",
+  "sha256": "108c02a0646ef6381dfd0bf89e51689d64ae94a7051a8b06858128d59a22d2ed",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-film-outline-renamed-level-1440.png",
+  "scenario": "film-outline-renamed-level",
+  "viewport": "1440",
+  "sha256": "b625b440de09b1bbcb30571bf50d73dd739bcf9d9d9c815f96445e50c0ed9a3c",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-film-node-drawer-390.png",
+  "scenario": "film-node-drawer",
+  "viewport": "390",
+  "sha256": "16c24a20f4107a7f6f325f5f7985cf18211566c4cb124b8e966c3369460c70d9",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ },
+ {
+  "file": "before-film-node-drawer-1440.png",
+  "scenario": "film-node-drawer",
+  "viewport": "1440",
+  "sha256": "d51e34ad89f2095f49a3b00fced04843f46eef0f2044d36768d027eb8cfb16ee",
+  "commit": "715a2963781ae1e600e6322aa160a74a3fc37d87",
+  "dirty": "clean",
+  "capture_tool": "playwright-core (playwright-cli engine), headless chrome"
+ }
+]

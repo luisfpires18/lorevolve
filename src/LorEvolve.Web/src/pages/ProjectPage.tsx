@@ -30,7 +30,7 @@ export default function ProjectPage({
    * story's own page, which reads `storyId` and `sceneId` from the address, so those views have routes of their own
    * that carry those names (#194); any other project reached through one of them reads it as that segment.
    */
-  view?: 'structure' | 'manuscript'
+  view?: 'structure' | 'manuscript' | 'levels'
 }) {
   return isNew ? <NewProject /> : <Project inUniverse={inUniverse} view={view} />
 }
@@ -120,7 +120,12 @@ function Project({ inUniverse, view }: { inUniverse: boolean; view?: string }) {
         universe={workspace.universe}
         sections={storySections}
       >
-        <StoryPage view={view === 'manuscript' ? 'manuscript' : 'scenes'} />
+        {/* Levels (#647) is a view of the story's page, under its header and views. It mounts a page of its own, so
+            Structure reads the levels again after a save there. */}
+        <StoryPage
+          key={view === 'levels' ? 'levels' : 'story'}
+          view={view === 'levels' ? 'levels' : view === 'manuscript' ? 'manuscript' : 'scenes'}
+        />
       </ProjectShell>
     )
   }

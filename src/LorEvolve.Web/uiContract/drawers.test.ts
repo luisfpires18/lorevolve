@@ -286,11 +286,15 @@ test('the Cinema and Comic drawers are the shared drawer forms', () => {
 
 test('every delete asks first', () => {
   // `trashActions.tsx` and `universeSettingsActions.ts` ask inline (#255); the three picture controls
-  // only bind the call, which `lib/usePictureFraming.ts` asks before making.
+  // only bind the call, which `lib/usePictureFraming.ts` asks before making. The two Trash question callers and
+  // `trash/permanentOption.tsx` (#604) bind the move and the erase, which the dialog's `confirmAction` asks before running.
   const ASKED_ELSEWHERE = [
     'src/components/EntityImageField.tsx',
     'src/components/FieldImageInput.tsx',
     'src/components/UniverseArtworkField.tsx',
+    'src/relationships/relationActions.tsx',
+    'src/stories/storyRemovals.tsx',
+    'src/trash/permanentOption.tsx',
     'src/trash/trashActions.tsx',
     'src/universes/universeSettingsActions.ts',
   ]

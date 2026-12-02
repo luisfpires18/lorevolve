@@ -1,4 +1,12 @@
-import { Boxes, FileText, ListTree, Settings2, Shapes, type LucideIcon } from 'lucide-react'
+import {
+  Boxes,
+  FileText,
+  ListOrdered,
+  ListTree,
+  Settings2,
+  Shapes,
+  type LucideIcon,
+} from 'lucide-react'
 import { t } from '../i18n'
 import type { ProjectFamily } from '../universes/sections'
 import { ProjectKind, ProjectLifecycle, type ProjectDetail } from './types'
@@ -24,6 +32,13 @@ const structure: ProjectSection = {
   label: 'sections.structure',
   testId: 'project-structure',
   icon: ListTree,
+}
+// The levels the structure is built from, a view of their own beside Structure (#646), as Types sits beside Entities.
+const levels: ProjectSection = {
+  segment: 'levels',
+  label: 'sections.levels',
+  testId: 'project-levels',
+  icon: ListOrdered,
 }
 const manuscript: ProjectSection = {
   segment: 'manuscript',
@@ -66,14 +81,14 @@ const rest = [entities, types, systems]
 const SECTIONS_BY_KIND: Record<ProjectDetail['kind'], readonly ProjectSection[]> = {
   [ProjectKind.Writing]: [structure, manuscript, ...rest],
   [ProjectKind.Game]: rest,
-  [ProjectKind.Series]: [structure, script, ...rest],
-  [ProjectKind.Film]: [structure, script, ...rest],
-  [ProjectKind.Comic]: [structure, script, ...rest],
+  [ProjectKind.Series]: [structure, levels, script, ...rest],
+  [ProjectKind.Film]: [structure, levels, script, ...rest],
+  [ProjectKind.Comic]: [structure, levels, script, ...rest],
 }
 
 // A Story shown as a Writing Project has the story's own views and nothing else: it is not a stored project, so it
 // holds no project types or entries (#194).
-const STORY_SECTIONS: readonly ProjectSection[] = [structure, manuscript]
+const STORY_SECTIONS: readonly ProjectSection[] = [structure, levels, manuscript]
 
 /** The sections a project of this kind offers, in order; a story-backed project offers the story's views. */
 export function projectSections(

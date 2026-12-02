@@ -2,8 +2,10 @@ import { useCallback } from 'react'
 import { useUniverseAccess } from '../universes/access'
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
-import type { MoveTarget } from '../components/SceneCard'
-import { arcNumber, isStoryPublic, unchaptered as unchapteredLabel } from '../stories/format'
+import { isStoryPublic, unchaptered as unchapteredLabel } from '../stories/format'
+import { storyTargets } from '../stories/storyTargets'
+import { useStoryNodes } from '../stories/useStoryNodes'
+import { StoryLevelsProvider } from '../stories/StoryLevelsContext'
 import { chapterChoices, chapterGroups, chapterNumbers, scenesIn } from '../stories/structure'
 import type { WorkspaceContext } from './UniverseWorkspace'
 import { projectPath } from '../projects/sections'
@@ -16,14 +18,15 @@ import { storyChapterMoves } from '../stories/storyChapterMoves'
 import { storyRemovals } from '../stories/storyRemovals'
 import { StoryHeader } from '../components/stories/StoryHeader'
 import { StoryBar } from '../components/stories/StoryBar'
-import { ManuscriptPanel } from '../components/ManuscriptPanel'
-import { ContentPublication } from '../components/ContentPublication'
+import { StoryManuscript } from '../components/stories/StoryManuscript'
 import { StoryScenes } from '../components/stories/StoryScenes'
 import { StoryForms } from '../components/stories/StoryForms'
+import { ProjectLevels } from '../components/projects/ProjectLevels'
 import { LoadError } from '../components/LoadError'
 import { ReadGate } from '../components/ReadGate'
 import { EmptyState } from '../components/EmptyState'
 import { Announce } from '../components/Announce'
+import { useAuth } from '../auth/useAuth'
 import { Callout } from '../components/Callout'
 
 /**
@@ -62,6 +65,7 @@ export default function StoryPage({ view = 'scenes' }: { view?: StoryViewName })
 function StoryView({ view }: { view: StoryViewName }) {
   const { t, tx } = useI18n()
   const access = useUniverseAccess()
+  const { user } = useAuth()
   const { universe, chronology, refreshProjects } = useOutletContext<WorkspaceContext>()
   const { storyId, sceneId } = useParams<{ storyId: string; sceneId?: string }>()
   const navigate = useNavigate()
@@ -73,8 +77,14 @@ function StoryView({ view }: { view: StoryViewName }) {
   const message = raised?.at === location.pathname ? raised.text : null
   useStoryLoad({ ...base, universe, storyId, access })
   useStoryArrival({ ...base, view, location })
+  // The story's levels and custom nodes (#599): one read for the whole page, passed down.
+  const nodes = useStoryNodes(storyId!)
+  const refreshNodes = nodes.refresh
 
-  const reload = useCallback(() => setReloads((count) => count + 1), [])
+  const reload = useCallback(() => {
+    setReloads((count) => count + 1)
+    void refreshNodes()
+  }, [refreshNodes])
 
   const retry = useCallback(() => {
     setState({ kind: 'loading' })
@@ -125,7 +135,8 @@ function StoryView({ view }: { view: StoryViewName }) {
   // The story opens on its first arc and the first chapter on the page, so a folded story still shows where it starts.
   const opensOn = (groups.unarced[0] ?? groups.arcs[0]?.chapters[0])?.id ?? null
   const numbers = chapterNumbers(arcs, chapters)
-  const labels = new Map(chapterChoices(arcs, chapters).map((choice) => [choice.id, choice.label]))
+  const levels = nodes.tree?.levels
+  const labels = new Map(chapterChoices(arcs, chapters, levels).map((c) => [c.id, c.label]))
   // The story's project views since #194; the old story address redirects there.
   const storyPath = projectPath(story.id, '', universe.id)
   // The universe's one timeline, narrowed to this story: its dated scenes and the moments linked to it.
@@ -133,26 +144,14 @@ function StoryView({ view }: { view: StoryViewName }) {
 
   /** A chapter as a reader finds it: "Chapter 2: Ashes", or "Arc 1, Chapter 2: Ashes" inside an arc. */
   const containerName = (chapterId: string | null) =>
-    chapterId === null ? unchapteredLabel() : (labels.get(chapterId) ?? unchapteredLabel())
+    chapterId === null
+      ? unchapteredLabel(levels)
+      : (labels.get(chapterId) ?? unchapteredLabel(levels))
 
   const arcIndex = (arcId: string | null) =>
     groups.arcs.findIndex((entry) => entry.arc.id === arcId)
 
-  const targets: MoveTarget[] = hasChapters
-    ? [
-        { chapterId: null, chapter: null },
-        ...[...groups.unarced, ...groups.arcs.flatMap((entry) => entry.chapters)].map(
-          (chapter) => ({
-            chapterId: chapter.id,
-            chapter: { index: (numbers.get(chapter.id) ?? 1) - 1, title: chapter.title },
-            arc:
-              chapter.plotArcId && arcIndex(chapter.plotArcId) >= 0
-                ? arcNumber(arcIndex(chapter.plotArcId))
-                : null,
-          }),
-        ),
-      ]
-    : []
+  const targets = storyTargets({ hasChapters, groups, numbers, arcIndex, levels })
 
   const patches = storyPatches({ setState })
   const { patchScene } = patches
@@ -201,6 +200,8 @@ function StoryView({ view }: { view: StoryViewName }) {
     scenes,
     hasChapters,
     groups,
+    canErase: access.permanentlyDelete,
+    accountId: user?.id,
   })
 
   const shared = {
@@ -226,6 +227,7 @@ function StoryView({ view }: { view: StoryViewName }) {
     timelinePath,
     storyPublication,
     reload,
+    nodes,
     ...patches,
     ...sceneMoves,
     ...chapterMoves,
@@ -233,62 +235,55 @@ function StoryView({ view }: { view: StoryViewName }) {
   }
 
   return (
-    <article className={`story story--${view}`} data-testid="story-page">
-      <StoryHeader {...shared} view={view}>
-        <StoryBar {...shared} />
-      </StoryHeader>
+    <StoryLevelsProvider levels={view === 'manuscript' ? undefined : levels}>
+      <article className={`story story--${view}`} data-testid="story-page">
+        <StoryHeader {...shared} view={view}>
+          <StoryBar {...shared} />
+        </StoryHeader>
 
-      {sent ? (
-        <Callout look="callout" as="p" role="status" testId="suggestion-sent">
-          {t('stories.page.sent')}
-        </Callout>
-      ) : null}
+        {sent ? (
+          <Callout look="callout" as="p" role="status" testId="suggestion-sent">
+            {t('stories.page.sent')}
+          </Callout>
+        ) : null}
 
-      {stale ? (
-        <LoadError
-          message={t('stories.page.stale')}
-          onRetry={reload}
-          retryLabel={t('stories.page.staleRetry')}
-          testId="story-stale"
-        />
-      ) : null}
+        {stale ? (
+          <LoadError
+            message={t('stories.page.stale')}
+            onRetry={reload}
+            retryLabel={t('stories.page.staleRetry')}
+            testId="story-stale"
+          />
+        ) : null}
 
-      {view === 'manuscript' ? (
-        <ManuscriptPanel
-          universeId={universe.id}
-          story={story}
-          chronology={chronology}
-          sceneId={sceneId}
-          onEditScene={(scene) => base.setSceneForm({ mode: 'edit', scene })}
-          onSuggestScene={(scene) => base.setSceneForm({ mode: 'suggest', scene })}
-          onSceneChanged={reload}
-          onSceneSaved={(saved) => patchScene(saved.id, saved)}
-          manuscriptPublication={(scene) =>
-            access.publish ? (
-              <ContentPublication
-                universeId={universe.id}
-                kind="manuscript"
-                id={scene.id}
-                name={scene.title}
-                placement="bar"
-                part={{
-                  storyId: story.id,
-                  visibility: scene.manuscriptVisibility,
-                  storyIsPublic,
-                  onChange: (manuscriptVisibility) =>
-                    patchScene(scene.id, { manuscriptVisibility }),
-                }}
-              />
-            ) : null
-          }
-        />
-      ) : (
-        <StoryScenes {...shared} />
-      )}
+        {view === 'levels' ? (
+          // The story's levels (#647): the same page as Cinema and Comics, with the built-in story levels locked.
+          <ProjectLevels
+            projectId={story.id}
+            canEdit={access.editContent}
+            structureHref={projectPath(story.id, 'structure', universe.id)}
+            writing
+          />
+        ) : view === 'manuscript' ? (
+          <StoryManuscript
+            setSceneForm={base.setSceneForm}
+            universe={universe}
+            chronology={chronology}
+            story={story}
+            sceneId={sceneId}
+            canPublish={access.publish}
+            storyIsPublic={storyIsPublic}
+            patchScene={patchScene}
+            reload={reload}
+          />
+        ) : (
+          <StoryScenes {...shared} />
+        )}
 
-      <Announce testId="story-announcer">{announcement}</Announce>
+        <Announce testId="story-announcer">{announcement}</Announce>
 
-      <StoryForms {...shared} />
-    </article>
+        <StoryForms {...shared} />
+      </article>
+    </StoryLevelsProvider>
   )
 }

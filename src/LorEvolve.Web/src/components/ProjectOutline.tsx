@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { EmptyState } from './EmptyState'
 import { addableLevels, childrenOf } from '../projectEntities/structure'
 import { t, useI18n } from '../i18n'
-import { levelWord } from '../projectEntities/levelWords'
+import { levelNames } from '../projectEntities/levelWords'
 import { useProjectOutline } from '../projectEntities/useProjectOutline'
 import { OutlineBranch } from './projectEntities/OutlineBranch'
 import { NodeEditor } from './projectEntities/NodeEditor'
@@ -47,6 +47,7 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
     )
   }
   const topLevels = addableLevels(tree, null)
+  const names = levelNames(tree.levels)
   return (
     <>
       <Section testId="project-outline">
@@ -65,7 +66,7 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
                     data-testid={`project-node-add-${level}`}
                     onClick={() => add(level, null)}
                   >
-                    {t('projects.structure.add', { level: levelWord(level) })}
+                    {t('projects.structure.add', { level: names(level) })}
                   </NewButton>
                 ))
           }
@@ -85,6 +86,7 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
           parentId={null}
           projectId={projectId}
           tree={tree}
+          names={names}
           busy={busy}
           setEditing={setEditing}
           run={run}
@@ -98,6 +100,7 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
           key={editing}
           projectId={projectId}
           nodeId={editing}
+          levelName={names}
           panels={childrenOf(tree, editing).filter((child) => child.level === 'panel')}
           onClose={closeEditor}
           onSaved={() => {

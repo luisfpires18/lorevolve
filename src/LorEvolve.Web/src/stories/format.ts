@@ -4,6 +4,11 @@ import { t, tn } from '../i18n'
 import { formatCount } from '../i18n/format'
 import { Visibility, type ContentPublicationState } from '../publishing/types'
 import type { Scene } from './types'
+import { renamedOr, type StoryLevel } from './storyWords'
+
+/** A level's words, when the page has read them: a level the author named is said with their word (#599). */
+type Levels = readonly StoryLevel[]
+const none: Levels = []
 
 /**
  * Where a scene happens in the world, written by the shared chronology formatter - or null when the
@@ -27,30 +32,49 @@ export function sceneWhen(chronology: Chronology, value: ChronologyValue | null)
   }
 }
 
-export function sceneCountLabel(count: number) {
-  return tn('stories.scene.count', count, { n: formatCount(count) })
+export function sceneCountLabel(count: number, levels: Levels = none) {
+  return renamedOr(
+    levels,
+    'scene',
+    tn('stories.scene.count', count, { n: formatCount(count) }),
+    (level) => t('stories.levels.count', { level, n: formatCount(count) }),
+  )
 }
 
-export function chapterCountLabel(count: number) {
-  return tn('stories.chapter.count', count, { n: formatCount(count) })
+export function chapterCountLabel(count: number, levels: Levels = none) {
+  return renamedOr(
+    levels,
+    'chapter',
+    tn('stories.chapter.count', count, { n: formatCount(count) }),
+    (level) => t('stories.levels.count', { level, n: formatCount(count) }),
+  )
 }
 
 /** What a scene that belongs to no chapter is said to be in. A place on screen, not a chapter. */
-export function unchaptered() {
-  return t('stories.chapter.unchaptered')
+export function unchaptered(levels: Levels = none) {
+  return renamedOr(levels, 'chapter', t('stories.chapter.unchaptered'), (level) =>
+    t('stories.levels.none', { level }),
+  )
 }
 
 /**
  * "Chapter 3": presentation, from the chapter's position in the list. Never stored and never part of
  * the title, so reordering renumbers every chapter without touching a word the author wrote.
  */
-export function chapterNumber(index: number) {
-  return t('stories.chapter.number', { n: index + 1 })
+export function chapterNumber(index: number, levels: Levels = none) {
+  return renamedOr(levels, 'chapter', t('stories.chapter.number', { n: index + 1 }), (level) =>
+    t('stories.levels.number', { level, n: index + 1 }),
+  )
 }
 
 /** "Chapter 3: The Fall". */
-export function chapterLabel(index: number, title: string) {
-  return t('stories.chapter.label', { n: index + 1, title })
+export function chapterLabel(index: number, title: string, levels: Levels = none) {
+  return renamedOr(
+    levels,
+    'chapter',
+    t('stories.chapter.label', { n: index + 1, title }),
+    (level) => t('stories.levels.label', { level, n: index + 1, title }),
+  )
 }
 
 /** "Chapter 3", or "Unchaptered": where a scene sits, short enough for a chip. */
@@ -64,17 +88,26 @@ export function containerNumber(chapters: { id: string }[], chapterId: string | 
  * "Arc 2": presentation, from the arc's position in the story's plot. Never stored and never part of the title, so
  * reordering renumbers every arc without touching a word the author wrote.
  */
-export function arcNumber(index: number) {
-  return t('stories.arc.number', { n: index + 1 })
+export function arcNumber(index: number, levels: Levels = none) {
+  return renamedOr(levels, 'arc', t('stories.arc.number', { n: index + 1 }), (level) =>
+    t('stories.levels.number', { level, n: index + 1 }),
+  )
 }
 
 /** "Arc 2: Fall of the King". */
-export function arcLabel(index: number, title: string) {
-  return t('stories.arc.label', { n: index + 1, title })
+export function arcLabel(index: number, title: string, levels: Levels = none) {
+  return renamedOr(levels, 'arc', t('stories.arc.label', { n: index + 1, title }), (level) =>
+    t('stories.levels.label', { level, n: index + 1, title }),
+  )
 }
 
-export function beatCountLabel(count: number) {
-  return tn('stories.beats.count', count, { n: formatCount(count) })
+export function beatCountLabel(count: number, levels: Levels = none) {
+  return renamedOr(
+    levels,
+    'beat',
+    tn('stories.beats.count', count, { n: formatCount(count) }),
+    (level) => t('stories.levels.count', { level, n: formatCount(count) }),
+  )
 }
 
 export function arcCountLabel(count: number) {

@@ -114,9 +114,8 @@ public static class ProjectEntityImport
             }
 
             // The project's own type of the same name; a project with none cannot hold the copy, so the link is skipped.
-            var typeId = await db.EntityTypes.IgnoreQueryFilters()
+            var typeId = await EntityTypeTombstones.ProjectTypes(db, projectId)
                 .Where(type => type.UniverseId == universeId
-                    && type.ProjectId == projectId
                     && type.Name == target.EntityType!.Name)
                 .Select(type => (Guid?)type.Id)
                 .FirstOrDefaultAsync(cancellationToken);

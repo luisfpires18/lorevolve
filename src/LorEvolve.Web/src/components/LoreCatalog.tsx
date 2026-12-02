@@ -1,11 +1,11 @@
 import { useId } from 'react'
 import { Link, useSearchParams, type To } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Layers } from 'lucide-react'
+import { Layers } from 'lucide-react'
 import { useI18n } from '../i18n'
 import type { EntityTypeGroup } from '../lore/typeDefinitions'
 import type { TypeTree } from '../lore/typeTree'
 import { listedEntries, TypeCard, type CatalogType } from './lore/LoreTypeCard'
-import { Button } from './Button'
+import { NestedToggle } from './NestedToggle'
 import { CardGrid } from './CardGrid'
 import { CardSkeleton } from './CardSkeleton'
 import { QuietNote } from './QuietNote'
@@ -144,7 +144,6 @@ export function LoreCatalog({
         <CardGrid min={16} className="lorecatalog__grid" testId="lore-type-cards">
           {shown.map((node) => {
             const isOpen = expanded.has(node.type.id)
-            const Chevron = isOpen ? ChevronDown : ChevronRight
             const expandable = !members && node.children.length > 0
             const classes = [
               node.path.length > 1 ? 'lorecatalog__nestedcard' : null,
@@ -159,26 +158,14 @@ export function LoreCatalog({
                 />
                 {/* Inside the card's lower corner, beside the link rather than in it: a button can't sit in a link. */}
                 {expandable ? (
-                  <Button
-                    tone="text"
-                    size="sm"
+                  <NestedToggle
                     className="lorecatalog__expand"
-                    aria-expanded={isOpen}
-                    onClick={() => toggle(node.type.id)}
-                    data-testid="lore-type-expand"
-                    data-type-name={node.type.name}
-                    aria-label={tn(
-                      isOpen ? 'lore.catalog.hideNested' : 'lore.catalog.showNested',
-                      node.children.length,
-                      { n: node.children.length },
-                    )}
-                    title={
-                      isOpen ? t('lore.catalog.hideNestedTitle') : t('lore.catalog.showNestedTitle')
-                    }
-                  >
-                    <Chevron aria-hidden="true" focusable="false" strokeWidth={1.75} />
-                    <span aria-hidden="true">{node.children.length}</span>
-                  </Button>
+                    open={isOpen}
+                    count={node.children.length}
+                    onToggle={() => toggle(node.type.id)}
+                    testId="lore-type-expand"
+                    typeName={node.type.name}
+                  />
                 ) : null}
               </li>
             )

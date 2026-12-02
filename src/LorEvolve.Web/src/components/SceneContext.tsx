@@ -2,15 +2,12 @@ import { useId, type KeyboardEvent } from 'react'
 import { DndContext, MouseSensor, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
-import { DisclosureButton } from './DisclosureButton'
 import { EntityRow } from './EntityRow'
 import { Fact } from './Fact'
-import { FactList } from './FactList'
 import { TypeReorderHandle } from './TypeReorderHandle'
-import { useFold } from './fold'
 import type { Chronology } from '../chronology/types'
 import { sceneWhen } from '../stories/format'
-import type { Scene, SceneBeat, SceneLoreReference } from '../stories/types'
+import type { Scene, SceneLoreReference } from '../stories/types'
 import { HeadingCount } from './HeadingCount'
 
 /*
@@ -20,7 +17,10 @@ import { HeadingCount } from './HeadingCount'
  * lore, dragged on the card. `testId` names the surface, so each keeps its own test ids.
  */
 
-type Surface = 'scene' | 'manuscript'
+export type Surface = 'scene' | 'manuscript'
+
+// Split out to keep this file small; callers keep importing it from here.
+export { SceneBeatList } from './SceneBeatList'
 
 /**
  * Where the scene happens in the world and whose eyes it is seen through, or nothing when it has neither. The date opens
@@ -210,66 +210,5 @@ function LoreRow({
         />
       ) : null}
     </li>
-  )
-}
-
-/**
- * The scene's beats, in order (ADR 0070): each step a fact, its note beside it. Nothing when it has none - a scene needs
- * no beat. Folded like the rest of a story, so a scene of twenty beats stays one line until it is asked for. Edited in
- * the scene's own drawer.
- */
-export function SceneBeatList({ beats, testId }: { beats: SceneBeat[]; testId: Surface }) {
-  const { t } = useI18n()
-  const labelId = useId()
-  const {
-    open: foldOpen,
-    setOpen: setFoldOpen,
-    ref: foldRef,
-    bodyId: foldBodyId,
-  } = useFold<HTMLDivElement>()
-  if (beats.length === 0) return null
-
-  const label = t('stories.scene.beatsFoldLabel')
-  return (
-    <Fact
-      ref={foldRef}
-      name={
-        <span id={labelId}>
-          <DisclosureButton
-            tone="text"
-            size="sm"
-            expanded={foldOpen}
-            controls={foldBodyId}
-            aria-label={
-              foldOpen
-                ? t('stories.page.fold.collapseLabel', { label })
-                : t('stories.page.fold.expandLabel', { label })
-            }
-            title={foldOpen ? t('stories.page.fold.collapse') : t('stories.page.fold.expand')}
-            onToggle={() => setFoldOpen(!foldOpen)}
-            expandedLabel={t('stories.page.fold.collapse')}
-            data-testid={`${testId}-beats-toggle`}
-          >
-            {t('stories.page.fold.expand')}
-          </DisclosureButton>{' '}
-          {t('stories.scene.beats')} <HeadingCount n={beats.length} look="pill" />
-        </span>
-      }
-    >
-      <FactList
-        look="inline"
-        id={foldBodyId}
-        aria-labelledby={labelId}
-        hidden={!foldOpen}
-        data-fold={foldBodyId}
-        testId={`${testId}-beats`}
-      >
-        {beats.map((beat) => (
-          <Fact key={beat.id} name={<bdi>{beat.title}</bdi>} testId={`${testId}-beat`}>
-            {beat.note}
-          </Fact>
-        ))}
-      </FactList>
-    </Fact>
   )
 }

@@ -11,7 +11,8 @@ import { ContainerName } from './ContainerName'
 import { SceneBeatList, SceneLore, SceneStamp } from './SceneContext'
 import type { Chronology } from '../chronology/types'
 import { chapterLabel, hasStamp, unchaptered } from '../stories/format'
-import type { Scene } from '../stories/types'
+import { useStoryLevels } from '../stories/useStoryLevels'
+import type { Scene, SceneBeat } from '../stories/types'
 import { storyProjectPath } from '../projects/sections'
 import { Button } from './Button'
 
@@ -48,6 +49,8 @@ interface SceneCardProps {
   onReorderLore?: (scene: Scene, entityIds: string[]) => void
   /** The scene outline's publication control (ADR 0039), drawn first among the scene's tools. */
   publication?: ReactNode
+  /** Drawn under each of the scene's beats: its nodes of a custom level (#599). */
+  renderBeat?: (beat: SceneBeat) => ReactNode
 }
 
 /**
@@ -83,8 +86,10 @@ export function SceneCard({
   onDelete,
   onReorderLore,
   publication,
+  renderBeat,
 }: SceneCardProps) {
   const { t, tx } = useI18n()
+  const { levels, text } = useStoryLevels()
   const access = useUniverseAccess()
   const titleId = useId()
   const { open, setOpen, ref, bodyId } = useFold<HTMLLIElement>()
@@ -106,7 +111,12 @@ export function SceneCard({
       heading={{
         level: titleLevel,
         id: titleId,
-        label: t('stories.scene.heading', { n: index + 1, title: scene.title }),
+        label: text(
+          'label',
+          'scene',
+          t('stories.scene.heading', { n: index + 1, title: scene.title }),
+          { n: index + 1, title: scene.title },
+        ),
       }}
       lead={<span aria-hidden="true">{index + 1}</span>}
       actions={
@@ -120,7 +130,7 @@ export function SceneCard({
               aria-describedby={titleId}
               data-testid="scene-edit"
             >
-              {t('stories.scene.edit')}
+              {text('edit', 'scene', t('stories.scene.edit'))}
             </Button>
           ) : null}
           <Button
@@ -148,7 +158,12 @@ export function SceneCard({
                     onToggle: () => setOpen(!open),
                     testId: 'scene-toggle',
                     controls: bodyId,
-                    label: t('stories.scene.foldLabel', { n: index + 1, title: scene.title }),
+                    label: text(
+                      'label',
+                      'scene',
+                      t('stories.scene.foldLabel', { n: index + 1, title: scene.title }),
+                      { n: index + 1, title: scene.title },
+                    ),
                   }
                 : undefined
             }
@@ -174,8 +189,8 @@ export function SceneCard({
                       data-target={
                         (target.arc ? `${target.arc}, ` : '') +
                         (target.chapter
-                          ? chapterLabel(target.chapter.index, target.chapter.title)
-                          : unchaptered())
+                          ? chapterLabel(target.chapter.index, target.chapter.title, levels)
+                          : unchaptered(levels))
                       }
                     >
                       {tx('stories.scene.moveTo', {
@@ -194,14 +209,14 @@ export function SceneCard({
                       onClick={() => onAddBeat(scene)}
                       testId="scene-add-beat"
                     >
-                      {t('stories.scene.addBeat')}
+                      {text('add', 'beat', t('stories.scene.addBeat'))}
                     </ActionMenuItem>
                   ) : null}
                 </>
               ) : undefined
             }
             onDelete={access.editContent ? () => onDelete(scene) : undefined}
-            deleteLabel={t('stories.scene.delete')}
+            deleteLabel={text('delete', 'scene', t('stories.scene.delete'))}
             deleteTestId="scene-delete"
             menuTestId="scene-actions"
           />
@@ -236,7 +251,7 @@ export function SceneCard({
                   : undefined
               }
             />
-            <SceneBeatList beats={scene.beats} testId="scene" />
+            <SceneBeatList beats={scene.beats} testId="scene" renderBeat={renderBeat} />
           </FactList>
         ) : null}
       </div>

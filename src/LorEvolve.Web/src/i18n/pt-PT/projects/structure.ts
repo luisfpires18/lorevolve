@@ -22,6 +22,7 @@ const projectsStructure: Dictionary['projects']['structure'] = {
   deleteEmpty: 'Não pode ser desfeito.',
   titleLabel: 'Título',
   summaryLabel: 'Resumo',
+  statusLabel: 'Estado',
   bodyLabel: 'Texto',
   save: 'Guardar',
   saving: 'A guardar…',
@@ -45,6 +46,7 @@ const projectsStructure: Dictionary['projects']['structure'] = {
     panelArt: 'Arte da vinheta',
   },
   levels: {
+    arc: 'arco',
     season: 'temporada',
     episode: 'episódio',
     act: 'ato',

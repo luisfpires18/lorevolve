@@ -15,7 +15,7 @@ namespace LorEvolve.Api.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
             modelBuilder.Entity("LorEvolve.Api.Features.Admin.AdminAuditRecord", b =>
                 {
@@ -1913,6 +1913,24 @@ namespace LorEvolve.Api.Data.Migrations
                     b.ToTable("EntityTypeGroupMembers", (string)null);
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityTypeTombstone", b =>
+                {
+                    b.Property<Guid>("EntityTypeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("EntityTypeId");
+
+                    b.ToTable("EntityTypeTombstones", (string)null);
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.LoreEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2830,15 +2848,75 @@ namespace LorEvolve.Api.Data.Migrations
                     b.ToTable("ProjectEpisodes", (string)null);
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.ProjectEntities.ProjectLevel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsOptional")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("StoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Key")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId", "SortOrder");
+
+                    b.HasIndex("StoryId", "Key")
+                        .IsUnique();
+
+                    b.HasIndex("StoryId", "SortOrder");
+
+                    b.ToTable("ProjectLevels", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProjectLevels_Owner", "(\"ProjectId\" IS NULL) <> (\"StoryId\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.ProjectEntities.ProjectNode", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("BeatId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Body")
                         .HasMaxLength(400000)
                         .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CanonEntityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CanonStatus")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Caption")
                         .HasMaxLength(4000)
@@ -2863,7 +2941,7 @@ namespace LorEvolve.Api.Data.Migrations
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("ProjectId")
+                    b.Property<Guid?>("ProjectId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Sfx")
@@ -2872,6 +2950,9 @@ namespace LorEvolve.Api.Data.Migrations
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("StoryId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Summary")
                         .HasMaxLength(2000)
@@ -2889,11 +2970,18 @@ namespace LorEvolve.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BeatId");
+
                     b.HasIndex("ParentId");
 
                     b.HasIndex("ProjectId", "ParentId", "SortOrder");
 
-                    b.ToTable("ProjectNodes", (string)null);
+                    b.HasIndex("StoryId", "BeatId", "ParentId", "SortOrder");
+
+                    b.ToTable("ProjectNodes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProjectNodes_Owner", "(\"ProjectId\" IS NOT NULL AND \"StoryId\" IS NULL AND \"BeatId\" IS NULL) OR (\"ProjectId\" IS NULL AND \"StoryId\" IS NOT NULL AND \"BeatId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("LorEvolve.Api.Features.ProjectEntities.ProjectNodeImage", b =>
@@ -5860,6 +5948,15 @@ namespace LorEvolve.Api.Data.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityTypeTombstone", b =>
+                {
+                    b.HasOne("LorEvolve.Api.Features.Lore.EntityType", null)
+                        .WithOne("Tombstone")
+                        .HasForeignKey("LorEvolve.Api.Features.Lore.EntityTypeTombstone", "EntityTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.LoreEntity", b =>
                 {
                     b.HasOne("LorEvolve.Api.Features.Lore.EntityType", "EntityType")
@@ -6359,8 +6456,30 @@ namespace LorEvolve.Api.Data.Migrations
                     b.Navigation("Season");
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.ProjectEntities.ProjectLevel", b =>
+                {
+                    b.HasOne("LorEvolve.Api.Features.Projects.CreativeProject", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("LorEvolve.Api.Features.Stories.Story", "Story")
+                        .WithMany()
+                        .HasForeignKey("StoryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Story");
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.ProjectEntities.ProjectNode", b =>
                 {
+                    b.HasOne("LorEvolve.Api.Features.Stories.SceneBeat", "Beat")
+                        .WithMany()
+                        .HasForeignKey("BeatId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("LorEvolve.Api.Features.ProjectEntities.ProjectNode", "Parent")
                         .WithMany("Children")
                         .HasForeignKey("ParentId")
@@ -6369,12 +6488,20 @@ namespace LorEvolve.Api.Data.Migrations
                     b.HasOne("LorEvolve.Api.Features.Projects.CreativeProject", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("LorEvolve.Api.Features.Stories.Story", "Story")
+                        .WithMany()
+                        .HasForeignKey("StoryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Beat");
 
                     b.Navigation("Parent");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Story");
                 });
 
             modelBuilder.Entity("LorEvolve.Api.Features.ProjectEntities.ProjectNodeImage", b =>
@@ -7347,6 +7474,8 @@ namespace LorEvolve.Api.Data.Migrations
                     b.Navigation("FieldSections");
 
                     b.Navigation("Fields");
+
+                    b.Navigation("Tombstone");
                 });
 
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityTypeGroup", b =>

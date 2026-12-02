@@ -17,41 +17,29 @@ namespace LorEvolve.Api.Features.Lore;
 /// </summary>
 public static class EntityTypeEndpoints
 {
-    /// <summary>The machine-readable marker on the 409 a type still used by an entry gets, in Lore or in the Trash.</summary>
+    /// <summary>The machine-readable marker on the 409 a type still used by a live entry or a live nested type gets.</summary>
     public const string TypeInUseCode = "entity_type_in_use";
 
     /// <summary>The 409 for removing a select option that an entry still has chosen.</summary>
     public const string OptionInUseCode = "entity_field_option_in_use";
 
     /// <summary>
-    /// Why a type cannot be deleted, in the author's terms: how many entries still use it and how many of those are in the
-    /// Trash, since an entry there is invisible in Lore and still keeps its type. Mirrored by the Types screen.
+    /// Why a type cannot be deleted, in the author's terms: how many live entries still use it and how many nested types it
+    /// holds. Entries in the Trash do not refuse it (#610). Mirrored by the Types screen.
     /// </summary>
-    internal static string InUseDetail(string name, int live, int trashed, int children = 0)
+    internal static string InUseDetail(string name, int live, int children = 0)
     {
-        if (live + trashed == 0)
+        if (live == 0)
         {
             return $"{name} can't be deleted because it still contains {Nested(children)}. Move or delete those types first.";
         }
 
-        var total = live + trashed;
-        var uses = total == 1 ? "1 entry still uses it" : $"{total} entries still use it";
-        var where = trashed == 0
-            ? string.Empty
-            : trashed == total
-                ? total == 1 ? ", and it is in the Trash" : ", all of them in the Trash"
-                : $", {trashed} of them in the Trash";
-        var fix = (total, trashed) switch
-        {
-            (1, 0) => "Move it to another type first.",
-            (1, _) => "Restore it from the Trash, then move it to another type.",
-            (_, 0) => "Move them to another type first.",
-            _ => "Move them to another type first; an entry in the Trash has to be restored before it can be moved.",
-        };
+        var uses = live == 1 ? "1 entry still uses it" : $"{live} entries still use it";
+        var fix = live == 1 ? "Move it to another type first." : "Move them to another type first.";
 
         return children == 0
-            ? $"{name} can't be deleted because {uses}{where}. {fix}"
-            : $"{name} can't be deleted because {uses}{where}, and it still contains {Nested(children)}. {fix} "
+            ? $"{name} can't be deleted because {uses}. {fix}"
+            : $"{name} can't be deleted because {uses}, and it still contains {Nested(children)}. {fix} "
                 + (children == 1 ? "Move or delete that type too." : "Move or delete those types too.");
     }
 
@@ -716,7 +704,7 @@ public static class EntityTypeEndpoints
         CancellationToken cancellationToken,
         Guid? projectId = null) =>
         await db.EntityTypes.AsNoTracking().IgnoreQueryFilters()
-            .Where(type => type.UniverseId == universeId && type.ProjectId == projectId)
+            .Where(type => type.UniverseId == universeId && type.ProjectId == projectId && type.Tombstone == null)
             .ToDictionaryAsync(type => type.Id, type => type.ParentId, cancellationToken);
 
     private static IResult ParentMissing() =>
@@ -744,71 +732,31 @@ public static class EntityTypeEndpoints
             return Results.NotFound();
         }
 
-        // Entries in the Trash count. The foreign key is Restrict precisely so a type cannot
-        // be pulled out from under lore that is still restorable, and an entry that came back
-        // to a type that no longer exists would not be the entry the author threw away.
-        var users = await db.Entities
-            .Where(entity => entity.EntityTypeId == typeId)
-            .GroupBy(entity => entity.DeletedAt == null)
-            .Select(group => new { Live = group.Key, Count = group.Count() })
-            .ToListAsync(cancellationToken);
-
-        var live = users.Where(group => group.Live).Sum(group => group.Count);
-        var trashed = users.Where(group => !group.Live).Sum(group => group.Count);
-
-        // A type holding nested types is refused too - never deleted with them, and never leaving them promoted or moved
-        // somewhere the author did not choose. The key refuses it as well.
+        // Only live entries refuse here (#610): entries in the Trash keep a deleted type as a tombstone, so they stay
+        // recoverable. A type holding live nested types is refused too - never deleted with them, and never leaving them
+        // promoted or moved somewhere the author did not choose. Deleted nested types are the shared core's to judge.
+        var live = await db.Entities.CountAsync(entity => entity.EntityTypeId == typeId && entity.DeletedAt == null, cancellationToken);
         var children = await db.EntityTypes.CountAsync(
             type => type.UniverseId == universeId && type.ParentId == typeId,
             cancellationToken);
 
-        if (live + trashed + children > 0)
+        if (live + children > 0)
         {
             return Results.Problem(
                 title: "Type is in use",
-                detail: InUseDetail(entityType.Name, live, trashed, children),
+                detail: InUseDetail(entityType.Name, live, children),
                 statusCode: StatusCodes.Status409Conflict,
                 extensions: new Dictionary<string, object?>
                 {
                     ["code"] = TypeInUseCode,
                     ["liveCount"] = live,
-                    ["trashedCount"] = trashed,
                     ["childCount"] = children,
                 });
         }
 
-        // A link field on another type limited to this one would be left pointing at nothing. Named, so the author knows
-        // which field to change; one is enough to say what to do, and the count says how many. A field of this type that
-        // links to its own kind goes with it. An archived field counts and says so (Issue #39): its limit and links are kept.
-        var targeting = await db.EntityFieldDefinitions.AsNoTracking()
-            .Where(field => field.TargetEntityTypeId == typeId && field.EntityTypeId != typeId)
-            .OrderBy(field => field.EntityType!.Name)
-            .ThenBy(field => field.Name)
-            .Select(field => new { field.Name, TypeName = field.EntityType!.Name, Archived = field.ArchivedAt != null })
-            .ToListAsync(cancellationToken);
-
-        if (targeting.Count > 0)
-        {
-            var first = targeting[0];
-            var others = targeting.Count - 1;
-            return Results.Problem(
-                title: "Type is in use",
-                detail: $"{entityType.Name} can't be deleted because the field \"{first.Name}\"{ArchivedMark(first.Archived)} on {first.TypeName}"
-                    + (others == 0 ? string.Empty : others == 1 ? " and 1 other field" : $" and {others} other fields")
-                    + " can only link to it. Change those fields to allow another type first.",
-                statusCode: StatusCodes.Status409Conflict,
-                extensions: new Dictionary<string, object?>
-                {
-                    ["code"] = TypeTargetedCode,
-                    ["fieldCount"] = targeting.Count,
-                });
-        }
-
-        db.EntityTypes.Remove(entityType);
-        await db.SaveChangesAsync(cancellationToken);
+        var deleted = await EntityTypeTombstones.DeleteAsync(db, entityType, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-
-        return Results.NoContent();
+        return deleted;
     }
 
     private static async Task<IResult> AddFieldAsync(

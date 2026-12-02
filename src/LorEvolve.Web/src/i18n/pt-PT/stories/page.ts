@@ -88,6 +88,8 @@ const storiesPage: Dictionary['stories']['page'] = {
   railLabel: 'Sobre esta história',
   asideStructured:
     'Arcos e capítulos por ordem, e as cenas de cada um pela ordem em que são contadas. O momento em que cada uma acontece no universo nunca a desloca.',
+  asideChapters:
+    'Capítulos por ordem, e as cenas de cada um pela ordem em que são contadas. O momento em que cada uma acontece no universo nunca a desloca.',
   aside:
     'Pela ordem em que são contadas. O momento em que cada uma acontece no universo nunca a desloca.',
   empty: {

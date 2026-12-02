@@ -68,6 +68,7 @@ export function RelationshipSection({
     ...state,
     universeId,
     entityId,
+    canErase: access.permanentlyDelete,
     confirmLeave,
     reckonsInEras,
     custom,

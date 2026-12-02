@@ -4,6 +4,7 @@ import { ApiError } from '../lib/api'
 import { errorText } from '../lib/errorText'
 import { useAsyncRead } from '../lib/useAsyncRead'
 import { useFormSave } from '../lib/useFormSave'
+import { CanonStatus, type CanonStatusValue } from '../lore/types'
 import {
   getNode,
   NODE_CHANGED,
@@ -21,6 +22,9 @@ export interface NodeDraft {
   summary: string
   body: string
   script: PanelScript
+  canonStatus: CanonStatusValue
+  /** The lore entry it names (#665), as the picker holds it. */
+  canonEntity: { id: string; name: string } | null
 }
 
 const NO_DRAFT: NodeDraft = {
@@ -28,6 +32,8 @@ const NO_DRAFT: NodeDraft = {
   summary: '',
   body: '',
   script: { dialogue: '', caption: '', sfx: '', notes: '' },
+  canonStatus: CanonStatus.Draft,
+  canonEntity: null,
 }
 
 export const draftOf = (node: ProjectNodeDetail): NodeDraft => ({
@@ -35,6 +41,11 @@ export const draftOf = (node: ProjectNodeDetail): NodeDraft => ({
   summary: node.summary ?? '',
   body: node.body ?? '',
   script: scriptOf(node),
+  canonStatus: node.canonStatus,
+  canonEntity:
+    node.canonEntityId && node.canonEntityName
+      ? { id: node.canonEntityId, name: node.canonEntityName }
+      : null,
 })
 
 /**
@@ -44,18 +55,40 @@ export const draftOf = (node: ProjectNodeDetail): NodeDraft => ({
 export const nodeChangedCode = (error: unknown) =>
   error instanceof ApiError && error.code === NODE_CHANGED
 
-/** What a save changes. The title and summary go back as they were read unless given; a null script sends none. */
+/**
+ * What a save changes. The title and summary go back as they were read unless given; a null script sends none. An
+ * omitted status sends none, so the server keeps it (#598): panel cards and Script parts have no picker. The lore
+ * link goes back as read unless given (#665): the PUT replaces it, so a Script part's save keeps it.
+ */
 export interface NodeSaveFields {
   title?: string | null
   summary?: string | null
   body: string
   script: PanelScript | null
+  canonStatus?: CanonStatusValue
+  canonEntity?: NodeDraft['canonEntity']
 }
 
-/** The eight fields `saveNode` takes, over the version the node was read at (ADR 0043): the PUT replaces them all. */
+/**
+ * The link a save sends (#665). One whose entry is in the Trash shows as none and is kept, so restoring the entry
+ * brings it back; choosing an entry replaces it and clearing a shown one clears it.
+ */
+const linkOf = (node: ProjectNodeDetail, chosen: NodeSaveFields['canonEntity']) =>
+  chosen === undefined
+    ? node.canonEntityId
+    : (chosen?.id ?? (node.canonEntityName ? null : node.canonEntityId))
+
+/** The nine fields `saveNode` takes, over the version the node was read at (ADR 0043): the PUT replaces them all. */
 export function nodeSaveBody(
   node: ProjectNodeDetail,
-  { title = node.title, summary = node.summary, body, script }: NodeSaveFields,
+  {
+    title = node.title,
+    summary = node.summary,
+    body,
+    script,
+    canonStatus,
+    canonEntity,
+  }: NodeSaveFields,
 ): ProjectNodeUpdate {
   return {
     title,
@@ -66,6 +99,8 @@ export function nodeSaveBody(
     caption: script?.caption || null,
     sfx: script?.sfx || null,
     notes: script?.notes || null,
+    canonEntityId: linkOf(node, canonEntity),
+    ...(canonStatus === undefined ? {} : { canonStatus }),
   }
 }
 
@@ -119,6 +154,8 @@ export function useNodeEdit(
     (draft.title !== (node.title ?? '') ||
       draft.summary !== (node.summary ?? '') ||
       draft.body !== (node.body ?? '') ||
+      draft.canonStatus !== node.canonStatus ||
+      (draft.canonEntity?.id ?? null) !== (node.canonEntityName ? node.canonEntityId : null) ||
       PANEL_SCRIPT.some((part) => draft.script[part] !== (node[part] ?? '')))
 
   /** Saves `fields` over the node as read; `done` gets the saved node. Resolves `true` when it saved. */

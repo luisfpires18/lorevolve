@@ -3,10 +3,7 @@ import { Quoted } from '../components/NameList'
 import { CANON_LABELS } from '../lore/types'
 import { TrashBlock, TrashKind, type TrashItem, type TrashKindValue } from './types'
 
-/** A row's identity: an id is only unique within its kind. */
-export function keyOf(item: TrashItem) {
-  return `${item.kind}:${item.id}`
-}
+export { keyOf } from './bulkEraseRun'
 
 /** Where a row was, in the words the author knows it by. */
 export function whereItWas(item: TrashItem) {
@@ -15,6 +12,9 @@ export function whereItWas(item: TrashItem) {
       return (
         <>
           {item.entityTypeName ? <bdi>{item.entityTypeName}</bdi> : null}
+          {item.blockedBy === TrashBlock.TypeDeleted ? (
+            <span data-testid="trash-type-deleted"> ({t('data.trash.where.typeDeleted')})</span>
+          ) : null}
           {item.entityTypeName && item.canonStatus !== null ? ' · ' : null}
           {item.canonStatus === null ? null : CANON_LABELS[item.canonStatus]}
           {item.projectName ? (

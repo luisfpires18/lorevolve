@@ -15,11 +15,24 @@ public sealed class ProjectNode
 {
     public Guid Id { get; set; }
 
-    public Guid ProjectId { get; set; }
+    /// <summary>The owning project, or null for a node a Writing story owns (#616); exactly one owner is set.</summary>
+    public Guid? ProjectId { get; set; }
 
     public CreativeProject? Project { get; set; }
 
-    /// <summary>The node it sits under, or null for a root of the project's structure.</summary>
+    /// <summary>The owning Writing story (#616), for a node of a custom level below Beat.</summary>
+    public Guid? StoryId { get; set; }
+
+    public Stories.Story? Story { get; set; }
+
+    /// <summary>The beat a story node sits under (#616), set exactly when <see cref="StoryId"/> is. Every node of one
+    /// subtree carries its root's beat, so Trash, isolation and the beat's erase work in one predicate.</summary>
+    public Guid? BeatId { get; set; }
+
+    public Stories.SceneBeat? Beat { get; set; }
+
+    /// <summary>The node it sits under, or null for a root of the project's structure (directly under its beat for a
+    /// story node).</summary>
     public Guid? ParentId { get; set; }
 
     public ProjectNode? Parent { get; set; }
@@ -56,6 +69,13 @@ public sealed class ProjectNode
 
     /// <summary>The edit version (ADR 0043), as <see cref="ProjectEpisode.Version"/>.</summary>
     public int Version { get; set; } = 1;
+
+    /// <summary>How settled the author says this node is (#598), Lore's own lifecycle. One node only: never inherited.</summary>
+    public Lore.CanonStatus CanonStatus { get; set; } = Lore.CanonStatus.Draft;
+
+    /// <summary>The lore entry of its universe this node names (#665), or null. Deliberately not a foreign key, as
+    /// <see cref="ProjectPanel.CanonEntityId"/>: an erased entry leaves the id behind, which reads as no link.</summary>
+    public Guid? CanonEntityId { get; set; }
 }
 
 /// <summary>
@@ -109,4 +129,40 @@ public static class ProjectNodeImageKeys
 
     public static string Crop(Guid universeId, Guid projectId, Guid nodeId, Guid assetId, Guid cropId) =>
         $"{Prefix(universeId, projectId, nodeId, assetId)}/crop-{cropId:D}.webp";
+}
+
+/// <summary>
+/// One structure level a project defines for itself (#614): its key, its display label, its place and whether a parent
+/// may skip it. Stored only once the author changes the levels (#615); until then a project resolves to its format's
+/// defaults (<see cref="ProjectLevels"/>), whose ids are derived so a saved default keeps the id it was read with.
+/// </summary>
+public sealed class ProjectLevel
+{
+    public Guid Id { get; set; }
+
+    /// <summary>The owning project, or null for a Writing story's level (#616); exactly one owner is set.</summary>
+    public Guid? ProjectId { get; set; }
+
+    public CreativeProject? Project { get; set; }
+
+    /// <summary>The owning Writing story (#616).</summary>
+    public Guid? StoryId { get; set; }
+
+    public Stories.Story? Story { get; set; }
+
+    /// <summary>What <see cref="ProjectNode.Level"/> holds. Never changes; a rename changes <see cref="Label"/>.</summary>
+    public required string Key { get; set; }
+
+    /// <summary>The author's word for the level, or null for the built-in localized word.</summary>
+    public string? Label { get; set; }
+
+    /// <summary>Its place in the hierarchy, 0 at the top.</summary>
+    public int SortOrder { get; set; }
+
+    /// <summary>True when a parent may skip this level and hold the next one directly.</summary>
+    public bool IsOptional { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
 }

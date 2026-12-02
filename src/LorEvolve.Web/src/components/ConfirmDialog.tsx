@@ -14,6 +14,7 @@ import {
   failureText,
   settleConfirm,
   subscribeConfirm,
+  type ConfirmOutcome,
   type ConfirmRequest,
 } from '../lib/confirm'
 import { Button } from './Button'
@@ -26,7 +27,13 @@ export function ConfirmHost() {
 
 function ConfirmDialog({ request }: { request: ConfirmRequest }) {
   const { t } = useI18n()
-  const { options } = request
+  const { permanent } = request.options
+  const [stage, setStage] = useState<'trash' | 'permanent'>('trash')
+  // The second stage of a `permanent` question speaks for itself: its own words, the danger button, Cancel first.
+  const options =
+    stage === 'permanent' && permanent
+      ? { ...permanent, variant: 'destructive' as const, cancelLabel: undefined }
+      : request.options
   const variant = options.variant ?? 'neutral'
   const dialog = useRef<HTMLDialogElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
@@ -52,7 +59,7 @@ function ConfirmDialog({ request }: { request: ConfirmRequest }) {
     if (failure) confirmButton.current?.focus()
   }, [failure])
 
-  function finish(confirmed: boolean) {
+  function finish(confirmed: ConfirmOutcome) {
     // Closed before the focus moves: while it is open, everything under it is inert.
     dialog.current?.close()
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
@@ -70,7 +77,7 @@ function ConfirmDialog({ request }: { request: ConfirmRequest }) {
     setFailure(null)
     try {
       await options.action()
-      finish(true)
+      finish(stage === 'permanent' ? 'erased' : true)
     } catch (error: unknown) {
       setFailure(failureText(error, options.failure))
       running.current = false
@@ -79,7 +86,13 @@ function ConfirmDialog({ request }: { request: ConfirmRequest }) {
   }
 
   function cancel() {
-    if (!running.current) finish(false)
+    // Cancelling after the move to the Trash went through still answers "moved", so the screen shows it gone.
+    if (!running.current) finish(stage === 'permanent' && permanent?.trashed?.() === true)
+  }
+
+  function askPermanent() {
+    setFailure(null)
+    setStage('permanent')
   }
 
   // Escape is taken on its key press, as the drawers take it (see `useDrawerGuard`): a browser may refuse to let a
@@ -151,6 +164,16 @@ function ConfirmDialog({ request }: { request: ConfirmRequest }) {
           >
             {options.cancelLabel ?? t('shell.confirm.cancel')}
           </Button>
+          {permanent && stage === 'trash' ? (
+            <Button
+              tone="danger"
+              disabled={busy}
+              onClick={askPermanent}
+              data-testid="confirm-dialog-permanent"
+            >
+              {t('shell.confirm.permanent.open')}
+            </Button>
+          ) : null}
         </div>
       </div>
     </dialog>

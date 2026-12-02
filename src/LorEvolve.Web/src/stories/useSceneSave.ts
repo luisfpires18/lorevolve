@@ -1,6 +1,7 @@
 import { isChangedElsewhere } from '../lib/editConflict'
 import { useFormSave } from '../lib/useFormSave'
 import { createScene, SCENE_CHANGED, updateScene } from './api'
+import { PROJECT_STRUCTURE_CONFLICT } from '../projectEntities/levels'
 import { suggestSceneChanges } from '../suggestions/api'
 import { inputOf, type SceneDraft } from './sceneDraft'
 import type { Scene } from './types'
@@ -37,6 +38,9 @@ export function useSceneSave({
 }) {
   const form = useFormSave({
     refusal: (error) => {
+      // A beat taken out of the scene still holds nodes of a custom level (#599): the scene is not saved.
+      if (isChangedElsewhere(error, PROJECT_STRUCTURE_CONFLICT))
+        return t('stories.sceneForm.nodes.beatHoldsNodes')
       if (!isChangedElsewhere(error, SCENE_CHANGED)) return false
       setConflict(true)
       return true

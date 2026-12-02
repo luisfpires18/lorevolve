@@ -6,6 +6,7 @@ import type { Chronology } from '../chronology/types'
 import { useDraftForm } from '../lib/useDraftForm'
 import { Drawer } from './Drawer'
 import { useI18n } from '../i18n'
+import { useStoryLevels } from '../stories/useStoryLevels'
 import { getScene } from '../stories/api'
 import { beatKey } from '../stories/beats'
 import { draftFrom, inputOf, sceneChangesIn, type SceneDraft } from '../stories/sceneDraft'
@@ -57,6 +58,7 @@ export function SceneForm({
   startWithBeat = false,
 }: SceneFormProps) {
   const { t } = useI18n()
+  const { text } = useStoryLevels()
   const suggesting = onSuggested !== undefined && scene !== null
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLInputElement>(null)
@@ -131,11 +133,11 @@ export function SceneForm({
       eyebrow={
         scene
           ? suggesting
-            ? t('stories.sceneForm.eyebrowSuggesting')
-            : t('stories.sceneForm.eyebrowEditing')
+            ? text('suggesting', 'scene', t('stories.sceneForm.eyebrowSuggesting'))
+            : text('drawerEdit', 'scene', t('stories.sceneForm.eyebrowEditing'))
           : null
       }
-      title={scene ? scene.title : t('stories.sceneForm.newTitle')}
+      title={scene ? scene.title : text('drawerNew', 'scene', t('stories.sceneForm.newTitle'))}
       dialogRef={dialog}
       isDirty={isDirty}
       leaveMessage={
@@ -162,7 +164,7 @@ export function SceneForm({
           ? t('stories.sceneForm.sendSuggestion')
           : scene
             ? t('stories.sceneForm.save')
-            : t('stories.sceneForm.add'),
+            : text('add', 'scene', t('stories.sceneForm.add')),
         busyLabel: suggesting
           ? t('stories.sceneForm.sending')
           : scene

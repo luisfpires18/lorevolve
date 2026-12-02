@@ -47,6 +47,11 @@ const entityTypesPage = {
   movedDown: 'Moved “{name}” down.',
   deleteTitle: 'Delete the type “{name}”?',
   deleteMessage: 'No entry uses it. This cannot be undone.',
+  deleteMessageTrashed: {
+    one: 'Its 1 entry in the Trash stays there under this name. Restoring it asks you to choose another type. This cannot be undone.',
+    other:
+      'Its {n} entries in the Trash stay there under this name. Restoring one asks you to choose another type. This cannot be undone.',
+  },
   deleteConfirm: 'Delete type',
   deleted: 'Deleted the type “{name}”.',
   deleteFailed: 'That type could not be deleted.',
@@ -89,6 +94,18 @@ const entityTypesPage = {
   deleteType: 'Delete type',
   showEntries: 'Show its entries in Lore',
   openTrash: 'Open the Trash',
+  showNestedOf: {
+    one: 'Show 1 type nested directly in {name}',
+    other: 'Show {n} types nested directly in {name}',
+  },
+  hideNestedOf: {
+    one: 'Hide 1 type nested directly in {name}',
+    other: 'Hide {n} types nested directly in {name}',
+  },
+  search: {
+    label: 'Find a type',
+    none: 'No type matches “{term}”.',
+  },
   nested: {
     one: '+ {n} nested type',
     other: '+ {n} nested types',
@@ -121,33 +138,13 @@ const entityTypesPage = {
       one: "{name} can't be deleted because 1 entry still uses it.",
       other: "{name} can't be deleted because {n} entries still use it.",
     },
-    reasonAll: {
-      one: "{name} can't be deleted because 1 entry still uses it, and it is in the Trash.",
-      other: "{name} can't be deleted because {n} entries still use it, all of them in the Trash.",
-    },
-    reasonSome: {
-      other:
-        "{name} can't be deleted because {n} entries still use it, {trashed} of them in the Trash.",
-    },
     reasonNestedNone: {
       one: "{name} can't be deleted because 1 entry still uses it, and it still contains {nested}.",
       other:
         "{name} can't be deleted because {n} entries still use it, and it still contains {nested}.",
     },
-    reasonNestedAll: {
-      one: "{name} can't be deleted because 1 entry still uses it, and it is in the Trash, and it still contains {nested}.",
-      other:
-        "{name} can't be deleted because {n} entries still use it, all of them in the Trash, and it still contains {nested}.",
-    },
-    reasonNestedSome: {
-      other:
-        "{name} can't be deleted because {n} entries still use it, {trashed} of them in the Trash, and it still contains {nested}.",
-    },
     fixOne: 'Move it to another type first.',
-    fixOneTrashed: 'Restore it from the Trash, then move it to another type.',
     fixMany: 'Move them to another type first.',
-    fixManyTrashed:
-      'Move them to another type first; an entry in the Trash has to be restored before it can be moved.',
     tail: {
       one: 'Move or delete that type too.',
       other: 'Move or delete those types too.',

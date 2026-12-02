@@ -74,7 +74,7 @@ public enum EntityFieldSemantic
 /// Types carry presentation hints, their field definitions and one explicit capability,
 /// <see cref="FamilyTreeEligible"/>.
 /// </summary>
-public sealed class EntityType
+public sealed partial class EntityType
 {
     public Guid Id { get; set; }
 

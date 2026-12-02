@@ -24,7 +24,7 @@ claim. A read cell holds the MCP tools that read the domain; a write cell holds 
 | `read-only-by-design` | A read exists; writing is never direct. The write path is `propose_changes`, or the web app. |
 | `person-only` | Deliberately outside the MCP surface: the decision is a person's, never an app's. Collaborators, invitations, publishing, approving a staged change, accepting a suggestion, review comments, backups, canon findings, and deciding a finding or a submitted claim. |
 | `media-bytes` | Picture bytes, not data. A lore picture is fetched by `get_lore_image`; everything else is served at its own address to a signed-in person. |
-| `live-only` | An app reads what is live. History, revisions and the Trash are not on the MCP surface. |
+| `live-only` | An app reads what is live. History, revisions and the Trash (its restores and, since #610, the type recovery of an entry whose type was deleted) are not on the MCP surface. |
 
 `get_change_options` appears as the read for schema-shaped domains because that is where an app reads their real ids
 before proposing against them, which is the only read of them MCP offers.
@@ -93,7 +93,7 @@ universe only.
 | A project's entries | `entities` | `list_project_entries`, `get_project_entry` | `ProjectEntry` |
 | A project entry's history | `entities/revisions` | `live-only` | `live-only` |
 | A project's own types | `entity-types` | `get_project_schema` | `ProjectType`, `ProjectField` |
-| A project's structure | `seasons`, `structure`, `structure/move` | `get_project_structure` | `read-only-by-design` |
+| A project's structure | `seasons`, `structure`, `structure/move`, `levels` | `get_project_structure` | `read-only-by-design` |
 | A comic page's or panel's picture | `structure/image` | `media-bytes` | `media-bytes` |
 | A project's cover | `cover` | `media-bytes` | `media-bytes` |
 
@@ -131,7 +131,7 @@ A status is `implemented`, `in progress` (work open on a branch) or `missing`. N
 | `get_lore_image` | One lore picture, as bytes the client can show. | implemented | Also a project entry's picture and an image field's picture; the field's crop is its thumbnail. |
 | `browse_timeline` | The timeline, a page at a time. | implemented | |
 | `get_timeline_moment` | One timeline moment with its participants and stories. | implemented | |
-| `get_story` | One story's structure: premise, status, arcs, chapters and scenes. | implemented | |
+| `get_story` | One story's structure: premise, status, arcs, chapters and scenes, plus the story's configured `levels` and the nodes of its custom levels (capped, no body text), each with its own `canonStatus`. | implemented | |
 | `get_arc` | One plot arc and its chapters in reading order. | implemented | |
 | `get_scene` | One scene without its prose: story, chapter, summary, notes, point of view, world date and linked lore. | implemented | |
 | `read_scene_manuscript` | A scene's manuscript, in bounded chunks. | implemented | |
@@ -145,7 +145,7 @@ A status is `implemented`, `in progress` (work open on a branch) or `missing`. N
 | `get_project_schema` | A project's own types and their fields. | implemented | |
 | `list_project_entries` | A project's entries, a page at a time. | implemented | |
 | `get_project_entry` | One project entry with its field values and the lore entry it stands for. | implemented | |
-| `get_project_structure` | How a project is laid out, in the author's order: seasons and episodes, sequences and scenes, or chapters. | implemented | |
+| `get_project_structure` | How a project is laid out, in the author's order: seasons and episodes, sequences and scenes, or chapters, plus the project's configured `levels` (`[]` for a kind with no node structure); each node carries its own `canonStatus` and the lore entry it names, `canonEntityId` (#665). | implemented | |
 | `get_project_script` | One episode's, scene's or chapter's script, whole. | implemented | |
 | `list_world_logic_rules` | World rules and rule definitions, both kinds, a page at a time. | implemented | |
 | `get_world_logic_rule` | One rule with its condition, exceptions and dependencies. | implemented | |

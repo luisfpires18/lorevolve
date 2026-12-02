@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react'
 import { ActionMenuItem } from '../ActionMenu'
+import { CanonBadge } from '../CanonBadge'
 import { TypeRow } from '../TypeRow'
 import { TypeRowActions } from '../TypeRowActions'
 import { useFold } from '../fold'
 import {
   addableLevels,
+  beatMoveTargets,
   childrenOf,
   moveNode,
   moveTargets,
   type ProjectNodeSummary,
   type ProjectStructureTree,
 } from '../../projectEntities/structure'
-import { capital, levelWord, nameOf } from '../../projectEntities/levelWords'
+import { capital, levelNames, nameOf } from '../../projectEntities/levelWords'
 import { t, useI18n } from '../../i18n'
 import type { Dispatch, SetStateAction } from 'react'
 import { NewButton } from '../NewButton'
@@ -22,22 +24,39 @@ type OutlineBranchProps = {
   depth?: number
   projectId: string
   tree: ProjectStructureTree
+  /** What each level is called; the tree's own names when absent. */
+  names?: (key: string) => string
+  /** Lists only the roots that hang under this Beat (a story's nodes, #616); every root of the tree when absent. */
+  rootBeatId?: string
+  /** Shows the tree without Add, move, edit or delete, for a reader. */
+  readOnly?: boolean
   busy: boolean
   setEditing: Dispatch<SetStateAction<string | null>>
   run: (work: () => Promise<unknown>) => void
-  add: (level: string, parentId: string | null) => void
+  add: (level: string, parentId: string | null, beatId?: string) => void
   remove: (current: ProjectStructureTree, node: ProjectNodeSummary) => Promise<void>
 }
 
 /** The nodes under one parent as a types list, each with its tools, and its own nodes below it. */
 export function OutlineBranch(props: OutlineBranchProps): ReactNode {
-  const { parentId, tree } = props
-  const nodes = childrenOf(tree, parentId)
+  const { parentId, tree, rootBeatId } = props
+  const names = props.names ?? levelNames(tree.levels)
+  const nodes =
+    parentId === null && rootBeatId !== undefined
+      ? childrenOf(tree, null).filter((node) => node.beatId === rootBeatId)
+      : childrenOf(tree, parentId)
   if (nodes.length === 0) return null
   return (
     <ul className="types__list" data-testid={`project-outline-list-${parentId ?? 'root'}`}>
       {nodes.map((node, index) => (
-        <OutlineNode key={node.id} {...props} node={node} index={index} count={nodes.length} />
+        <OutlineNode
+          key={node.id}
+          {...props}
+          names={names}
+          node={node}
+          index={index}
+          count={nodes.length}
+        />
       ))}
     </ul>
   )
@@ -52,13 +71,61 @@ function OutlineNode({
   index,
   count,
   ...props
-}: OutlineBranchProps & { node: ProjectNodeSummary; index: number; count: number }) {
-  const { parentId, depth = 0, projectId, tree, busy, setEditing, run, add, remove } = props
+}: OutlineBranchProps & {
+  names: (key: string) => string
+  node: ProjectNodeSummary
+  index: number
+  count: number
+}) {
+  const {
+    parentId,
+    depth = 0,
+    projectId,
+    tree,
+    names,
+    readOnly,
+    busy,
+    setEditing,
+    run,
+    add,
+    remove,
+  } = props
+  // A root of a Beat's list stays under that Beat when it moves.
+  const beatId = parentId === null ? props.rootBeatId : undefined
   useI18n()
   const { open, setOpen, ref, bodyId } = useFold<HTMLLIElement>(true)
   const levels = addableLevels(tree, node.level)
   const leaf = levels.length === 0
-  const name = nameOf(node)
+  const name = nameOf(node, names)
+
+  // A story node moves only inside its own Beat: to its top or its nodes; another beat's are never offered.
+  const targets =
+    props.rootBeatId === undefined
+      ? moveTargets(tree, node)
+      : beatMoveTargets(tree, node, props.rootBeatId)
+  const moves = targets.map((target) => (
+    <ActionMenuItem
+      icon={FolderInput}
+      key={target?.id ?? 'root'}
+      disabled={busy}
+      testId={`project-node-move-${node.id}-${target?.id ?? 'root'}`}
+      onClick={() =>
+        // Moved to the end of its new list; the server clamps the place. The API reads it as an Int32, so its
+        // largest value: MAX_SAFE_INTEGER does not bind and the move was refused.
+        run(() =>
+          moveNode(projectId, node.id, {
+            place: 2_147_483_647,
+            parentId: target?.id ?? null,
+            beatId: target ? undefined : props.rootBeatId,
+          }),
+        )
+      }
+    >
+      {target
+        ? t('projects.structure.moveTo', { name: nameOf(target, names) })
+        : t('projects.structure.moveToTop')}
+    </ActionMenuItem>
+  ))
 
   return (
     <TypeRow
@@ -71,10 +138,11 @@ function OutlineNode({
         prefix: leaf ? undefined : index + 1,
       }}
       lead={leaf ? <span aria-hidden="true">{index + 1}</span> : undefined}
-      count={capital(levelWord(node.level))}
+      count={capital(names(node.level))}
+      badges={<CanonBadge status={node.canonStatus} testId={`project-node-canon-${node.id}`} />}
       actions={
         <>
-          {levels.map((level) => (
+          {(readOnly ? [] : levels).map((level) => (
             <NewButton
               key={level}
               tone="secondary"
@@ -82,19 +150,24 @@ function OutlineNode({
               data-testid={`project-node-add-${level}-${node.id}`}
               onClick={() => add(level, node.id)}
             >
-              {t('projects.structure.add', { level: levelWord(level) })}
+              {t('projects.structure.add', { level: names(level) })}
             </NewButton>
           ))}
           <TypeRowActions
             name={name}
-            sibling={{
-              index,
-              count,
-              busy,
-              to: (next) => run(() => moveNode(projectId, node.id, { place: next, parentId })),
-            }}
+            sibling={
+              readOnly
+                ? undefined
+                : {
+                    index,
+                    count,
+                    busy,
+                    to: (next) =>
+                      run(() => moveNode(projectId, node.id, { place: next, parentId, beatId })),
+                  }
+            }
             moveTestIds={{ up: `project-node-up-${node.id}`, down: `project-node-down-${node.id}` }}
-            onEdit={() => setEditing(node.id)}
+            onEdit={readOnly ? undefined : () => setEditing(node.id)}
             editTestId={`project-node-open-${node.id}`}
             fold={
               leaf
@@ -114,28 +187,8 @@ function OutlineNode({
               first: t('projects.common.alreadyFirst'),
               last: t('projects.common.alreadyLast'),
             }}
-            menuItems={moveTargets(tree, node).map((target) => (
-              <ActionMenuItem
-                icon={FolderInput}
-                key={target?.id ?? 'root'}
-                disabled={busy}
-                testId={`project-node-move-${node.id}-${target?.id ?? 'root'}`}
-                onClick={() =>
-                  // Moved to the end of its new list; the server clamps the place.
-                  run(() =>
-                    moveNode(projectId, node.id, {
-                      place: Number.MAX_SAFE_INTEGER,
-                      parentId: target?.id ?? null,
-                    }),
-                  )
-                }
-              >
-                {target
-                  ? t('projects.structure.moveTo', { name: nameOf(target) })
-                  : t('projects.structure.moveToTop')}
-              </ActionMenuItem>
-            ))}
-            onDelete={() => void remove(tree, node)}
+            menuItems={readOnly ? undefined : moves}
+            onDelete={readOnly ? undefined : () => void remove(tree, node)}
             deleteLabel={t('projects.structure.delete')}
             deleteDisabled={busy}
             deleteTestId={`project-node-delete-${node.id}`}

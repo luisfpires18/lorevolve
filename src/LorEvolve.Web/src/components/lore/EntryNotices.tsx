@@ -24,6 +24,7 @@ export function EntryNotices({
   isEditing,
   suggesting,
   message,
+  importOutcome,
   blocked,
   conflict,
   announcement,
@@ -42,6 +43,7 @@ export function EntryNotices({
   isEditing: boolean
   suggesting: boolean
   message: string | null
+  importOutcome: string | null
   blocked: CanonBlockingFinding[] | null
   conflict: boolean
   announcement: string
@@ -62,6 +64,12 @@ export function EntryNotices({
       ) : null}
 
       {message ? <FormMessage testId="entry-error">{message}</FormMessage> : null}
+
+      {importOutcome ? (
+        <Callout look="callout" as="p" role="status" testId="entry-import-outcome">
+          {importOutcome}
+        </Callout>
+      ) : null}
 
       {sent && !isEditing ? (
         <Callout look="callout" as="p" role="status" testId="suggestion-sent">

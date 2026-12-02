@@ -44,6 +44,13 @@ public sealed class LorEvolveApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public HttpMessageHandler? ClientMetadata { get; init; }
 
+    /// <summary>
+    /// What answers when the MCP picture tool fetches an <c>image_file</c> link, when a test sets it (read at call time, so a
+    /// shared host can change it between calls). Unset, a fetch fails: nothing in a test reaches the internet. The public-address
+    /// guard sits on the real socket handler, so a stub here replaces it.
+    /// </summary>
+    public HttpMessageHandler? ImageDownloads { get; set; }
+
     /// <summary>Open client registrations a minute. Tests register freely unless a test is about the limit.</summary>
     public int RegistrationsPerMinute { get; init; } = 100_000;
 
@@ -99,11 +106,19 @@ public sealed class LorEvolveApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
 
+            services.AddHttpClient(LorEvolveMcpEntryImageTools.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => new LateHandler(() => ImageDownloads));
+
             if (ClientMetadata is not null)
             {
                 services.AddHttpClient(ClientMetadataDocuments.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => ClientMetadata);
             }
         });
+    }
+
+    private sealed class LateHandler(Func<HttpMessageHandler?> target) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            new HttpMessageInvoker(target() ?? throw new HttpRequestException("No download stub is set."), disposeHandler: false).SendAsync(request, cancellationToken);
     }
 
     protected override void Dispose(bool disposing)

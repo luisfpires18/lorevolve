@@ -53,16 +53,16 @@ public sealed class LorEvolveMcpEntryImageTools(
     [McpMeta("openai/fileParams", JsonValue = """["image_file"]""")]
     [Description("Send a picture for one entry - a lore entry, or a project's entry such as a game's unit - for the person to review in LorEvolve. "
         + "Only when the person asked for it. It becomes the entry's profile picture, replacing the current one once approved, or one more picture in an appearance "
-        + "(appearance ids from get_change_options with loreId). Send the file as image_file, or as image_base64 if you can read its bytes. "
+        + "(appearance ids from get_change_options with loreId). Send the picture as image_file; image_base64 is a last resort for a client that already holds the bytes and cannot send a file. "
         + "For an entry you are creating, don't wait for it to be approved: in propose_changes, add an image change with entryRef set to the entry's change id, "
         + "then call this with proposal and change (that image change's id) instead of entry, and one approval creates the entry with its picture. "
-        + "PNG, JPEG or WebP, up to 8 MB. LorEvolve names the file after the entry, such as wolf.png. Nothing changes until the person approves it.")]
+        + "PNG, JPEG or WebP, up to 8 MB as a file, about 6 MB as base64. LorEvolve names the file after the entry, such as wolf.png. Nothing changes until the person approves it.")]
     public async Task<CallToolResult> ProposeEntryImageAsync(
         [Description("The entry's id, for an entry that exists. Leave it out when you give proposal and change.")] string? entry = null,
         [Description("Optional: an appearance of that entry, by id. Leave it out for the profile picture.")] string? appearance = null,
         [Description("Optional: one short line for the reviewer, such as \"Wolf, front view\".")] string? note = null,
         [Description("The picture, as a file.")] McpFileInput? image_file = null,
-        [Description("The picture's bytes in base64, when no file can be sent.")] string? image_base64 = null,
+        [Description("Last resort, only for a client that already holds the bytes and cannot send a file; never transcribe or write out the bytes of a picture you can only see. Up to about 6 MB.")] string? image_base64 = null,
         [Description("Optional: a pending proposal's id, from propose_changes, that holds an image change for this picture.")] string? proposal = null,
         [Description("With proposal: the image change's own id, as you gave it in propose_changes.")] string? change = null,
         CancellationToken cancellationToken = default)
@@ -240,7 +240,7 @@ public sealed class LorEvolveMcpEntryImageTools(
     {
         if (string.IsNullOrWhiteSpace(base64))
         {
-            return (null, "Send the picture as image_file or image_base64. Nothing was staged.");
+            return (null, "Send the picture as image_file, or image_base64 if you already hold its bytes. Nothing was staged.");
         }
 
         var data = base64.Trim();
@@ -272,7 +272,7 @@ public sealed class LorEvolveMcpEntryImageTools(
             using var response = await http.CreateClient(HttpClientName).GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                return (null, "The file link didn't give a file. It may have expired; send the picture again. Nothing was staged.");
+                return (null, "The file link didn't give a file. It may have expired; try the file again. Nothing was staged.");
             }
 
             if (response.Content.Headers.ContentLength > ImagePreparation.MaxUploadBytes)
@@ -300,7 +300,7 @@ public sealed class LorEvolveMcpEntryImageTools(
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            return (null, "The file couldn't be downloaded. Send the picture again. Nothing was staged.");
+            return (null, "The file couldn't be downloaded. Try the file again. Nothing was staged.");
         }
     }
 

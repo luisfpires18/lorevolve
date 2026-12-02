@@ -81,14 +81,34 @@ internal static class ProjectEntityImportMapping
                 }
             }
 
-            var optionIds = from.Kind is EntityFieldKind.Select or EntityFieldKind.MultiSelect
-                ? field.Select(value => value.Option?.Value)
-                    .OfType<string>()
-                    .Select(text => target.Options.FirstOrDefault(
-                        option => string.Equals(option.Value, text, StringComparison.OrdinalIgnoreCase))?.Id)
-                    .OfType<Guid>()
-                    .ToList()
-                : null;
+            List<Guid>? optionIds = null;
+
+            if (from.Kind is EntityFieldKind.Select or EntityFieldKind.MultiSelect)
+            {
+                optionIds = [];
+                var texts = field.Select(value => value.Option?.Value).OfType<string>().ToList();
+
+                foreach (var text in texts)
+                {
+                    var match = target.Options.FirstOrDefault(
+                        option => string.Equals(option.Value, text, StringComparison.OrdinalIgnoreCase));
+
+                    if (match is null)
+                    {
+                        skipped.Add($"{from.Name} ({text})");
+                    }
+                    else
+                    {
+                        optionIds.Add(match.Id);
+                    }
+                }
+
+                // Nothing matched: skip the field whole so the entry keeps its current choice.
+                if (texts.Count > 0 && optionIds.Count == 0)
+                {
+                    continue;
+                }
+            }
 
             inputs.Add(new FieldValueInput(
                 target.Id,

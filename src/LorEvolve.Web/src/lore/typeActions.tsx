@@ -15,6 +15,7 @@ export function typeActions({
   setGroups,
   refreshTypes,
   t,
+  tn,
   tx,
   types,
   setMessage,
@@ -35,7 +36,7 @@ export function typeActions({
     'universe' | 'setTypes' | 'setGroups' | 'refreshTypes'
   > &
   Pick<ReturnType<typeof typeSiblings>, 'siblingsOf'> &
-  Pick<ReturnType<typeof useI18n>, 't' | 'tx'>) {
+  Pick<ReturnType<typeof useI18n>, 't' | 'tn' | 'tx'>) {
   function report(error: unknown, fallback: string) {
     setMessage(error instanceof ApiError ? error.message : fallback)
   }
@@ -88,9 +89,9 @@ export function typeActions({
   }
 
   /**
-   * Deleting a type. A type any entry still uses - in Lore or in the Trash, since an entry there keeps its type - is not
-   * offered a confirmation it could only fail: the author is told, under the type, exactly what uses it and where to
-   * go. An unused type asks once, as every irreversible action in LorEvolve does, and is gone.
+   * Deleting a type. A type a live entry or a nested type still uses is not offered a confirmation it could only fail:
+   * the author is told, under the type, exactly what uses it. Otherwise it asks once, as every irreversible action in
+   * LorEvolve does, and is gone; entries in the Trash stay there and ask for another type when restored (#610).
    */
   async function removeType(type: EntityType) {
     setMessage(null)
@@ -99,16 +100,9 @@ export function typeActions({
 
     // Nested types hold it too: never deleted with it, never promoted or moved somewhere the author did not choose.
     const children = tree.byId.get(type.id)?.children.length ?? 0
-    if (type.entityCount > 0 || children > 0) {
-      setBlocked({
-        typeId: type.id,
-        text: inUseDetail(
-          type.name,
-          type.entityCount - type.trashedEntityCount,
-          type.trashedEntityCount,
-          children,
-        ),
-      })
+    const live = type.entityCount - type.trashedEntityCount
+    if (live > 0 || children > 0) {
+      setBlocked({ typeId: type.id, text: inUseDetail(type.name, live, children) })
       return
     }
 
@@ -133,7 +127,12 @@ export function typeActions({
     if (
       !(await confirmAction({
         title: <>{tx('entityTypes.page.deleteTitle', { name: <bdi>{type.name}</bdi> })}</>,
-        message: t('entityTypes.page.deleteMessage'),
+        message:
+          type.trashedEntityCount > 0
+            ? tn('entityTypes.page.deleteMessageTrashed', type.trashedEntityCount, {
+                n: type.trashedEntityCount,
+              })
+            : t('entityTypes.page.deleteMessage'),
         confirmLabel: t('entityTypes.page.deleteConfirm'),
         variant: 'destructive',
       }))

@@ -62,6 +62,8 @@ const shell: Dictionary['shell'] = {
     cancel: 'Cancelar',
     close: 'Fechar',
     done: 'Concluído',
+    selectAll: 'Selecionar tudo',
+    cleared: 'A lista mudou, por isso a seleção foi limpa.',
     discard: 'Descartar alterações',
     save: 'Guardar',
     moveUp: 'Mover para cima',
@@ -99,6 +101,21 @@ const shell: Dictionary['shell'] = {
     leave: {
       confirm: 'Sair sem guardar',
       cancel: 'Ficar',
+    },
+    permanent: {
+      open: 'Eliminar para sempre',
+      title: 'Eliminar {name} para sempre?',
+      message: 'É removido para sempre e não pode voltar da Reciclagem. Isto não se pode desfazer.',
+      confirm: 'Eliminar para sempre',
+      done: '“{title}” eliminado para sempre.',
+      busy: 'A eliminar…',
+      failed: 'Não foi possível eliminar para sempre.',
+      inTrash: 'Está na Reciclagem, onde o podes eliminar ou restaurar.',
+      holds: {
+        entry: 'O artigo, o histórico e as ligações',
+        story: 'Todos os capítulos, cenas e manuscritos',
+        scene: 'O manuscrito e as versões guardadas',
+      },
     },
   },
   api: {

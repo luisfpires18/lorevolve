@@ -9,6 +9,7 @@ import { PlainFieldsPanel } from '../lore/FieldsPanel'
 import { t, tn, useI18n } from '../../i18n'
 import { useId, type Dispatch, type SetStateAction } from 'react'
 import type { buildTypeTree } from '../../lore/typeTree'
+import type { TypeFold } from '../../lore/useTypeFold'
 
 type Tree = ReturnType<typeof buildTypeTree<ProjectEntityType>>
 
@@ -19,6 +20,7 @@ type Tree = ReturnType<typeof buildTypeTree<ProjectEntityType>>
 export function SchemaTypeItem({
   node,
   tree,
+  fold,
   projectId,
   busy,
   setBusy,
@@ -31,6 +33,7 @@ export function SchemaTypeItem({
 }: {
   node: Tree['ordered'][number]
   tree: Tree
+  fold: TypeFold
   projectId: string
   busy: boolean
   setBusy: Dispatch<SetStateAction<boolean>>
@@ -65,6 +68,7 @@ export function SchemaTypeItem({
         parent ? t('entityTypes.page.inside', { path: typePathLabel(parent) }) : undefined
       }
       depth={node.depth}
+      nested={fold.nestedOf(tree, node, `project-type-nested-${type.id}`)}
       testId={`project-type-${type.id}`}
       data-type-name={type.name}
       countTestId={`project-type-count-${type.id}`}

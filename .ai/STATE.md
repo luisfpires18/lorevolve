@@ -2,7 +2,7 @@
 
 - **Milestones moved (22 Nov 2026):** milestones now live on the GitHub Milestones page (https://github.com/luisfpires18/lorevolve/milestones); Issues are tasks only. The tracker Issue numbers below are closed, and each links to its Milestone. Start a run with "Run milestone M<n>."
 
-Current operational state only, as of 2026-11-23. Trim instead of appending: when work merges, delete its line here;
+Current operational state only, as of 2026-11-26. Trim instead of appending: when work merges, delete its line here;
 git history and ADRs keep the detail. History before this trim: `docs/history/state-archive-2026-10.md`.
 
 ## Pointers
@@ -20,7 +20,7 @@ git history and ADRs keep the detail. History before this trim: `docs/history/st
 
 - **PROD** https://lorevolve.com, version `1.0.0-alpha`, invite-only alpha. App Service `prod-lorevolve` on B1 in
   `rg-lorevolve-prod`, SQLite on `/home`, media in R2 `lorevolve-media-prod`. Search indexing off
-  (`PublicSite__AllowIndexing` unset) until launch. Last deploy: run 45254481389 on `master` `81d3026e`, succeeded (2026-11-23, release PR #587: the UI Polish milestone complete: detail and form fixes with the article h3 size restored (#582), placeholders off labelled inputs (#584), remaining pages (#585), summary (#586); no migration, no backend file). Health started 20:13 UTC. Earlier the same day: release PRs #581 (`05bc9dc1`) and #579 (`b1fcb745`).
+  (`PublicSite__AllowIndexing` unset) until launch. Last deploy: run 45814343096 on `master` `bb323a42`, succeeded (2026-11-26, release PR #595: AI change review describes game entries and shows changes as cards with details (#592); faster pipeline (#588), `.ai/checks.sh` gate (#590), shared templates (#593, #594); no migration). Health started 12:06 UTC. Previous: release PR #587 (`81d3026e`, 2026-11-23).
 - **DEV** https://dev-lorevolve.azurewebsites.net, F1 in `rg-lorevolve-dev`, media in R2 `lorevolve-media-dev`.
   Deploys automatically on every push to `dev` (`deploy-dev.yml`; shown version `0.1.N-dev`).
 - **Demo / alpha page** https://demo.lorevolve.com, deploys only from the `demo` branch, separate from `dev` and
@@ -41,12 +41,31 @@ git history and ADRs keep the detail. History before this trim: `docs/history/st
    only `master` may deploy to it. Never push, merge or deploy without the owner's explicit go-ahead.
 4. Deploy passes only when `/api/health`'s `startedUtc` is after the upload (up to 12 minutes), not on a bare 200.
 
-As of 2026-11-23 `master` is release PR #587 (`dev` at `1d1fc22d`); nothing merged on `dev` after that is released. `WEBSITE_RUN_FROM_PACKAGE=1` and
+As of 2026-11-26 `master` is release PR #595 (`dev` at `60e064c3`); nothing merged on `dev` after that is released. `WEBSITE_RUN_FROM_PACKAGE=1` and
 `SCM_MAX_ZIP_PACKAGE_COUNT=2` are set on DEV and PROD (2026-11-11), so a deploy no longer swaps files under the running app. The demo page (`demo` branch, live) has the plain hero, the four-step Frodo
 example and Literata. Still open there: the step 4 screenshot shows an empty scene, and an original showcase world is
 deferred.
 
 ## In flight
+- **#601 Comics on shared structure** (M16, plan PR #663; C1 #665 PR #672 done; C2 #666, C3, C4 open): `ProjectNodes.CanonEntityId` lore link (migration `AddProjectNodeCanonEntity`, backup format 64), panel card and drawer reuse `PanelLore`. Owner DEV check deferred to milestone end.
+- **#600 Cinema on shared structure** (M16, plan PR #664; C1 #669 PR #673 done; C2 #670, C3 #671 open): a Film or Series with no format resolves kind default levels (`ProjectLevels.RulesFor`), Cinema format changes that strand nodes are refused; no migration. Owner DEV checks after C3.
+- **#599 Writing workspace done** (M16, plan PR #654; #655 PR #659, #656 PR #660, #657 PR #661, #658 PR #662): story outlines use the author's level words, custom levels after Beat add nodes on each beat (`BeatNodes`, `OutlineBranch` by `rootBeatId`), a story without Arc lists chapters at the root; C4 fixed the Levels chip label, beat node alignment, the no-Arc note and the toolbar row. Record: `docs/design/writing-workspace-proposal.md`, captures on draft release `evidence-599-writing-workspace`; no API or migration; specs written, not run. Owner DEV checks in PR #662 (incl. words that do not follow renames yet).
+- **#597 Levels view done** (M16, #646 PR #648, #647 Writing stories, plan PR #644): Series, Film, Comic and story-backed Writing get a Levels view (story built-ins locked, custom levels after Beat, empty Arc removable); no API or migration; specs written, not run. Owner DEV checks: Writing default hierarchy and custom Speech level; rename a Comic level, try removing a populated Film level.
+- **#640 Trash bulk erase names** (M16, PR #642): the bulk Delete permanently question lists five rows then `and N more`, button reads `Delete N permanently`; owner DEV check incl. pt-PT; specs written, not run (milestone rule).
+- **#635 MCP picture upload** (M16, PR #641): `propose_entry_image` text ranks `image_file` first, base64 a last resort (about 6 MB, host 8 MiB body limit kept); no migration; owner DEV check (ChatGPT upload takes the file route) deferred to milestone end.
+- **#606 bulk permanent delete** (M16, PR #636): Lore and project entry selection bars gain owner-only Delete permanently (move then erase per chunk of 100, via the universe Trash); no migration. Owner DEV check: bar, confirmation names, partial lines, Editor sees none; `lore-bulk-permanent-delete.spec.ts` runs at close-out.
+- **#609 fold nested types** (M16, PR #629): Lore and project Types lists fold nested types (`NestedToggle`, `useTypeFold`) and search by name; no migration. Owner DEV check: fold, unfold and search a large hierarchy, desktop and phone; `type-hierarchy-fold.spec.ts` runs at close-out.
+- **#605 grid selection Select all** (M16, done: #625 ids endpoints, #626 hook and bar, #627 Lore, #628 Trash; plan PR #621): Lore, project entries and the Trash keep their selection across pages, Select all via `entities/ids` / `trash/keys`, bulk actions in chunks of 100 (`lore/trashSelectedRun.ts`, `trash/bulkEraseRun.ts`); a Trash 409 mid-run keeps the rest selected and reports erased, already gone, still selected. Owner checks deferred to milestone end: Select all and notice on a phone bar, Select all feel on a large universe, partial-failure wording (Lore and Trash, en and pt-PT), #628 screenshots.
+- **#610** (M16, PR #649 closes #639; #638 merged via PR #637, backup format 62): a type used only by trashed entries is tombstoned on delete (`entity_type_trash_blocked` for what only the Trash still needs), and the Trash recovery drawer (Move to existing type, Create another type, per-field mapping). Owner DEV check deferred to milestone end.
+- **#598 node status done** (M16, PR #645): structure nodes hold their own Idea / Draft / Canon status (migration `AddProjectNodeCanonStatus`, existing nodes Draft, backup format 63), picker in the node drawer, badge on outline rows; E2E case written, not run. Owner DEV check (pick Canon on an act, child stays Draft; backup restore) deferred to milestone end.
+- **#617** (M16, PR #643): MCP `get_project_structure` and `get_story` return configured `levels`; `get_story` lists custom-level nodes (cap 80); no migration. Owner DEV check (real MCP client on a customised Comic/Film and a story with a custom node) deferred to milestone end.
+- **#614** (M16, PR #618): project level definitions, table `ProjectLevels`, backup format 60; owner DEV check (film, series, comic outline unchanged; backup restore) deferred to milestone end.
+- **#616** (M16, PR #630): Writing story levels and custom nodes below Beat (migration `AddStoryStructureLevels`, backup format 62, beat ids on scene save); API only, UI is #599; owner DEV check (existing story opens intact) deferred to milestone end.
+- **#615** (M16, PR #623): levels API `GET`/`PUT`/`DELETE /api/projects/{id}/levels`, format change resets saved levels when nodes fit (ADR 0074 amended); no migration; owner DEV check (Film levels read, Structure pages unchanged) deferred to milestone end.
+- **M16 #604** (PR #613, branch `feat/permanent-delete-in-trash-dialogs`): single-item move-to-Trash dialogs offer Delete permanently to the owner (`permanentOption`, second destructive stage). Owner DEV checks: owner sees it on an entry, a scene, a relationship; an Editor sees none.
+- **#611 MCP image upload audit** (M16, PR #633): `image_file` costs 300 B in, 560 B out; `image_base64` puts the picture in the call (4.4 MB for 3 MB); Kestrel 8 MiB cap refuses base64 above ~6.3 MB (413) while the tool says 8 MB. Report `docs/architecture/audits/2026-12-01-mcp-image-upload-transport-audit.md`; fix in #635; guard `McpImageTransportBudgetTests`. Owner ChatGPT checks (which route was used, conversation length) deferred.
+- **#607 GameEntity lore import audit** (M16, PR #612): import works as coded; a starter lore entity copies nothing and the page says nothing. Report `docs/architecture/audits/2026-12-01-gameentity-lore-import-audit.md`; fix in #620.
+- **M16 #620** (PR #622, branch `fix/import-lore-entity-outcome`): Import lore entity now says what it did (status callout `entry-import-outcome`; select with no matching option skipped and named per option); owner check: pt-PT wording on DEV. Summary is not filled (settled no).
 - **UI Polish milestone** (https://github.com/luisfpires18/lorevolve/milestone/15): tasks #562 to #568 merged (PRs #573 to #585; redesign PR #571 closed unmerged), #569 is this close-out. On PROD via release #581: #573, #574, #575, #576, #578, #580. Only on DEV: #582, #584, #585, #569's close-out. Owner checks and four decisions: `docs/design/ui-polish-summary.md`.
 Checked 2026-11-22. Nothing from #456, #551 or #557 is in flight: all of it is merged and on PROD (release PR #559).
 

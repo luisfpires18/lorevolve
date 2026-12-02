@@ -94,6 +94,7 @@ const data: Dictionary['data'] = {
       timeline: 'Na linha do tempo',
       timelineStatus: 'Na linha do tempo · {status}',
       inStory: 'Em {story}',
+      typeDeleted: 'tipo eliminado',
     },
     blocked: {
       story:
@@ -135,12 +136,16 @@ const data: Dictionary['data'] = {
       gone: '{name} já não está na reciclagem, por isso nada foi eliminado.',
       deleteFailed: 'Não foi possível eliminar {name} agora. Tenta novamente.',
       deleted: 'Eliminado para sempre: {name}.',
+      stillInTrash: '{name} continua na Reciclagem.',
+      keptInHistory: 'Não guardado, continua legível no Histórico: {fields}.',
+      picturesDeleted: 'Imagens eliminadas: {fields}.',
       bulkDeleted: {
         one: '{n} item eliminado para sempre.',
         other: '{n} itens eliminados para sempre.',
       },
-      bulkChanged:
-        'A reciclagem mudou antes de estes itens poderem ser eliminados, por isso nada foi eliminado. Seleciona-os de novo.',
+      bulkChanged: 'A reciclagem mudou durante a eliminação, por isso esta parou.',
+      bulkStopped: 'Não foi possível eliminar o resto agora. Tenta novamente.',
+      bulkCounts: 'Eliminados: {erased}. Já não estavam: {gone}. Ainda selecionados: {left}.',
       bulkFailed:
         'Nada foi eliminado. Não foi possível eliminar os itens selecionados agora. Tenta novamente.',
     },
@@ -153,17 +158,54 @@ const data: Dictionary['data'] = {
       restoring: 'A restaurar…',
       erase: 'Eliminar para sempre…',
     },
+    recovery: {
+      eyebrow: 'Restaurar da Reciclagem',
+      title: 'Restaurar {name}',
+      deletedTitle: 'O tipo {type} foi eliminado.',
+      deletedText:
+        'Escolhe um tipo para esta entrada antes de ela voltar. Até a restaurares, fica na Reciclagem com tudo o que contém.',
+      how: 'Como restaurar',
+      move: 'Mover para um tipo existente',
+      create: 'Criar outro tipo',
+      type: 'Tipo',
+      chooseType: 'Escolhe um tipo',
+      newName: 'Nome do novo tipo',
+      newNameHint:
+        'O novo tipo recebe os campos do tipo eliminado. A entrada fica na Reciclagem até a restaurares.',
+      createType: 'Criar tipo',
+      creating: 'A criar…',
+      created: '{name} foi criado. Escolhe para onde vai cada campo.',
+      fields: 'Para onde vai cada campo',
+      fieldsHint: 'Os valores que não guardares continuam legíveis no Histórico da entrada.',
+      holds: 'Contém: {value}',
+      holdsPicture: 'Contém uma imagem.',
+      chooseField: 'Escolhe um campo',
+      drop: 'Não guardar',
+      nothingToMap: 'Não contém valores de campos, por isso não há nada a escolher.',
+      doubled: 'Dois campos vão para o mesmo campo. Escolhe um diferente para cada um.',
+      required:
+        'Campos obrigatórios que nada preenche: {fields}. Escolhe outro tipo, ou torna primeiro esses campos opcionais no ecrã Tipos.',
+      incompatible:
+        'O tipo escolhido não tem nenhum campo que possa guardar: {fields}. Escolha outro tipo, ou escolha Não guardar para eles.',
+      picturesLost: 'Restaurar elimina estas imagens para sempre: {fields}.',
+      loading: 'A ler o que contém…',
+      readFailed: 'Não foi possível ler o que esta entrada contém. Tenta novamente.',
+      createFailed: 'Não foi possível criar esse tipo.',
+      restoreFailed: 'Não foi possível restaurá-la. Continua na Reciclagem.',
+      restore: 'Restaurar',
+    },
     empty: {
       title: 'A reciclagem está vazia.',
       hint: 'Tudo o que removeres do teu lore, das tuas histórias ou das tuas regras do mundo fica aqui à espera.',
     },
     bar: {
-      hint: 'Seleciona linhas nesta página para as eliminar para sempre.',
+      hint: 'Seleciona linhas para as eliminar para sempre.',
       selected: '{n} selecionados',
       delete: 'Eliminar para sempre ({n})',
       deleteNone: 'Eliminar para sempre',
       selectPage: 'Selecionar página',
       clear: 'Limpar seleção',
+      selectAllFailed: 'Não foi possível selecionar todas as linhas agora. Tenta novamente.',
     },
     publish: {
       titleVisible: 'Restaurar {name} volta a torná-la pública.',
@@ -195,7 +237,7 @@ const data: Dictionary['data'] = {
       each: 'Cada {kind}:',
       cannotUndo: 'Isto não pode ser desfeito. Fica tudo eliminado para sempre.',
       deleting: 'A eliminar…',
-      delete: 'Eliminar para sempre',
+      delete: 'Eliminar {n} para sempre',
     },
   },
 }

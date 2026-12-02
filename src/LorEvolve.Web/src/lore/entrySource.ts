@@ -8,9 +8,10 @@ import {
   bulkTrashEntities,
   getEntity,
   listEntities,
+  listEntityIds,
   updateEntity,
 } from './api'
-import type { EntityDetail, EntityInput, EntityPage, EntityQuery } from './types'
+import type { EntityDetail, EntityInput, EntityPage, EntityQuery, EntryIds } from './types'
 import type { EntityType } from './typeDefinitions'
 import type { Chronology } from '../chronology/types'
 
@@ -20,6 +21,8 @@ export type EntrySource = {
   kind: 'lore' | 'project'
   get(id: string, signal?: AbortSignal): Promise<EntityDetail>
   list(query: EntityQuery, signal?: AbortSignal): Promise<EntityPage>
+  /** Every entry the query matches, no page or sort: what Select all selects. Only what the caller may move to the Trash. */
+  listIds(query: EntityQuery, signal?: AbortSignal): Promise<EntryIds>
   create(input: EntityInput): Promise<EntityDetail>
   /** `detail` is the entry as opened: a source whose input holds more than the form edits reads the rest from it. */
   save(id: string, input: EntityInput, detail: EntityDetail | null): Promise<EntityDetail>
@@ -49,6 +52,7 @@ export function loreSource(universeId: string): EntrySource {
     kind: 'lore',
     get: (id, signal) => getEntity(universeId, id, signal),
     list: (query, signal) => listEntities(universeId, query, signal),
+    listIds: (query, signal) => listEntityIds(universeId, query, signal),
     create: (input) => createEntity(universeId, input),
     save: (id, input) => updateEntity(universeId, id, input),
     remove: (id) => deleteEntity(universeId, id),

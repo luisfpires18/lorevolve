@@ -5,6 +5,7 @@ using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.Maps;
 using LorEvolve.Api.Features.Progression;
 using LorEvolve.Api.Features.Publishing;
+using LorEvolve.Api.Features.Restore;
 using LorEvolve.Api.Features.Systems;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +31,7 @@ namespace LorEvolve.Api.Features.Export;
 /// The same lore therefore produces the same bytes on any machine, which is what makes a
 /// backup diffable and what the determinism test asserts.
 /// </summary>
-public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
+public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
 {
     /// <summary>
     /// The document and the media list for one universe, or null when it does not exist. The
@@ -152,10 +153,14 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
             await SystemRulesAsync(universeId, cancellationToken),
             await DismissedFindingsAsync(universeId, cancellationToken),
             await TypeTemplatesAsync(universeId, cancellationToken),
-            await ProjectNodesAsync(universeId, nodeImages, cancellationToken),
+            await BackupProjectStructure.ExportNodesAsync(db, universeId, nodeImages, cancellationToken),
             await CinemaSagasAsync(universeId, cancellationToken),
             await ComicCollectionsAsync(universeId, cancellationToken),
-            await DismissedMachineFindingsAsync(universeId, cancellationToken));
+            await DismissedMachineFindingsAsync(universeId, cancellationToken),
+            await BackupProjectStructure.ExportLevelsAsync(db, universeId, cancellationToken),
+            await BackupStoryStructure.ExportLevelsAsync(db, universeId, cancellationToken),
+            await BackupStoryStructure.ExportNodesAsync(db, universeId, cancellationToken),
+            await BackupTypeTombstones.ExportAsync(db, universeId, cancellationToken));
 
         // Read-only, so there is nothing to commit; this just closes the snapshot.
         await transaction.CommitAsync(cancellationToken);
@@ -427,9 +432,8 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
     {
         // Both scopes: the universe's lore types and its projects' types, which travel with the projects themselves
         // (version 39). This is the one read that means to see past the query filter (#143).
-        var types = await db.EntityTypes.AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(type => type.UniverseId == universeId)
+        // A tombstoned type (#610) is exported too, with its schema: its trashed entries travel and need it.
+        var types = await db.EntityTypes.AsNoTracking().IgnoreQueryFilters().Where(type => type.UniverseId == universeId)
             .ToListAsync(cancellationToken);
 
         // IgnoreQueryFilters on each of these three as well, and not only on the types above: they reach the type
@@ -1445,48 +1449,6 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
     /// Nothing of the owning account travels: a restore makes each project the restoring account's, as it does the
     /// universe itself.
     /// </summary>
-    /// <summary>Every structure node of every project of this universe, flat (version 51, #290).</summary>
-    private async Task<IReadOnlyList<BackupProjectNode>> ProjectNodesAsync(
-        Guid universeId,
-        Dictionary<Guid, ProjectEntities.ProjectNodeImage> nodeImages,
-        CancellationToken cancellationToken) =>
-        [.. (await db.ProjectNodes.AsNoTracking()
-            .Where(node => node.Project!.UniverseId == universeId)
-            .OrderBy(node => node.ProjectId)
-            .ThenBy(node => node.ParentId)
-            .ThenBy(node => node.SortOrder)
-            .Select(node => new BackupProjectNode(
-                node.Id,
-                node.ProjectId,
-                node.ParentId,
-                node.Level,
-                node.Title,
-                node.Summary,
-                node.Body,
-                node.SortOrder,
-                node.CreatedAt,
-                node.UpdatedAt,
-                node.Dialogue,
-                node.Caption,
-                node.Sfx,
-                node.Notes,
-                null))
-            .ToListAsync(cancellationToken))
-            .Select(node => nodeImages.TryGetValue(node.Id, out var image)
-                ? node with
-                {
-                    Image = new BackupFieldImage(
-                        node.Id,
-                        image.FileName,
-                        image.ContentType,
-                        image.Width,
-                        image.Height,
-                        image.ByteSize,
-                        BackupArchive.NodeImageMediaPathFor(node.Id, image.ContentType),
-                        new BackupImageCrop(image.CropX, image.CropY, image.CropWidth, image.CropHeight)),
-                }
-                : node)];
-
     /// <summary>
     /// Every season of every project of this universe, each with its episodes and their scripts, in their own order
     /// (version 41, #145). No query filter stands in the way here: seasons are a project's own tables.
@@ -2017,62 +1979,6 @@ public sealed class UniverseBackupBuilder(LorEvolveDbContext db)
                 .Select(finding => new BackupDismissedFinding(
                     finding.RuleId!.Value,
                     finding.ProjectId,
-                    finding.Outcome,
-                    finding.ErrorCode,
-                    finding.RuleVersion,
-                    finding.SchemaVersion,
-                    finding.Rationale,
-                    finding.Evidence,
-                    Utc(finding.CreatedAt),
-                    Utc(finding.UpdatedAt))),
-        ];
-    }
-
-    /// <summary>
-    /// The machine findings the author dismissed (version 59, #360), carried as the rule dismissals are: what the
-    /// fingerprint was taken over, so a restore can take it again from the restored ids.
-    /// </summary>
-    private async Task<IReadOnlyList<BackupDismissedMachineFinding>> DismissedMachineFindingsAsync(
-        Guid universeId,
-        CancellationToken cancellationToken)
-    {
-        var dismissed = await db.WorldLogicFindingMachines.AsNoTracking()
-            .Where(link => link.Finding!.UniverseId == universeId
-                && link.Finding.Status == WorldLogicFindingStatus.Dismissed)
-            .Select(link => new
-            {
-                link.SystemId,
-                link.Finding!.ProjectId,
-                link.Check,
-                link.StateId,
-                link.SubjectId,
-                link.Value,
-                link.Finding.Outcome,
-                link.Finding.ErrorCode,
-                link.Finding.RuleVersion,
-                link.Finding.SchemaVersion,
-                link.Finding.Rationale,
-                link.Finding.Fingerprint,
-                link.Finding.CreatedAt,
-                link.Finding.UpdatedAt,
-                Evidence = link.Finding.Evidence
-                    .OrderBy(item => item.SortOrder)
-                    .Select(item => new BackupFindingEvidence(item.Source, item.SourceRowId, item.Role))
-                    .ToList(),
-            })
-            .ToListAsync(cancellationToken);
-
-        return
-        [
-            .. dismissed
-                .OrderBy(finding => finding.Fingerprint, StringComparer.Ordinal)
-                .Select(finding => new BackupDismissedMachineFinding(
-                    finding.SystemId,
-                    finding.ProjectId,
-                    finding.Check,
-                    finding.StateId,
-                    finding.SubjectId,
-                    finding.Value,
                     finding.Outcome,
                     finding.ErrorCode,
                     finding.RuleVersion,

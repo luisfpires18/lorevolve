@@ -44,6 +44,9 @@ public static class TrashEndpoints
 
         group.MapGet("/", ListAsync).WithName("ListTrash");
         group.MapPost("/{entityId:guid}/restore", RestoreAsync).WithName("RestoreTrashedEntity");
+        group.MapGet("/{entityId:guid}/type-recovery", TrashTypeRecovery.PreviewAsync).WithName("PreviewTrashTypeRecovery");
+        group.MapPost("/{entityId:guid}/type-recovery/type", TrashTypeRecovery.CreateTypeAsync).WithName("CreateTrashRecoveryType");
+        group.MapPost("/{entityId:guid}/type-recovery/restore", TrashTypeRecovery.RestoreAsync).WithName("RestoreTrashedEntityToType");
         group.MapPost("/stories/{storyId:guid}/restore", StoryContentRestore.RestoreStoryAsync)
             .WithName("RestoreTrashedStory");
         group.MapPost("/chapters/{chapterId:guid}/restore", StoryContentRestore.RestoreChapterAsync)
@@ -120,7 +123,7 @@ public static class TrashEndpoints
                 entity.Name,
                 entity.DeletedAt!.Value,
                 entity.EntityTypeId,
-                entity.EntityType!.Name,
+                entity.EntityType!.Tombstone != null ? entity.EntityType.Tombstone.OriginalName : entity.EntityType.Name,
                 entity.EntityType.Icon,
                 entity.EntityType.AccentColor,
                 entity.CanonStatus,
@@ -128,7 +131,7 @@ public static class TrashEndpoints
                 null,
                 null,
                 null,
-                TrashRestoreBlock.None,
+                entity.EntityType.Tombstone != null ? TrashRestoreBlock.TypeDeleted : TrashRestoreBlock.None,
                 entity.Visibility != ContentVisibility.Public
                     ? TrashRestorePublication.None
                     : universeIsPublic ? TrashRestorePublication.Visible : TrashRestorePublication.Hidden,
@@ -317,13 +320,9 @@ public static class TrashEndpoints
     /// is no partial restore, because there is nothing to restore in parts - one column moves.
     /// Medium and Low findings are recorded and block nothing, exactly as ADR 0012 says.
     ///
-    /// Nothing here revalidates the entry, and that is deliberate rather than an omission.
-    /// Every id the entry depends on is still resolvable by construction: its type cannot have
-    /// been deleted (the foreign key is <c>Restrict</c> and a trashed entry still counts as
-    /// using it), nor can a field definition holding one of its values or an option one of them
-    /// chose - all three deletions are refused while a value exists, and a trashed entry's
-    /// values are still values. So a restore puts back exactly the rows that were stored, and
-    /// the only thing that can refuse it is canon.
+    /// Nothing else revalidates the entry: no field or option holding one of its values can be deleted. Its type can be,
+    /// as a tombstone (#610), and then this restore refuses with 409 and the entry comes back only through the type
+    /// recovery routes (<see cref="TrashTypeRecovery"/>), into a type the author picks.
     /// </summary>
     private static async Task<IResult> RestoreAsync(
         Guid universeId,
@@ -367,14 +366,13 @@ public static class TrashEndpoints
             return Results.NotFound();
         }
 
-        // The whole restore. Everything the entry owns and everything that points at it never
-        // moved, so clearing the marker is what reconnects them - there is no graph to rebuild
-        // and therefore no half-rebuilt state to be left in.
-        //
-        // The name is not checked against anything. Entry names are not unique inside a
-        // universe and never have been (the index on UniverseId, Name is not unique), so an
-        // entry written while this one sat in the Trash cannot collide with it, and a restore
-        // never renames what the author wrote.
+        if (await TrashTypeRecovery.TypeDeletedAsync(db, entity.EntityTypeId, cancellationToken) is { } typeDeleted)
+        {
+            return typeDeleted;
+        }
+
+        // The whole restore: everything the entry owns and points at never moved, so clearing the marker reconnects it.
+        // The name is not checked: entry names are not unique in a universe, so nothing written since can collide.
         entity.DeletedAt = null;
         if (!keepPublication)
         {

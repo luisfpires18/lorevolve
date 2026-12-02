@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using static LorEvolve.Api.Tests.ArticleTestClient;
+using static LorEvolve.Api.Tests.CollaborationTestClient;
 using static LorEvolve.Api.Tests.IdeaTestClient;
 using static LorEvolve.Api.Tests.ManuscriptTestClient;
 using static LorEvolve.Api.Tests.PlotTestClient;
@@ -107,6 +108,21 @@ public sealed partial class TrashPermanentDeleteTests(LorEvolveApiFactory factor
         Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync(EntryRoute(universe.Id, entity))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync($"{TrashRoute(universe.Id)}/stories/{story}")).StatusCode);
         Assert.Equal(2, (await Trash(client, other.Id)).TotalCount);
+    }
+
+    [Fact]
+    public async Task An_Editor_can_move_to_the_Trash_but_is_refused_the_erase_afterwards()
+    {
+        // Issue #604: the dialog offers Delete permanently to the owner only; the server holds the line for the second call.
+        var w = await NewSharedWorld(_factory, "pdeditor");
+        var entity = await CreateEntity(w.Editor, w.U, "Editor's entry");
+
+        await Deleted(w.Editor, $"/api/universes/{w.U}/entities/{entity}");
+        await AssertDenied(await w.Editor.DeleteAsync(EntryRoute(w.U, entity)), "editor erase after trashing");
+
+        // Nothing was lost: it is still in the Trash, and the owner may erase it.
+        Assert.Contains((await Trash(w.Owner, w.U)).Items, item => item.Id == entity);
+        Assert.Equal(HttpStatusCode.NoContent, (await w.Owner.DeleteAsync(EntryRoute(w.U, entity))).StatusCode);
     }
 
     [Fact]
@@ -261,9 +277,6 @@ public sealed partial class TrashPermanentDeleteTests(LorEvolveApiFactory factor
 
         await Deleted(client, EntityPath(u, harbour.Id));
 
-        var typeInUse = await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}");
-        Assert.Equal(HttpStatusCode.Conflict, typeInUse.StatusCode);
-        Assert.Contains("entity_type_in_use", await typeInUse.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.Equal(
             HttpStatusCode.Conflict,
             (await client.DeleteAsync($"/api/universes/{u}/entity-types/{location}/fields/{climate}")).StatusCode);

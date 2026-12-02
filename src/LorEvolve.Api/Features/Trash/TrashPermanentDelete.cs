@@ -52,7 +52,7 @@ namespace LorEvolve.Api.Features.Trash;
 /// </summary>
 internal static class TrashPermanentDelete
 {
-    /// <summary>The most rows one bulk delete may name. A Trash page is at most 50; this leaves room without a second limit.</summary>
+    /// <summary>The most rows one bulk delete may name. A selection of any size goes in batches of this size.</summary>
     public const int BulkDeleteMaxItems = 100;
 
     /// <summary>The 409's code when a selected row is no longer in the Trash as what it was selected as.</summary>
@@ -412,6 +412,7 @@ internal static class TrashPermanentDelete
             await ForgetFindingsAsync(db, universeId, CanonSubjectKind.Relationship, relationshipIds, cancellationToken);
 
             await db.Entities.IgnoreQueryFilters().Where(entity => entries.Contains(entity.Id)).ExecuteDeleteAsync(cancellationToken);
+            await EntityTypeTombstones.PurgeUnusedAsync(db, universeId, cancellationToken); // a deleted type no entry needs now (#610)
         }
 
         // A story's cover goes with it in the cascade; its objects are swept after the commit.

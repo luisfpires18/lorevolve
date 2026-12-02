@@ -1,5 +1,5 @@
 import { apiFetch } from '../lib/api'
-import type { FieldImageRef } from '../lore/types'
+import type { CanonStatusValue, FieldImageRef } from '../lore/types'
 import type { ProjectStructureTree } from './structureTree'
 
 export * from './structureTree'
@@ -15,12 +15,16 @@ export type ProjectNodeDetail = {
   createdAt: string
   updatedAt: string
   version: number
+  canonStatus: CanonStatusValue
   /** A panel's script (#295); null on every other level. */
   dialogue: string | null
   caption: string | null
   sfx: string | null
   notes: string | null
   image: FieldImageRef | null
+  /** The lore entry it names (#665); its name is null once that entry is no longer live. */
+  canonEntityId: string | null
+  canonEntityName: string | null
 }
 
 export type ProjectNodeInput = {
@@ -30,6 +34,8 @@ export type ProjectNodeInput = {
   summary?: string | null
   body?: string | null
   place?: number | null
+  /** The Beat a story node hangs under (#616); absent for a project node. */
+  beatId?: string | null
 }
 
 export type ProjectNodeUpdate = {
@@ -41,6 +47,10 @@ export type ProjectNodeUpdate = {
   caption?: string | null
   sfx?: string | null
   notes?: string | null
+  /** Omitted keeps the node's status (#598). */
+  canonStatus?: CanonStatusValue
+  /** Replaced like the text (#665): null clears the lore link. */
+  canonEntityId: string | null
 }
 
 /** The code on the 409 a node save gets when it was saved somewhere else after it was opened here. */
@@ -77,7 +87,7 @@ export function deleteNode(projectId: string, nodeId: string) {
 export function moveNode(
   projectId: string,
   nodeId: string,
-  input: { place: number; parentId: string | null },
+  input: { place: number; parentId: string | null; beatId?: string | null },
 ) {
   return apiFetch<void>(`${base(projectId)}/${nodeId}/move`, {
     method: 'POST',

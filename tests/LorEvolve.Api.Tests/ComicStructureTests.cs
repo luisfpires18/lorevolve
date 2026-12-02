@@ -128,8 +128,10 @@ public sealed class ComicStructureTests(LorEvolveApiFactory factory) : IClassFix
         var film = await NewProject(client, universe.Id, "short-film", ProjectKind.Film);
         await Add(client, film.Id, "scene");
 
-        var saved = await Save(client, film, "feature-film");
-        Assert.Equal("feature-film", saved.Format);
+        // Since #600 a Cinema format change that strands a node is refused too; one that fits goes ahead.
+        await Refused(await Put(client, film, "feature-film"));
+        var saved = await Save(client, film, "special");
+        Assert.Equal("special", saved.Format);
     }
 
     private static async Task Refused(HttpResponseMessage response)

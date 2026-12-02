@@ -18,7 +18,16 @@ const projectsEntries: Dictionary['projects']['entries'] = {
     emptyNone: 'O Lore ainda não tem entidades.',
     add: 'Importar',
     failed: 'Não foi possível importar esta entidade do Lore.',
-    skipped: 'Importado de {name}. Não importado: {fields}.',
+    done: 'Importado de {name}: {fields}.',
+    doneSkipped: 'Importado de {name}: {fields}. Não importado: {skipped}.',
+    nothing:
+      'Não foi importado nada de {name}. Só se copiam os valores de campos com o mesmo nome e tipo que um dos campos deste registo.',
+    nothingSkipped:
+      'Não foi importado nada de {name}. Não importado: {skipped}. Só se copiam os valores de campos com o mesmo nome e tipo que um dos campos deste registo.',
+    changedElsewhere:
+      'Este registo mudou depois de o abrires, por isso não foi importado nada. Agora mostra a versão mais recente. Tenta importar outra vez se ainda quiseres.',
+    changedElsewhereStale:
+      'Este registo mudou depois de o abrires, por isso não foi importado nada. Recarrega a página para ver a versão mais recente e tenta importar outra vez.',
   },
 }
 

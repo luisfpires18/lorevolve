@@ -138,6 +138,58 @@ public sealed class McpToolTests(McpToolFixture fixture) : IClassFixture<McpTool
         Assert.Equal("Ash Vale", link.GetProperty("related").GetProperty("name").GetString());
     }
 
+    /// <summary>A story read lists its levels and only the nodes of its custom levels that are live and its own (#617).</summary>
+    [Fact]
+    public async Task A_story_lists_its_levels_and_its_live_custom_nodes_only()
+    {
+        var u = W.U;
+        var story = await CreateStory(W.Owner, u, "Level Tale");
+        var other = await CreateStory(W.Owner, u, "Other Tale");
+        await using var client = await SdkClient(Api, u, fixture.Viewer.AccessToken);
+        var args = new Dictionary<string, object?> { ["storyId"] = story.ToString() };
+
+        var defaults = await Call(client, "get_story", args);
+        Assert.Equal(["arc", "chapter", "scene", "beat"], defaults.GetProperty("levels").EnumerateArray().Select(level => level.GetProperty("key").GetString()));
+        Assert.Empty(defaults.GetProperty("nodes").EnumerateArray());
+        Assert.False(defaults.GetProperty("moreNodes").GetBoolean());
+
+        await StoryStructureTestClient.SaveCustom(W.Owner, story, "speech");
+        await StoryStructureTestClient.SaveCustom(W.Owner, other, "speech");
+        var (live, liveBeats) = await StoryStructureTestClient.SceneWithBeats(W.Owner, u, story, "Hall", "One");
+        var (gone, goneBeats) = await StoryStructureTestClient.SceneWithBeats(W.Owner, u, story, "Cellar", "One");
+        var (_, otherBeats) = await StoryStructureTestClient.SceneWithBeats(W.Owner, u, other, "Elsewhere", "One");
+        var node = await StoryStructureTestClient.Node(W.Owner, story, "speech", liveBeats[0], title: "Greeting");
+        await StoryStructureTestClient.Node(W.Owner, story, "speech", goneBeats[0], title: "Hidden");
+        await StoryStructureTestClient.Node(W.Owner, other, "speech", otherBeats[0], title: "Foreign");
+        Assert.NotEqual(live, gone);
+        await W.Owner.DeleteAsync($"/api/universes/{u}/stories/{story}/scenes/{gone}");
+
+        var read = await Call(client, "get_story", args);
+        Assert.Equal("speech", read.GetProperty("levels").EnumerateArray().Last().GetProperty("key").GetString());
+        var listed = Assert.Single(read.GetProperty("nodes").EnumerateArray());
+        Assert.Equal(node.Id, listed.GetProperty("id").GetGuid());
+        Assert.Equal(liveBeats[0], listed.GetProperty("beatId").GetGuid());
+        Assert.Equal("Greeting", listed.GetProperty("title").GetString());
+        Assert.False(listed.TryGetProperty("body", out _));
+    }
+
+    [Fact]
+    public async Task A_story_caps_its_custom_nodes_and_says_there_are_more()
+    {
+        var story = await CreateStory(W.Owner, W.U, "Crowd Tale");
+        await StoryStructureTestClient.SaveCustom(W.Owner, story, "speech");
+        var (_, beats) = await StoryStructureTestClient.SceneWithBeats(W.Owner, W.U, story, "Hall", "One");
+        for (var count = 0; count <= 80; count++)
+        {
+            await StoryStructureTestClient.Node(W.Owner, story, "speech", beats[0]);
+        }
+
+        await using var client = await SdkClient(Api, W.U, fixture.Viewer.AccessToken);
+        var read = await Call(client, "get_story", new() { ["storyId"] = story.ToString() });
+        Assert.Equal(80, read.GetProperty("nodes").GetArrayLength());
+        Assert.True(read.GetProperty("moreNodes").GetBoolean());
+    }
+
     [Fact]
     public async Task Stories_scenes_and_the_timeline_read_without_prose()
     {

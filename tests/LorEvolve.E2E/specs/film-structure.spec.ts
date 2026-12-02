@@ -105,7 +105,7 @@ test('a feature film outline adds, reorders, edits and keeps it all after a relo
   await expect(page.getByTestId('project-node-body')).toHaveValue('EXT. SHORE - DAY')
 })
 
-test('a short film starts at scenes and a film with no format keeps its sequences', async ({
+test('a short film starts at scenes and a film with no format starts at sequences', async ({
   page,
 }) => {
   await signUp(page)
@@ -123,6 +123,45 @@ test('a short film starts at scenes and a film with no format keeps its sequence
 
   const legacy = await newFilm(page, world.id, null)
   await page.goto(`/app/universes/${world.id}/projects/${legacy}/structure`)
-  await expect(page.getByTestId('project-seasons')).toBeVisible()
-  await expect(page.getByTestId('project-outline')).toHaveCount(0)
+  const plain = page.getByTestId('project-outline')
+  await expect(plain.getByTestId('project-node-add-sequence')).toBeVisible()
+  await expect(plain.getByTestId('project-node-add-act')).toHaveCount(0)
+  await expect(page.getByTestId('project-outline-earlier')).toHaveCount(0)
+})
+
+test('a node takes its own status in the drawer and its child keeps Draft (#598)', async ({
+  page,
+}) => {
+  await signUp(page)
+  const world = (await (
+    await page.request.post('/api/universes', {
+      data: { name: unique('Statusworld '), description: null },
+    })
+  ).json()) as { id: string }
+  const film = await newFilm(page, world.id, 'feature-film')
+  const node = async (data: object) => {
+    const response = await page.request.post(`/api/projects/${film}/structure`, { data })
+    expect(response.ok()).toBe(true)
+    return ((await response.json()) as { id: string }).id
+  }
+  const act = await node({ level: 'act', title: 'Act One' })
+  const scene = await node({ level: 'scene', parentId: act, title: 'Arrival' })
+
+  await page.goto(`/app/universes/${world.id}/projects/${film}/structure`)
+  const outline = page.getByTestId('project-outline')
+  await expect(outline.getByTestId(`project-node-canon-${act}`)).toHaveText('Draft')
+
+  await outline
+    .getByTestId(`project-node-${act}`)
+    .getByRole('button', { name: 'Edit' })
+    .first()
+    .click()
+  const editor = page.getByTestId('project-node-editor')
+  await editor.getByTestId('project-node-canon-canon').click()
+  await editor.getByTestId('project-node-save').click()
+  await expect(editor).toBeHidden()
+
+  await page.reload()
+  await expect(outline.getByTestId(`project-node-canon-${act}`)).toHaveText('Canon')
+  await expect(outline.getByTestId(`project-node-canon-${scene}`)).toHaveText('Draft')
 })

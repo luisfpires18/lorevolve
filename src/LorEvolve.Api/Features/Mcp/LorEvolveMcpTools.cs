@@ -127,7 +127,8 @@ public sealed class LorEvolveMcpTools(LorEvolveDbContext db, McpCaller caller)
 
     [McpServerTool(Name = "get_story", Title = "Read a story's structure", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Read one story's structure: its premise and status, its arcs, its chapters - each naming its arc - and its scenes "
-        + "in reading order with short summaries and their beats. No manuscript prose.")]
+        + "in reading order with short summaries and their beats, the story's configured levels (id, key, label, order; a missing label "
+        + "means the built-in word) and the nodes of its custom levels below Beat, capped. No manuscript prose.")]
     public async Task<CallToolResult> GetStoryAsync(
         [Description("The story's id, exactly as a result gave it.")] string storyId,
         CancellationToken cancellationToken) =>

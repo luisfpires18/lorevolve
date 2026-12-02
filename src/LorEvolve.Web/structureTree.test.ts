@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   addableLevels,
+  beatMoveTargets,
   childrenOf,
   descendantCount,
   moveTargets,
@@ -82,4 +83,37 @@ test('a node moves only where its level is allowed, never into itself, and not t
     moveTargets(short, beat).map((each) => each?.id ?? 'root'),
     ['s2'],
   )
+})
+
+test("a story node moves inside its own beat only, to the beat's top when the beat may hold it", () => {
+  const on = (
+    id: string,
+    level: string,
+    parentId: string | null,
+    beatId: string,
+    sortOrder = 0,
+  ) => ({
+    ...node(id, level, parentId, sortOrder),
+    beatId,
+  })
+  const story = {
+    format: 'writing',
+    roots: ['arc', 'chapter'],
+    // Speech may be skipped, so a beat holds a Line too.
+    children: { beat: ['speech', 'line'], speech: ['line'], line: [] },
+    nodes: [
+      on('s1', 'speech', null, 'b1', 0),
+      on('s2', 'speech', null, 'b1', 1),
+      on('l', 'line', 's1', 'b1', 0),
+      on('other', 'speech', null, 'b2', 0),
+    ],
+  }
+  const line = story.nodes.find((each) => each.id === 'l')!
+  assert.deepEqual(
+    beatMoveTargets(story, line, 'b1').map((each) => each?.id ?? 'top'),
+    ['top', 's2'],
+  )
+  // A Speech already on the beat's top has nowhere new to go there.
+  const speech = story.nodes.find((each) => each.id === 's2')!
+  assert.deepEqual(beatMoveTargets(story, speech, 'b1'), [])
 })

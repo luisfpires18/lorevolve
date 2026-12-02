@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { PROJECT_COMPONENTS } from './projectComponents.ts'
 import { classStrings, read, webRoot } from './support.ts'
 
 const srcFiles = readdirSync(join(webRoot, 'src'), { recursive: true, encoding: 'utf8' })
@@ -84,72 +85,6 @@ function projectComponents(): string[] {
       (PROJECT_FOLDERS.test(file) || onlyProjects.includes(file)),
   )
 }
-
-// The project components today. A new one is refused (extend a Lore, Types or shared part instead); a deleted one is
-// taken off. Stage 10a took off TemplateFields, SchemaTypeFields and FieldForm; stage 10b ProjectCard, Production and
-// SagasUnassigned; stage 11a OutlineItem, ArcSection, ChapterSection, FoldToggle, LoreReference and LoreReorderHandle; stage 11b
-// SceneBeatsField and StoryPartPublication. The story drawers lane merged ChapterForm and PlotArcForm into StoryPartForm,
-// and moved NameSummaryDrawer's and PickOneDrawer's shared shell into SimpleFormDrawer.
-const PROJECT_COMPONENTS: string[] = [
-  'src/components/ChapterPages.tsx',
-  'src/components/CinemaSagas.tsx',
-  'src/components/ComicCollections.tsx',
-  'src/components/ComicPageEditor.tsx',
-  'src/components/ContainerName.tsx',
-  'src/components/CoverDrawer.tsx',
-  'src/components/LoreContext.tsx',
-  'src/components/ManuscriptEditor.tsx',
-  'src/components/ManuscriptPanel.tsx',
-  'src/components/ManuscriptParts.tsx',
-  'src/components/ManuscriptWriter.tsx',
-  'src/components/MentionProse.tsx',
-  'src/components/MentionSuggestions.tsx',
-  'src/components/NameLinker.tsx',
-  'src/components/NameSummaryDrawer.tsx',
-  'src/components/PickOneDrawer.tsx',
-  'src/components/ProjectOutline.tsx',
-  'src/components/ProjectScript.tsx',
-  'src/components/ProjectSeasons.tsx',
-  'src/components/ProjectShell.tsx',
-  'src/components/SceneCard.tsx',
-  'src/components/SceneContext.tsx',
-  'src/components/SceneForm.tsx',
-  'src/components/ShelfCard.tsx',
-  'src/components/SimpleFormDrawer.tsx',
-  'src/components/StoryForm.tsx',
-  'src/components/StoryPartForm.tsx',
-  'src/components/StoryRedirect.tsx',
-  'src/components/projectEntities/EpisodeForm.tsx',
-  'src/components/projectEntities/NodeEditor.tsx',
-  'src/components/projectEntities/OutlineBranch.tsx',
-  'src/components/projectEntities/PagePanels.tsx',
-  'src/components/projectEntities/PageRow.tsx',
-  'src/components/projectEntities/PanelForm.tsx',
-  'src/components/projectEntities/PanelLore.tsx',
-  'src/components/projectEntities/SchemaHead.tsx',
-  'src/components/projectEntities/SchemaTypeItem.tsx',
-  'src/components/projectEntities/ScriptEditor.tsx',
-  'src/components/projectEntities/ScriptPart.tsx',
-  'src/components/projectEntities/ScriptPartFields.tsx',
-  'src/components/projectEntities/SeasonEpisodes.tsx',
-  'src/components/projectEntities/SeasonItem.tsx',
-  'src/components/projects/ComicCollectionItem.tsx',
-  'src/components/projects/NewProject.tsx',
-  'src/components/projects/ProjectBody.tsx',
-  'src/components/projects/SagaSection.tsx',
-  'src/components/stories/ManuscriptBody.tsx',
-  'src/components/stories/ManuscriptHead.tsx',
-  'src/components/stories/ManuscriptNotices.tsx',
-  'src/components/stories/ManuscriptTools.tsx',
-  'src/components/stories/SceneFormFields.tsx',
-  'src/components/stories/StoryBar.tsx',
-  'src/components/stories/StoryChapterSections.tsx',
-  'src/components/stories/StoryForms.tsx',
-  'src/components/stories/StoryHeader.tsx',
-  'src/components/stories/StorySceneCards.tsx',
-  'src/components/stories/StoryScenes.tsx',
-  'src/components/typeTemplates/TemplateRow.tsx',
-]
 
 test('no new project component: the frozen list only shrinks', () => {
   const found = projectComponents()

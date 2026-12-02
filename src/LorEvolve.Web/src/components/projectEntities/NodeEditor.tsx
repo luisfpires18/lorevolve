@@ -1,15 +1,20 @@
 import { useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { Drawer } from '../Drawer'
 import { Field } from '../Field'
+import { CanonStatusPicker } from '../CanonStatusPicker'
 import { ComicArt, ComicPageEditor } from '../ComicPageEditor'
 import { ScriptField } from './ScriptPartFields'
+import { PanelLore } from './PanelLore'
+import type { WorkspaceContext } from '../../pages/UniverseWorkspace'
 import { ART_LEVELS, PANEL_SCRIPT, type ProjectNodeSummary } from '../../projectEntities/structure'
 import { nodeChangedCode, useNodeEdit } from '../../projectEntities/useNodeEdit'
-import { capital, levelWord, nameOf } from '../../projectEntities/levelWords'
+import { capital, nameOf } from '../../projectEntities/levelWords'
 import { t } from '../../i18n'
 import { useUniverseAccess } from '../../universes/access'
 import { FormActions } from '../FormActions'
 import { FormMessage } from '../FormMessage'
+import { QuietNote } from '../QuietNote'
 
 /**
  * One node's title, summary and text, saved over the version it was opened at (ADR 0043). A panel adds its script, a
@@ -19,18 +24,25 @@ export function NodeEditor({
   projectId,
   nodeId,
   panels,
+  levelName,
+  where,
   onClose,
   onSaved,
 }: {
   projectId: string
   nodeId: string
   panels: ProjectNodeSummary[]
+  /** What each level is called, from the tree's levels. */
+  levelName: (key: string) => string
+  /** Where the node sits (a story node's Beat), shown above its fields; nothing when absent. */
+  where?: string
   onClose: () => void
   onSaved: () => void
 }) {
   const edit = useNodeEdit(projectId, nodeId, nodeChangedCode)
   const { node, draft, setDraft } = edit
   const canEdit = useUniverseAccess().editContent
+  const universeId = useOutletContext<WorkspaceContext | undefined>()?.universe.id
   // A page's panel cards save on their own; the drawer still guards and locks for them.
   const [panelsDirty, setPanelsDirty] = useState(false)
   const [panelsSaving, setPanelsSaving] = useState(false)
@@ -45,6 +57,8 @@ export function NodeEditor({
         summary: draft.summary || null,
         body: draft.body,
         script: draft.script,
+        canonStatus: draft.canonStatus,
+        canonEntity: draft.canonEntity,
       },
       onSaved,
     )
@@ -54,8 +68,8 @@ export function NodeEditor({
     <Drawer
       testId="project-node-editor"
       titleId="project-node-editor-title"
-      eyebrow={node ? capital(levelWord(node.level)) : null}
-      title={node ? nameOf(node) : t('projects.common.loading')}
+      eyebrow={node ? capital(levelName(node.level)) : null}
+      title={node ? nameOf(node, levelName) : t('projects.common.loading')}
       isDirty={edit.isDirty || panelsDirty}
       leaveMessage={t('projects.structure.leave')}
       onClose={onClose}
@@ -75,6 +89,11 @@ export function NodeEditor({
       {failed ? <FormMessage testId="project-node-editor-failed">{failed}</FormMessage> : null}
       {node ? (
         <>
+          {where ? (
+            <QuietNote spacing="hint" testId="project-node-where">
+              {where}
+            </QuietNote>
+          ) : null}
           <Field
             label={t('projects.structure.titleLabel')}
             name={null}
@@ -92,6 +111,14 @@ export function NodeEditor({
             readOnly={!canEdit}
             onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
             data-testid="project-node-summary"
+          />
+          <CanonStatusPicker
+            field={{ label: t('projects.structure.statusLabel') }}
+            value={draft.canonStatus}
+            onChange={(canonStatus) => setDraft({ ...draft, canonStatus })}
+            optionTestId="project-node-canon-"
+            disabled={!canEdit}
+            testId="project-node-canon"
           />
           <Field
             label={
@@ -120,6 +147,16 @@ export function NodeEditor({
                 />
               ))
             : null}
+          {node.level === 'panel' && universeId ? (
+            <PanelLore
+              universeId={universeId}
+              panelId={node.id}
+              chosen={draft.canonEntity}
+              busy={saving || !canEdit}
+              showChosen
+              onChange={(canonEntity) => setDraft({ ...draft, canonEntity })}
+            />
+          ) : null}
           {ART_LEVELS.includes(node.level) ? (
             <ComicArt
               projectId={projectId}

@@ -38,6 +38,11 @@ const storiesSceneForm: Dictionary['stories']['sceneForm'] = {
   add: 'Adicionar cena',
   inTrash: '{name} (na reciclagem)',
   anotherChapter: 'Outro capítulo',
+  nodes: {
+    where: 'Em {path}',
+    beatHoldsNodes:
+      'Um momento que retirou ainda tem itens. Mova-os ou elimine-os primeiro e depois guarde.',
+  },
 }
 
 export default storiesSceneForm

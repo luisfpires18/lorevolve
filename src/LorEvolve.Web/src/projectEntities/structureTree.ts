@@ -1,7 +1,8 @@
 // The tree's shape and its pure helpers (#290), import-free so `node --test` can run them.
 
 /** A project's rule-shaped structure (#290): acts, sequences, scenes, beats, and the levels later formats add. */
-import type { FieldImageRef } from '../lore/types'
+import type { CanonStatusValue, FieldImageRef } from '../lore/types'
+import type { ProjectLevel } from './levelRows'
 
 /** The longest text one node may hold: the API's `SeriesLimits.ScriptMaxLength`, which refuses anything longer. */
 export const NODE_BODY_MAX_LENGTH = 400_000
@@ -19,6 +20,10 @@ export type ProjectNodeSummary = {
   bodyLength: number
   sortOrder: number
   version: number
+  /** The Beat a story node sits under (#616); null for a node of a project or one not under a Beat. */
+  beatId?: string | null
+  /** Its own Idea / Draft / Canon status (#598), never inherited. */
+  canonStatus: CanonStatusValue
   /** A page's or panel's picture (#295); `fieldId` is the node id. */
   image?: FieldImageRef | null
 }
@@ -26,6 +31,8 @@ export type ProjectNodeSummary = {
 /** The tree with the rules that shape it, so the client never holds its own copy of them. */
 export type ProjectStructureTree = {
   format: string
+  /** The levels in order, each with the author's label or null for the built-in word (#616). */
+  levels: ProjectLevel[]
   roots: string[]
   children: Record<string, string[]>
   nodes: ProjectNodeSummary[]
@@ -75,4 +82,18 @@ export function moveTargets(
   )
 
   return node.parentId !== null && tree.roots.includes(node.level) ? [null, ...parents] : parents
+}
+
+/**
+ * Where a story node under a Beat may move (#599): the same rule as `moveTargets`, with the beat as the top (`null`,
+ * when a beat may hold its level) and only nodes on the same beat, so a move never takes it to another beat.
+ */
+export function beatMoveTargets(
+  tree: ProjectStructureTree,
+  node: ProjectNodeSummary,
+  beatId: string,
+): (ProjectNodeSummary | null)[] {
+  return moveTargets({ ...tree, roots: addableLevels(tree, 'beat') }, node).filter(
+    (target) => target === null || target.beatId === beatId,
+  )
 }
