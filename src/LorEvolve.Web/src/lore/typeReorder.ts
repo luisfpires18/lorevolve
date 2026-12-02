@@ -64,8 +64,10 @@ export function typeReorder({
   function onDragMove(event: DragMoveEvent) {
     const node = tree.byId.get(String(event.active.id))
     const start = event.activatorEvent as MouseEvent
-    if (!node || typeof start.clientY !== 'number') return
-    const next = placeAt(node, start.clientY + event.delta.y)
+    if (!node || typeof start.pageY !== 'number') return
+    // `delta` includes the window's scroll since the drag began (it auto-scrolls near an edge) and the rows are measured
+    // in the viewport: from the page, minus the scroll now, the pointer is not moved twice by one scroll.
+    const next = placeAt(node, start.pageY + event.delta.y - window.scrollY)
     if (next !== target) setTarget(next)
   }
 
