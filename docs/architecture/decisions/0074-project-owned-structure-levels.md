@@ -42,6 +42,11 @@ stable id, existing projects must open with the hierarchy they have today, and n
    node only, never its children. Writing's built-in Arc, Chapter, Scene and Beat tables carry no status. MCP
    `get_project_structure` and `get_story` nodes show it.
 
+   **Amended by #599.** The Writing story page reads the story's levels and nodes (`useStoryNodes`, one read owned by
+   `StoryPage`) and names its rows, buttons, counts and drawers with the author's labels; an unnamed level keeps the
+   built-in word. A story without the Arc level shows chapters as its root list and no Arc control. Nodes of a custom
+   level after Beat sit under their beat on the scene card. No data, API or backup change.
+
 Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 

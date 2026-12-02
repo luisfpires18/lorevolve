@@ -86,6 +86,9 @@ const storiesPage = {
   railLabel: 'About this story',
   asideStructured:
     'Arcs and chapters in order, and the scenes in each in the order they are told. When each happens in the world never moves it.',
+  // A story without the Arc level (#658).
+  asideChapters:
+    'Chapters in order, and the scenes in each in the order they are told. When each happens in the world never moves it.',
   aside: 'In the order they are told. When each happens in the world never moves it.',
   empty: {
     title: 'No scenes yet.',

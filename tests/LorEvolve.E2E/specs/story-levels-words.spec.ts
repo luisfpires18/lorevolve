@@ -107,6 +107,20 @@ test('renaming Scene and Chapter changes the buttons, counts and the chapter row
   await expect(page.getByTestId('new-chapter')).toHaveText('New chapter')
   await expect(page.getByTestId('chapter-new-scene')).toHaveText('Add scene')
   await expect(page.getByTestId('story-chapter-count')).toHaveText('1 chapter')
+  // #658: the Levels view chip says Levels, not Manuscript, and a default scene keeps its edit eyebrow.
+  await expect(page.getByTestId('story-view-levels')).toHaveText('Levels')
+  await post(page, `/api/universes/${plain.universeId}/stories/${plain.storyId}/scenes`, {
+    title: 'The Ford',
+    summary: null,
+    notes: null,
+    povEntityId: null,
+    chronology: null,
+    entityIds: [],
+    chapterId: plain.chapter,
+  })
+  await openStructure(page, plain.universeId, plain.storyId)
+  await page.getByTestId('scene-edit').click()
+  await expect(page.getByRole('dialog')).toContainText('Editing a scene')
 })
 
 test('an empty story names the renamed Scene in its empty heading, and keeps the default words otherwise', async ({
@@ -214,6 +228,7 @@ test('without an Arc level chapters are the root list and no Arc control shows',
   await expect(page.getByTestId('chapter')).toHaveCount(1)
   await expect(page.getByTestId('new-arc')).toHaveCount(0)
   await expect(page.getByTestId('arc')).toHaveCount(0)
+  await expect(page.getByTestId('story-order-note')).toHaveText(/^Chapters in order/)
   // The item only mounts while the menu is open, so open it first.
   await page.getByTestId('chapter-actions').first().click()
   await expect(page.getByTestId('chapter-move-to-arc')).toHaveCount(0)

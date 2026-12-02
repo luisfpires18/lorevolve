@@ -121,18 +121,21 @@ export function StoryScenes(
 
       <div className="entry__main">
         {isEmpty ? null : (
-          <div className="actions">
-            <QuietNote spacing="flush">
-              {hasStructure ? t('stories.page.asideStructured') : t('stories.page.aside')}
+          <>
+            {/* The note on its own line, the buttons together under it, whatever the page's width (#658). */}
+            <QuietNote spacing="hint" testId="story-order-note">
+              {hasStructure
+                ? t(hasArc ? 'stories.page.asideStructured' : 'stories.page.asideChapters')
+                : t('stories.page.aside')}
             </QuietNote>
             {access.editContent ? (
-              <>
+              <div className="actions">
                 {newArc}
                 {newChapter}
                 {newScene('lore__create')}
-              </>
+              </div>
             ) : null}
-          </div>
+          </>
         )}
 
         {message ? <FormMessage testId="story-error">{message}</FormMessage> : null}

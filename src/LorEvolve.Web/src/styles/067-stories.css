@@ -109,3 +109,20 @@
 .empty__actions {
   margin-top: var(--space-5);
 }
+
+/* A beat's nodes of a custom level (#599, #658): under the beat's name at the row's full width, so every beat's rows and
+   Add buttons start at the same edge whatever the beat's name is. */
+.facts__value:has(> .beatnodes) {
+  flex: 1 1 100%;
+}
+
+.beatnodes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.beatnodes > .types__list {
+  align-self: stretch;
+}
