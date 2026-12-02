@@ -2,8 +2,9 @@ import { useCallback } from 'react'
 import { useUniverseAccess } from '../universes/access'
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
-import type { MoveTarget } from '../components/SceneCard'
-import { arcNumber, isStoryPublic, unchaptered as unchapteredLabel } from '../stories/format'
+import { isStoryPublic, unchaptered as unchapteredLabel } from '../stories/format'
+import { storyTargets } from '../stories/storyTargets'
+import { useStoryNodes } from '../stories/useStoryNodes'
 import { chapterChoices, chapterGroups, chapterNumbers, scenesIn } from '../stories/structure'
 import type { WorkspaceContext } from './UniverseWorkspace'
 import { projectPath } from '../projects/sections'
@@ -75,8 +76,14 @@ function StoryView({ view }: { view: StoryViewName }) {
   const message = raised?.at === location.pathname ? raised.text : null
   useStoryLoad({ ...base, universe, storyId, access })
   useStoryArrival({ ...base, view, location })
+  // The story's levels and custom nodes (#599): one read for the whole page, passed down.
+  const nodes = useStoryNodes(storyId!)
+  const refreshNodes = nodes.refresh
 
-  const reload = useCallback(() => setReloads((count) => count + 1), [])
+  const reload = useCallback(() => {
+    setReloads((count) => count + 1)
+    void refreshNodes()
+  }, [refreshNodes])
 
   const retry = useCallback(() => {
     setState({ kind: 'loading' })
@@ -140,21 +147,7 @@ function StoryView({ view }: { view: StoryViewName }) {
   const arcIndex = (arcId: string | null) =>
     groups.arcs.findIndex((entry) => entry.arc.id === arcId)
 
-  const targets: MoveTarget[] = hasChapters
-    ? [
-        { chapterId: null, chapter: null },
-        ...[...groups.unarced, ...groups.arcs.flatMap((entry) => entry.chapters)].map(
-          (chapter) => ({
-            chapterId: chapter.id,
-            chapter: { index: (numbers.get(chapter.id) ?? 1) - 1, title: chapter.title },
-            arc:
-              chapter.plotArcId && arcIndex(chapter.plotArcId) >= 0
-                ? arcNumber(arcIndex(chapter.plotArcId))
-                : null,
-          }),
-        ),
-      ]
-    : []
+  const targets = storyTargets({ hasChapters, groups, numbers, arcIndex })
 
   const patches = storyPatches({ setState })
   const { patchScene } = patches
@@ -230,6 +223,7 @@ function StoryView({ view }: { view: StoryViewName }) {
     timelinePath,
     storyPublication,
     reload,
+    nodes,
     ...patches,
     ...sceneMoves,
     ...chapterMoves,

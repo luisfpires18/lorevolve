@@ -7,6 +7,8 @@ import type { storyPatches } from '../../stories/storyPatches'
 import type { storyRemovals } from '../../stories/storyRemovals'
 import type { storySceneMoves } from '../../stories/storySceneMoves'
 import type { useStoryState } from '../../stories/useStoryState'
+import type { StoryNodes } from '../../stories/useStoryNodes'
+import { BeatNodes } from './BeatNodes'
 
 export type StorySceneCardsProps = Pick<ReturnType<typeof useStoryState>, 'setSceneForm'> &
   Pick<ReturnType<typeof storyPatches>, 'patchScene'> &
@@ -18,6 +20,8 @@ export type StorySceneCardsProps = Pick<ReturnType<typeof useStoryState>, 'setSc
     story: StoryDetail
     targets: MoveTarget[]
     storyIsPublic: boolean | null
+    /** The story's nodes of custom levels below Beat (#599), read once by the page. */
+    nodes: StoryNodes
   }
 
 /** A container's scenes as cards: the same keyed list the Scenes view draws. */
@@ -36,6 +40,7 @@ export function StorySceneCards({
   moveWithin,
   moveTo,
   removeScene,
+  nodes,
 }: StorySceneCardsProps & { container: Scene[]; titleLevel: 3 | 4 | 5 }) {
   return container.map((scene, index) => (
     <SceneCard
@@ -54,6 +59,7 @@ export function StorySceneCards({
       onSuggest={(target) => setSceneForm({ mode: 'suggest', scene: target })}
       onDelete={(target) => void removeScene(target)}
       onReorderLore={(target, entityIds) => void reorderLore(target, entityIds)}
+      renderBeat={(beat) => <BeatNodes nodes={nodes} beat={beat} />}
       publication={
         access.publish ? (
           <ContentPublication

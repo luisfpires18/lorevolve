@@ -141,6 +141,8 @@ const PROJECT_COMPONENTS: string[] = [
   'src/components/projects/LevelsPreview.tsx',
   'src/components/projects/ProjectLevels.tsx',
   'src/components/projects/SagaSection.tsx',
+  // A beat's custom nodes (#656): the Issue names the file; it only places OutlineBranch, NewButton and NodeEditor.
+  'src/components/stories/BeatNodes.tsx',
   'src/components/stories/ManuscriptBody.tsx',
   'src/components/stories/ManuscriptHead.tsx',
   'src/components/stories/ManuscriptNotices.tsx',

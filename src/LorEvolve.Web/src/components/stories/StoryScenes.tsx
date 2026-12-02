@@ -24,6 +24,8 @@ import { NewButton } from '../NewButton'
 import { QuietNote } from '../QuietNote'
 import { Section } from '../Section'
 import { FormMessage } from '../FormMessage'
+import { StoryNodeDrawer } from './BeatNodes'
+import { useEffect, useRef } from 'react'
 
 /** The Scenes view: the toolbar, the story's scenes or chapters, and each arc with its chapters. */
 export function StoryScenes(
@@ -55,8 +57,17 @@ export function StoryScenes(
     patchArc,
     moveArc,
     removeArc,
+    nodes,
   } = props
   const { t } = useI18n()
+
+  // Back on Structure from another view of this story, the levels and nodes are read again (#599); the first visit
+  // already has the page's own read.
+  const loadedAtMount = useRef(nodes.tree !== null)
+  const refreshNodes = nodes.refresh
+  useEffect(() => {
+    if (loadedAtMount.current) void refreshNodes()
+  }, [refreshNodes])
 
   // The toolbar's New scene sits at the thumb on a phone, as Lore's New does; the empty state's stays in its place.
   const newScene = (className?: string) => (
@@ -119,6 +130,9 @@ export function StoryScenes(
         )}
 
         {message ? <FormMessage testId="story-error">{message}</FormMessage> : null}
+        {nodes.failed ? (
+          <FormMessage testId="story-nodes-failed">{nodes.failed}</FormMessage>
+        ) : null}
 
         {isEmpty ? (
           <EmptyState
@@ -217,6 +231,8 @@ export function StoryScenes(
             ))}
           </ul>
         ) : null}
+
+        <StoryNodeDrawer nodes={nodes} scenes={scenes} />
       </div>
 
       {story.premise ? (

@@ -36,6 +36,10 @@ const storiesSceneForm = {
   add: 'Add scene',
   inTrash: '{name} (in Trash)',
   anotherChapter: 'Another chapter',
+  nodes: {
+    where: 'In {path}',
+    beatHoldsNodes: 'A beat you took out still holds items. Move or delete them first, then save.',
+  },
 }
 
 export default storiesSceneForm

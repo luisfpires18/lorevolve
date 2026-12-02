@@ -97,7 +97,11 @@ function OutlineNode({
   const leaf = levels.length === 0
   const name = nameOf(node, names)
 
-  const moves = moveTargets(tree, node).map((target) => (
+  // A story node moves only inside its own Beat's nodes; another beat's are never offered.
+  const targets = moveTargets(tree, node).filter(
+    (target) => props.rootBeatId === undefined || target?.beatId === props.rootBeatId,
+  )
+  const moves = targets.map((target) => (
     <ActionMenuItem
       icon={FolderInput}
       key={target?.id ?? 'root'}

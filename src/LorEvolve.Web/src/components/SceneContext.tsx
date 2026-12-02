@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from 'react'
+import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import { DndContext, MouseSensor, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
@@ -218,7 +218,16 @@ function LoreRow({
  * no beat. Folded like the rest of a story, so a scene of twenty beats stays one line until it is asked for. Edited in
  * the scene's own drawer.
  */
-export function SceneBeatList({ beats, testId }: { beats: SceneBeat[]; testId: Surface }) {
+export function SceneBeatList({
+  beats,
+  testId,
+  renderBeat,
+}: {
+  beats: SceneBeat[]
+  testId: Surface
+  /** Drawn under each beat's note: the scene card's nodes of a custom level (#599). Absent elsewhere. */
+  renderBeat?: (beat: SceneBeat) => ReactNode
+}) {
   const { t } = useI18n()
   const labelId = useId()
   const {
@@ -267,6 +276,7 @@ export function SceneBeatList({ beats, testId }: { beats: SceneBeat[]; testId: S
         {beats.map((beat) => (
           <Fact key={beat.id} name={<bdi>{beat.title}</bdi>} testId={`${testId}-beat`}>
             {beat.note}
+            {renderBeat?.(beat)}
           </Fact>
         ))}
       </FactList>
