@@ -73,6 +73,8 @@ test.describe('Lore bulk permanent delete', () => {
     await checks(page).nth(0).check()
     await checks(page).nth(1).check()
     await page.getByRole('button', { name: 'Next' }).click()
+    // Page 2 holds the last two; until it is drawn, the first box is still page 1's, already checked.
+    await expect(cards(page)).toHaveCount(2)
     await checks(page).nth(0).check()
     await expect(count(page)).toContainText('3 selected')
 
@@ -130,7 +132,9 @@ test.describe('Lore bulk permanent delete', () => {
     await acceptConfirm(page)
     await expect(count(page)).toContainText(`${COUNT} selected`)
     await expect(count(page)).toContainText('Deleted 0 of 14. 14 entries are still selected.')
-    await expect(count(page)).toContainText('The Trash changed.')
+    await expect(count(page)).toContainText(
+      'The Trash changed before these items could be deleted.',
+    )
     await expect(count(page)).toContainText('14 entries are in the Trash but not deleted')
     expect(await trashCount(page, universeId)).toBe(COUNT)
 
@@ -162,6 +166,8 @@ test.describe('Lore bulk permanent delete', () => {
     await erase(page).click()
     await acceptConfirm(page)
     await expect(count(page)).toContainText(`${COUNT} selected`)
+    // The run is over (all moved, none erased) before the Trash is read.
+    await expect(count(page)).toContainText('Deleted 0 of 14.')
     await page.unroute('**/trash/bulk-delete')
 
     const trashed = (await (
@@ -172,6 +178,10 @@ test.describe('Lore bulk permanent delete', () => {
     )
     expect(restored.ok()).toBe(true)
 
+    // The restore happened behind the page's back: another sort reads the list again (it keeps the dataset and the
+    // selection), so the restored row is on the page and Select all is offered.
+    await page.getByTestId('lore-sort').selectOption('name')
+    await expect(cards(page)).toHaveCount(1)
     await page.getByTestId('lore-clear-selection').click()
     await page.getByTestId('lore-select-all').click()
     await expect(count(page)).toContainText('1 selected')
@@ -222,7 +232,9 @@ test.describe('Lore bulk permanent delete', () => {
     await acceptConfirm(page, 'Delete 101 entries permanently?')
     await expect(count(page)).toContainText('101 selected')
     await expect(count(page)).toContainText('Deleted 0 of 101. 101 entries are still selected.')
-    await expect(count(page)).toContainText('The Trash changed.')
+    await expect(count(page)).toContainText(
+      'The Trash changed before these items could be deleted.',
+    )
     await expect(count(page)).toContainText('100 entries are in the Trash but not deleted')
   })
 
