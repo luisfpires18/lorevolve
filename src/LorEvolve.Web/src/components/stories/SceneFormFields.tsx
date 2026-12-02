@@ -4,6 +4,8 @@ import type { Chronology } from '../../chronology/types'
 import { Field } from '../Field'
 import { useI18n } from '../../i18n'
 import { unchaptered } from '../../stories/format'
+import { useStoryLevels } from '../../stories/useStoryLevels'
+import { storyWord } from '../../stories/storyWords'
 import { chapterChoices } from '../../stories/structure'
 import { SectionListEditor } from '../lore/SectionListEditor'
 import { beatEdits } from '../../stories/beats'
@@ -44,9 +46,11 @@ export function SceneFormFields({
   setPart: (part: ChronologyPointPart, value: string) => void
 }) {
   const { t } = useI18n()
+  const { levels, text } = useStoryLevels()
   const beatList = useId()
   const beats = beatEdits(draft.beats, (next) => edit({ beats: next }), beatList)
-  const beatName = (index: number) => t('stories.beats.named', { n: index + 1 })
+  const beatName = (index: number) =>
+    text('number', 'beat', t('stories.beats.named', { n: index + 1 }), { n: index + 1 })
 
   return (
     <>
@@ -67,7 +71,7 @@ export function SceneFormFields({
         <Field
           as="select"
           id="scene-chapter"
-          label={t('stories.sceneForm.chapterLabel')}
+          label={storyWord(levels, 'chapter') ?? t('stories.sceneForm.chapterLabel')}
           hint={
             scene ? t('stories.sceneForm.chapterHintMove') : t('stories.sceneForm.chapterHintNew')
           }
@@ -76,8 +80,8 @@ export function SceneFormFields({
           onChange={(event) => edit({ chapterId: event.target.value })}
           data-testid="scene-chapter-select"
         >
-          <option value="">{unchaptered()}</option>
-          {chapterChoices(arcs, chapters).map((choice) => (
+          <option value="">{unchaptered(levels)}</option>
+          {chapterChoices(arcs, chapters, levels).map((choice) => (
             <option key={choice.id} value={choice.id}>
               {choice.label}
             </option>
@@ -103,7 +107,7 @@ export function SceneFormFields({
         <Field
           group="fieldset"
           className="scenechron"
-          label={t('stories.beats.legend')}
+          label={storyWord(levels, 'beat') ?? t('stories.beats.legend')}
           hint={t('stories.beats.hint')}
           error={fieldErrors.beats}
           data-testid="scene-beats-field"
@@ -117,9 +121,12 @@ export function SceneFormFields({
             add={beats.add}
             remove={(key) => beats.remove(draft.beats.findIndex((beat) => beat.key === key))}
             words={{
-              add: t('stories.beats.add'),
+              add: text('add', 'beat', t('stories.beats.add')),
               remove: t('stories.beats.remove'),
-              removeLabel: (_, index) => t('stories.beats.removeLabel', { n: index + 1 }),
+              removeLabel: (_, index) =>
+                text('remove', 'beat', t('stories.beats.removeLabel', { n: index + 1 }), {
+                  n: index + 1,
+                }),
               moveTitles: { up: t('stories.beats.earlier'), down: t('stories.beats.later') },
             }}
             testIds={{
@@ -134,7 +141,9 @@ export function SceneFormFields({
                 <Field
                   hideLabel
                   name={null}
-                  label={t('stories.beats.titleLabel', { n: index + 1 })}
+                  label={text('number', 'beat', t('stories.beats.titleLabel', { n: index + 1 }), {
+                    n: index + 1,
+                  })}
                   error={fieldErrors[`beats[${index}].title`]}
                   type="text"
                   dir="auto"

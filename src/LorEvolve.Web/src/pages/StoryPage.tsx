@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { isStoryPublic, unchaptered as unchapteredLabel } from '../stories/format'
 import { storyTargets } from '../stories/storyTargets'
 import { useStoryNodes } from '../stories/useStoryNodes'
+import { StoryLevelsProvider } from '../stories/StoryLevelsContext'
 import { chapterChoices, chapterGroups, chapterNumbers, scenesIn } from '../stories/structure'
 import type { WorkspaceContext } from './UniverseWorkspace'
 import { projectPath } from '../projects/sections'
@@ -17,8 +18,7 @@ import { storyChapterMoves } from '../stories/storyChapterMoves'
 import { storyRemovals } from '../stories/storyRemovals'
 import { StoryHeader } from '../components/stories/StoryHeader'
 import { StoryBar } from '../components/stories/StoryBar'
-import { ManuscriptPanel } from '../components/ManuscriptPanel'
-import { ContentPublication } from '../components/ContentPublication'
+import { StoryManuscript } from '../components/stories/StoryManuscript'
 import { StoryScenes } from '../components/stories/StoryScenes'
 import { StoryForms } from '../components/stories/StoryForms'
 import { LoadError } from '../components/LoadError'
@@ -134,7 +134,8 @@ function StoryView({ view }: { view: StoryViewName }) {
   // The story opens on its first arc and the first chapter on the page, so a folded story still shows where it starts.
   const opensOn = (groups.unarced[0] ?? groups.arcs[0]?.chapters[0])?.id ?? null
   const numbers = chapterNumbers(arcs, chapters)
-  const labels = new Map(chapterChoices(arcs, chapters).map((choice) => [choice.id, choice.label]))
+  const levels = nodes.tree?.levels
+  const labels = new Map(chapterChoices(arcs, chapters, levels).map((c) => [c.id, c.label]))
   // The story's project views since #194; the old story address redirects there.
   const storyPath = projectPath(story.id, '', universe.id)
   // The universe's one timeline, narrowed to this story: its dated scenes and the moments linked to it.
@@ -142,12 +143,14 @@ function StoryView({ view }: { view: StoryViewName }) {
 
   /** A chapter as a reader finds it: "Chapter 2: Ashes", or "Arc 1, Chapter 2: Ashes" inside an arc. */
   const containerName = (chapterId: string | null) =>
-    chapterId === null ? unchapteredLabel() : (labels.get(chapterId) ?? unchapteredLabel())
+    chapterId === null
+      ? unchapteredLabel(levels)
+      : (labels.get(chapterId) ?? unchapteredLabel(levels))
 
   const arcIndex = (arcId: string | null) =>
     groups.arcs.findIndex((entry) => entry.arc.id === arcId)
 
-  const targets = storyTargets({ hasChapters, groups, numbers, arcIndex })
+  const targets = storyTargets({ hasChapters, groups, numbers, arcIndex, levels })
 
   const patches = storyPatches({ setState })
   const { patchScene } = patches
@@ -231,62 +234,47 @@ function StoryView({ view }: { view: StoryViewName }) {
   }
 
   return (
-    <article className={`story story--${view}`} data-testid="story-page">
-      <StoryHeader {...shared} view={view}>
-        <StoryBar {...shared} />
-      </StoryHeader>
+    <StoryLevelsProvider levels={view === 'manuscript' ? undefined : levels}>
+      <article className={`story story--${view}`} data-testid="story-page">
+        <StoryHeader {...shared} view={view}>
+          <StoryBar {...shared} />
+        </StoryHeader>
 
-      {sent ? (
-        <Callout look="callout" as="p" role="status" testId="suggestion-sent">
-          {t('stories.page.sent')}
-        </Callout>
-      ) : null}
+        {sent ? (
+          <Callout look="callout" as="p" role="status" testId="suggestion-sent">
+            {t('stories.page.sent')}
+          </Callout>
+        ) : null}
 
-      {stale ? (
-        <LoadError
-          message={t('stories.page.stale')}
-          onRetry={reload}
-          retryLabel={t('stories.page.staleRetry')}
-          testId="story-stale"
-        />
-      ) : null}
+        {stale ? (
+          <LoadError
+            message={t('stories.page.stale')}
+            onRetry={reload}
+            retryLabel={t('stories.page.staleRetry')}
+            testId="story-stale"
+          />
+        ) : null}
 
-      {view === 'manuscript' ? (
-        <ManuscriptPanel
-          universeId={universe.id}
-          story={story}
-          chronology={chronology}
-          sceneId={sceneId}
-          onEditScene={(scene) => base.setSceneForm({ mode: 'edit', scene })}
-          onSuggestScene={(scene) => base.setSceneForm({ mode: 'suggest', scene })}
-          onSceneChanged={reload}
-          onSceneSaved={(saved) => patchScene(saved.id, saved)}
-          manuscriptPublication={(scene) =>
-            access.publish ? (
-              <ContentPublication
-                universeId={universe.id}
-                kind="manuscript"
-                id={scene.id}
-                name={scene.title}
-                placement="bar"
-                part={{
-                  storyId: story.id,
-                  visibility: scene.manuscriptVisibility,
-                  storyIsPublic,
-                  onChange: (manuscriptVisibility) =>
-                    patchScene(scene.id, { manuscriptVisibility }),
-                }}
-              />
-            ) : null
-          }
-        />
-      ) : (
-        <StoryScenes {...shared} />
-      )}
+        {view === 'manuscript' ? (
+          <StoryManuscript
+            setSceneForm={base.setSceneForm}
+            universe={universe}
+            chronology={chronology}
+            story={story}
+            sceneId={sceneId}
+            canPublish={access.publish}
+            storyIsPublic={storyIsPublic}
+            patchScene={patchScene}
+            reload={reload}
+          />
+        ) : (
+          <StoryScenes {...shared} />
+        )}
 
-      <Announce testId="story-announcer">{announcement}</Announce>
+        <Announce testId="story-announcer">{announcement}</Announce>
 
-      <StoryForms {...shared} />
-    </article>
+        <StoryForms {...shared} />
+      </article>
+    </StoryLevelsProvider>
   )
 }

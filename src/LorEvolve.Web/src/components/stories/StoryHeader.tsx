@@ -5,6 +5,7 @@ import { ContentPublication } from '../ContentPublication'
 import { PageHeader } from '../PageHeader'
 import { ReviewComments } from '../ReviewComments'
 import { chapterCountLabel, sceneCountLabel } from '../../stories/format'
+import { useStoryLevels } from '../../stories/useStoryLevels'
 import { storyChanges } from '../../stories/changes'
 import {
   STORY_STATUS_LABELS,
@@ -43,6 +44,7 @@ export function StoryHeader({
   children: ReactNode
 }) {
   const { t } = useI18n()
+  const { levels } = useStoryLevels()
 
   return (
     <PageHeader
@@ -65,9 +67,11 @@ export function StoryHeader({
               testId="story-status"
             />
             {hasChapters ? (
-              <span data-testid="story-chapter-count">{chapterCountLabel(chapters.length)}</span>
+              <span data-testid="story-chapter-count">
+                {chapterCountLabel(chapters.length, levels)}
+              </span>
             ) : null}
-            <span>{sceneCountLabel(scenes.length)}</span>
+            <span>{sceneCountLabel(scenes.length, levels)}</span>
             {storyPublication ? (
               <ContentPublication
                 key={story.id}

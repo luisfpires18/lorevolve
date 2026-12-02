@@ -12,6 +12,8 @@ import {
   updatePlotArc,
 } from '../stories/api'
 import { arcLabel } from '../stories/format'
+import { useStoryLevels } from '../stories/useStoryLevels'
+import { storyWord } from '../stories/storyWords'
 import type { Chapter, PlotArc } from '../stories/types'
 
 interface StoryPartDraft {
@@ -77,6 +79,7 @@ export function StoryPartForm(props: StoryPartFormProps) {
   const id = kind === 'chapter' ? 'chapter' : 'plot-arc'
   const textField = kind === 'chapter' ? 'summary' : 'description'
   const { t } = useI18n()
+  const { levels, text } = useStoryLevels()
   const title = useRef<HTMLInputElement>(null)
   // What the drawer opened on - the part as stored, or the blank form - which the draft is measured against.
   const { draft, edit, isDirty } = useDraftForm<StoryPartDraft>(
@@ -142,7 +145,7 @@ export function StoryPartForm(props: StoryPartFormProps) {
             })
           : null
       }
-      title={part ? part.title : t(`${ns}.newTitle`)}
+      title={part ? part.title : text('drawerNew', kind, t(`${ns}.newTitle`))}
       isDirty={isDirty}
       leaveMessage={part ? t(`${ns}.leaveUnsaved`, { title: part.title }) : t(`${ns}.leaveNew`)}
       busy={isSaving}
@@ -151,7 +154,7 @@ export function StoryPartForm(props: StoryPartFormProps) {
       message={message}
       messageTestId={`${id}-error`}
       actions={{
-        submitLabel: part ? t(`${ns}.save`) : t(`${ns}.add`),
+        submitLabel: part ? t(`${ns}.save`) : text('add', kind, t(`${ns}.add`)),
         busyLabel:
           kind === 'chapter'
             ? part
@@ -182,17 +185,17 @@ export function StoryPartForm(props: StoryPartFormProps) {
         <Field
           as="select"
           id="chapter-arc"
-          label={t('stories.chapterForm.arcLabel')}
+          label={storyWord(levels, 'arc') ?? t('stories.chapterForm.arcLabel')}
           hint={part ? t('stories.chapterForm.arcHintMove') : t('stories.chapterForm.arcHintNew')}
           error={fieldErrors.plotarcid}
           value={draft.arcId}
           onChange={(event) => edit({ arcId: event.target.value })}
           data-testid="chapter-arc-select"
         >
-          <option value="">{t('stories.chapterForm.noArc')}</option>
+          <option value="">{text('none', 'arc', t('stories.chapterForm.noArc'))}</option>
           {arcs.map((arc, index) => (
             <option key={arc.id} value={arc.id}>
-              {arcLabel(index, arc.title)}
+              {arcLabel(index, arc.title, levels)}
             </option>
           ))}
         </Field>
