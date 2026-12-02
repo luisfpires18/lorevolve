@@ -1,4 +1,6 @@
 import { t } from '../i18n'
+import { arcNumber, chapterNumber } from './format'
+import { storyWord, type StoryLevel } from './storyWords'
 import type { Chapter, PlotArc, Scene } from './types'
 
 /**
@@ -74,18 +76,23 @@ function choice(chapter: Chapter, prefix: string) {
  * Each chapter's full label as a choice reads it, in the order the Scenes view shows them: "Chapter 2: Ashes" for one in no
  * arc, "Arc 1, Chapter 2: Ashes" inside an arc - a number alone repeats from arc to arc (ADR 0070).
  */
-export function chapterChoices(arcs: PlotArc[], chapters: Chapter[]) {
+export function chapterChoices(
+  arcs: PlotArc[],
+  chapters: Chapter[],
+  levels: readonly StoryLevel[] = [],
+) {
   const groups = chapterGroups(arcs, chapters)
   const sortedArcs = groups.arcs.map((entry) => entry.arc)
+  const renamed = storyWord(levels, 'arc') !== null || storyWord(levels, 'chapter') !== null
   return [
-    ...groups.unarced.map((chapter, index) =>
-      choice(chapter, t('stories.chapter.number', { n: index + 1 })),
-    ),
+    ...groups.unarced.map((chapter, index) => choice(chapter, chapterNumber(index, levels))),
     ...groups.arcs.flatMap(({ arc, chapters: inArc }) =>
       inArc.map((chapter, index) =>
         choice(
           chapter,
-          t('stories.chapter.inArc', { arc: sortedArcs.indexOf(arc) + 1, n: index + 1 }),
+          renamed
+            ? `${arcNumber(sortedArcs.indexOf(arc), levels)}, ${chapterNumber(index, levels)}`
+            : t('stories.chapter.inArc', { arc: sortedArcs.indexOf(arc) + 1, n: index + 1 }),
         ),
       ),
     ),

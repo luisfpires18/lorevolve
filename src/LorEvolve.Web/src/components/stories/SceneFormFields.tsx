@@ -80,7 +80,7 @@ export function SceneFormFields({
           data-testid="scene-chapter-select"
         >
           <option value="">{unchaptered()}</option>
-          {chapterChoices(arcs, chapters).map((choice) => (
+          {chapterChoices(arcs, chapters, levels).map((choice) => (
             <option key={choice.id} value={choice.id}>
               {choice.label}
             </option>

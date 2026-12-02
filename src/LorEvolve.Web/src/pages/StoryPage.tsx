@@ -135,7 +135,8 @@ function StoryView({ view }: { view: StoryViewName }) {
   // The story opens on its first arc and the first chapter on the page, so a folded story still shows where it starts.
   const opensOn = (groups.unarced[0] ?? groups.arcs[0]?.chapters[0])?.id ?? null
   const numbers = chapterNumbers(arcs, chapters)
-  const labels = new Map(chapterChoices(arcs, chapters).map((choice) => [choice.id, choice.label]))
+  const levels = nodes.tree?.levels
+  const labels = new Map(chapterChoices(arcs, chapters, levels).map((c) => [c.id, c.label]))
   // The story's project views since #194; the old story address redirects there.
   const storyPath = projectPath(story.id, '', universe.id)
   // The universe's one timeline, narrowed to this story: its dated scenes and the moments linked to it.
@@ -148,7 +149,6 @@ function StoryView({ view }: { view: StoryViewName }) {
   const arcIndex = (arcId: string | null) =>
     groups.arcs.findIndex((entry) => entry.arc.id === arcId)
 
-  const levels = nodes.tree?.levels
   const targets = storyTargets({ hasChapters, groups, numbers, arcIndex, levels })
 
   const patches = storyPatches({ setState })

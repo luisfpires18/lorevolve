@@ -89,7 +89,7 @@ export function SceneCard({
   renderBeat,
 }: SceneCardProps) {
   const { t, tx } = useI18n()
-  const { text } = useStoryLevels()
+  const { levels, text } = useStoryLevels()
   const access = useUniverseAccess()
   const titleId = useId()
   const { open, setOpen, ref, bodyId } = useFold<HTMLLIElement>()
@@ -189,7 +189,7 @@ export function SceneCard({
                       data-target={
                         (target.arc ? `${target.arc}, ` : '') +
                         (target.chapter
-                          ? chapterLabel(target.chapter.index, target.chapter.title)
+                          ? chapterLabel(target.chapter.index, target.chapter.title, levels)
                           : unchaptered())
                       }
                     >
