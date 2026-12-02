@@ -126,3 +126,12 @@
 .beatnodes > .types__list {
   align-self: stretch;
 }
+
+/* A story's three views (Levels since #647) and its menu keep one line on a phone: the views give way and scroll inside
+   their own row, as Lore's group chips do there, rather than pushing the menu onto a line of its own. */
+@media (max-width: 640px) {
+  .story .entry__lenses {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
