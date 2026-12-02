@@ -41,12 +41,32 @@ public static class ProjectStructures
         ["limited-series"] = [L("episode"), Optional("act"), L("scene"), L("beat")],
     };
 
+    /// <summary>
+    /// A kind's default levels when the project has no format (#600, ADR 0074): a Film's sequences, a Series' the
+    /// tv-show list. Both start with the legacy season and sequence shape. The project keeps its null format.
+    /// </summary>
+    private static readonly Dictionary<ProjectKind, Level[]> DefaultsByKind = new()
+    {
+        [ProjectKind.Film] = [L("sequence"), L("scene"), L("beat")],
+        [ProjectKind.Series] = DefaultsByFormat["tv-show"],
+    };
+
     private static readonly Dictionary<string, Rules> ByFormat = DefaultsByFormat.ToDictionary(
         pair => pair.Key, pair => Derive(pair.Value), StringComparer.Ordinal);
+
+    private static readonly Dictionary<ProjectKind, Rules> ByKind = DefaultsByKind.ToDictionary(
+        pair => pair.Key, pair => Derive(pair.Value));
 
     /// <summary>A format's default levels, top first, or null when it has no node structure.</summary>
     public static IReadOnlyList<Level>? DefaultLevels(string? format) =>
         format is not null && DefaultsByFormat.TryGetValue(format, out var levels) ? levels : null;
+
+    /// <summary>A project's default levels: its format's, or with no format its kind's; null when it has no node structure.</summary>
+    public static IReadOnlyList<Level>? DefaultLevels(ProjectKind kind, string? format) =>
+        format is null ? DefaultsByKind.GetValueOrDefault(kind) : DefaultLevels(format);
+
+    /// <summary>The rules of a kind with no format, or null when such a project has no node structure.</summary>
+    public static Rules? ForKind(ProjectKind kind) => ByKind.GetValueOrDefault(kind);
 
     /// <summary>
     /// The rules an ordered level list gives (#614): the roots are the first level plus the next while the current one

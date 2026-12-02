@@ -25,7 +25,8 @@ public sealed record StructureOwner(Guid Id, CreativeProject? Project, Story? St
 
     public bool IsStory => Story is not null;
 
-    public string Format => Project?.Format ?? WritingFormat;
+    /// <summary>The format the tree read names: a project's own, null for a Film or Series without one (#600), or Writing's.</summary>
+    public string? Format => IsStory ? WritingFormat : Project!.Format;
 
     /// <summary>The level a root node's rules are read under: none for a project, the beat for a story.</summary>
     public string? RootParent => IsStory ? StoryRootParent : null;
@@ -63,7 +64,7 @@ public sealed record StructureOwner(Guid Id, CreativeProject? Project, Story? St
 
     /// <summary>The owner's default levels: its format's, or the Writing built-ins.</summary>
     public IReadOnlyList<ProjectLevels.ResolvedLevel> Defaults =>
-        IsStory ? ProjectLevels.WritingDefaults(Id) : ProjectLevels.Defaults(Id, Project!.Format);
+        IsStory ? ProjectLevels.WritingDefaults(Id) : ProjectLevels.Defaults(Id, Project!.Kind, Project.Format);
 
     /// <summary>The level keys that need no label.</summary>
     public IReadOnlySet<string> DefaultKeys =>

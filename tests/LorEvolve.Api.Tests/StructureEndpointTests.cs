@@ -189,19 +189,17 @@ public sealed class StructureEndpointTests(LorEvolveApiFactory factory) : IClass
     }
 
     [Fact]
-    public async Task A_project_without_rules_answers_not_found_and_keeps_its_seasons()
+    public async Task A_project_without_rules_answers_not_found_and_a_film_without_a_format_keeps_its_seasons()
     {
         var (client, universe) = await SignedInWithUniverse(_factory, "filmlegacy");
         var legacy = await NewProject(client, universe.Id, ProjectKind.Film, null);
         var novel = await NewProject(client, universe.Id, ProjectKind.Game, null, "Board");
 
-        foreach (var project in new[] { legacy, novel })
-        {
-            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/projects/{project.Id}/structure")).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await Post(client, project.Id, new ProjectNodeRequest("scene"))).StatusCode);
-        }
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/projects/{novel.Id}/structure")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(client, novel.Id, new ProjectNodeRequest("scene"))).StatusCode);
 
-        // The legacy sequences still work on a film with no format.
+        // A film with no format resolves its kind default (#600) and its legacy sequences still work.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/projects/{legacy.Id}/structure")).StatusCode);
         var sequence = await client.PostAsJsonAsync($"/api/projects/{legacy.Id}/seasons", new ProjectSeasonRequest("Opening", null));
         Assert.Equal(HttpStatusCode.Created, sequence.StatusCode);
     }
@@ -352,7 +350,7 @@ public sealed class StructureEndpointTests(LorEvolveApiFactory factory) : IClass
     }
 
     [Fact]
-    public async Task The_film_rules_and_a_series_without_a_format_are_unchanged()
+    public async Task The_film_rules_are_unchanged_and_a_series_without_a_format_keeps_its_seasons()
     {
         Assert.Equal(["act"], ProjectStructures.For("feature-film")!.Roots);
         Assert.Equal(["scene"], ProjectStructures.For("short-film")!.Roots);
@@ -362,7 +360,7 @@ public sealed class StructureEndpointTests(LorEvolveApiFactory factory) : IClass
 
         var (client, universe) = await SignedInWithUniverse(_factory, "serieslegacy");
         var legacy = await NewProject(client, universe.Id, ProjectKind.Series, null);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/projects/{legacy.Id}/structure")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/projects/{legacy.Id}/structure")).StatusCode);
         var season = await client.PostAsJsonAsync($"/api/projects/{legacy.Id}/seasons", new ProjectSeasonRequest("Season 1", null));
         Assert.Equal(HttpStatusCode.Created, season.StatusCode);
     }
