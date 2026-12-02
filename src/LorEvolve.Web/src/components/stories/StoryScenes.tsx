@@ -15,11 +15,8 @@ import type { storyChapterMoves } from '../../stories/storyChapterMoves'
 import type { storyRemovals } from '../../stories/storyRemovals'
 import type { useStoryState } from '../../stories/useStoryState'
 import { StorySceneCards } from './StorySceneCards'
-import {
-  StoryChapterSections,
-  StoryGroupRow,
-  type StoryChapterSectionsProps,
-} from './StoryChapterSections'
+import { StoryChapterSections, type StoryChapterSectionsProps } from './StoryChapterSections'
+import { StoryGroupRow } from './StoryGroupRow'
 import { NewButton } from '../NewButton'
 import { QuietNote } from '../QuietNote'
 import { Section } from '../Section'

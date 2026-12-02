@@ -111,6 +111,7 @@ const PROJECT_COMPONENTS: string[] = [
   'src/components/ProjectScript.tsx',
   'src/components/ProjectSeasons.tsx',
   'src/components/ProjectShell.tsx',
+  'src/components/SceneBeatList.tsx',
   'src/components/SceneCard.tsx',
   'src/components/SceneContext.tsx',
   'src/components/SceneForm.tsx',
@@ -151,7 +152,10 @@ const PROJECT_COMPONENTS: string[] = [
   'src/components/stories/StoryBar.tsx',
   'src/components/stories/StoryChapterSections.tsx',
   'src/components/stories/StoryForms.tsx',
+  // Split from files near the 300 line limit (#657): the story rows, the manuscript view, the beat list.
+  'src/components/stories/StoryGroupRow.tsx',
   'src/components/stories/StoryHeader.tsx',
+  'src/components/stories/StoryManuscript.tsx',
   'src/components/stories/StorySceneCards.tsx',
   'src/components/stories/StoryScenes.tsx',
   'src/components/typeTemplates/TemplateRow.tsx',

@@ -18,8 +18,7 @@ import { storyChapterMoves } from '../stories/storyChapterMoves'
 import { storyRemovals } from '../stories/storyRemovals'
 import { StoryHeader } from '../components/stories/StoryHeader'
 import { StoryBar } from '../components/stories/StoryBar'
-import { ManuscriptPanel } from '../components/ManuscriptPanel'
-import { ContentPublication } from '../components/ContentPublication'
+import { StoryManuscript } from '../components/stories/StoryManuscript'
 import { StoryScenes } from '../components/stories/StoryScenes'
 import { StoryForms } from '../components/stories/StoryForms'
 import { LoadError } from '../components/LoadError'
@@ -255,33 +254,16 @@ function StoryView({ view }: { view: StoryViewName }) {
         ) : null}
 
         {view === 'manuscript' ? (
-          <ManuscriptPanel
-            universeId={universe.id}
-            story={story}
+          <StoryManuscript
+            setSceneForm={base.setSceneForm}
+            universe={universe}
             chronology={chronology}
+            story={story}
             sceneId={sceneId}
-            onEditScene={(scene) => base.setSceneForm({ mode: 'edit', scene })}
-            onSuggestScene={(scene) => base.setSceneForm({ mode: 'suggest', scene })}
-            onSceneChanged={reload}
-            onSceneSaved={(saved) => patchScene(saved.id, saved)}
-            manuscriptPublication={(scene) =>
-              access.publish ? (
-                <ContentPublication
-                  universeId={universe.id}
-                  kind="manuscript"
-                  id={scene.id}
-                  name={scene.title}
-                  placement="bar"
-                  part={{
-                    storyId: story.id,
-                    visibility: scene.manuscriptVisibility,
-                    storyIsPublic,
-                    onChange: (manuscriptVisibility) =>
-                      patchScene(scene.id, { manuscriptVisibility }),
-                  }}
-                />
-              ) : null
-            }
+            canPublish={access.publish}
+            storyIsPublic={storyIsPublic}
+            patchScene={patchScene}
+            reload={reload}
           />
         ) : (
           <StoryScenes {...shared} />
