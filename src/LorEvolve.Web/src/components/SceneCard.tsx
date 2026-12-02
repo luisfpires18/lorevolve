@@ -190,7 +190,7 @@ export function SceneCard({
                         (target.arc ? `${target.arc}, ` : '') +
                         (target.chapter
                           ? chapterLabel(target.chapter.index, target.chapter.title, levels)
-                          : unchaptered())
+                          : unchaptered(levels))
                       }
                     >
                       {tx('stories.scene.moveTo', {

@@ -133,7 +133,7 @@ export function SceneForm({
       eyebrow={
         scene
           ? suggesting
-            ? t('stories.sceneForm.eyebrowSuggesting')
+            ? text('suggesting', 'scene', t('stories.sceneForm.eyebrowSuggesting'))
             : text('drawerEdit', 'scene', t('stories.sceneForm.eyebrowEditing'))
           : null
       }

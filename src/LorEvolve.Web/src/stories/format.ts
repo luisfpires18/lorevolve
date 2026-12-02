@@ -51,8 +51,10 @@ export function chapterCountLabel(count: number, levels: Levels = none) {
 }
 
 /** What a scene that belongs to no chapter is said to be in. A place on screen, not a chapter. */
-export function unchaptered() {
-  return t('stories.chapter.unchaptered')
+export function unchaptered(levels: Levels = none) {
+  return renamedOr(levels, 'chapter', t('stories.chapter.unchaptered'), (level) =>
+    t('stories.levels.none', { level }),
+  )
 }
 
 /**

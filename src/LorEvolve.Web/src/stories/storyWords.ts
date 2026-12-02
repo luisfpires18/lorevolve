@@ -12,11 +12,19 @@ export function storyWord(levels: readonly StoryLevel[], key: string) {
 }
 
 /**
- * Whether the story has an Arc level. An unread list (a failed read, or a page outside a story) counts as yes, so the
- * page reads as it did before levels could be removed.
+ * Whether the story's existing arcs stay grouped on the page. An unread list (a failed read, or a page outside a story)
+ * counts as yes, so content never hides; only a read that confirms no Arc level flattens them.
  */
 export function hasArc(levels: readonly StoryLevel[]) {
   return levels.length === 0 || levels.some((level) => level.key === 'arc')
+}
+
+/**
+ * Whether Arc controls (New arc, move to an arc, the chapter form's arc pick) may show: only once the read has
+ * confirmed an Arc level (`levels` null: unread or failed), so a control the API would reject never appears.
+ */
+export function canUseArc(levels: readonly StoryLevel[] | null) {
+  return levels !== null && levels.some((level) => level.key === 'arc')
 }
 
 /** `renamed(label)` when the author named the level, else `fallback`: the built-in string, left untouched. */

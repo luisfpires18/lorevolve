@@ -21,6 +21,7 @@ import { NewButton } from '../NewButton'
 import { QuietNote } from '../QuietNote'
 import { Section } from '../Section'
 import { FormMessage } from '../FormMessage'
+import { LoadError } from '../LoadError'
 import { StoryNodeDrawer } from './BeatNodes'
 import { useEffect, useRef } from 'react'
 import { useStoryLevels } from '../../stories/useStoryLevels'
@@ -58,7 +59,7 @@ export function StoryScenes(
     nodes,
   } = props
   const { t } = useI18n()
-  const { levels, hasArc, text } = useStoryLevels()
+  const { levels, hasArc, canArc, text } = useStoryLevels()
 
   // Back on Structure from another view of this story, the levels and nodes are read again (#599); the first visit
   // already has the page's own read.
@@ -96,7 +97,7 @@ export function StoryScenes(
     </NewButton>
   )
 
-  const newArc = hasArc ? (
+  const newArc = canArc ? (
     <NewButton
       tone="secondary"
       icon={Layers}
@@ -135,6 +136,13 @@ export function StoryScenes(
         )}
 
         {message ? <FormMessage testId="story-error">{message}</FormMessage> : null}
+        {nodes.readFailed ? (
+          <LoadError
+            message={nodes.readFailed}
+            onRetry={() => void nodes.refresh()}
+            testId="story-levels-failed"
+          />
+        ) : null}
         {nodes.failed ? (
           <FormMessage testId="story-nodes-failed">{nodes.failed}</FormMessage>
         ) : null}
@@ -166,7 +174,7 @@ export function StoryScenes(
           <Section
             rule={false}
             level={3}
-            title={unchapteredLabel()}
+            title={unchapteredLabel(levels)}
             titleId="unchaptered-heading"
             titleProps={{ tone: 'label', size: 'xs' }}
             testId="unchaptered"

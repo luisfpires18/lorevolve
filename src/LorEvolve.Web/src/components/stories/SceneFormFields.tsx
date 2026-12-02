@@ -49,7 +49,8 @@ export function SceneFormFields({
   const { levels, text } = useStoryLevels()
   const beatList = useId()
   const beats = beatEdits(draft.beats, (next) => edit({ beats: next }), beatList)
-  const beatName = (index: number) => t('stories.beats.named', { n: index + 1 })
+  const beatName = (index: number) =>
+    text('number', 'beat', t('stories.beats.named', { n: index + 1 }), { n: index + 1 })
 
   return (
     <>
@@ -79,7 +80,7 @@ export function SceneFormFields({
           onChange={(event) => edit({ chapterId: event.target.value })}
           data-testid="scene-chapter-select"
         >
-          <option value="">{unchaptered()}</option>
+          <option value="">{unchaptered(levels)}</option>
           {chapterChoices(arcs, chapters, levels).map((choice) => (
             <option key={choice.id} value={choice.id}>
               {choice.label}

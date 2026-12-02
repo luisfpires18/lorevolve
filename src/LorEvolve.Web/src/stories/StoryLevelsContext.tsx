@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NO_LEVELS, StoryLevelsContext } from './useStoryLevels'
+import { StoryLevelsContext } from './useStoryLevels'
 import type { StoryLevel } from './storyWords'
 
 /** The story's levels, read once by `StoryPage`. While unread (or on the Manuscript view) every word stays the built-in one. */
@@ -11,8 +11,6 @@ export function StoryLevelsProvider({
   children: ReactNode
 }) {
   return (
-    <StoryLevelsContext.Provider value={levels ?? NO_LEVELS}>
-      {children}
-    </StoryLevelsContext.Provider>
+    <StoryLevelsContext.Provider value={levels ?? null}>{children}</StoryLevelsContext.Provider>
   )
 }

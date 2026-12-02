@@ -46,13 +46,13 @@ export function StoryChapterSections(
     removeChapter,
   } = props
   const { t } = useI18n()
-  const { levels, hasArc, text } = useStoryLevels()
+  const { levels, canArc, text } = useStoryLevels()
 
   /** Every place a chapter may move to but the one it is in: each other arc, and no arc. */
   function arcTargets(chapter: Chapter): ArcTarget[] {
     const current =
       chapter.plotArcId !== null && arcIndex(chapter.plotArcId) >= 0 ? chapter.plotArcId : null
-    if (!hasArc) return []
+    if (!canArc) return []
     return [
       ...groups.arcs
         .map((entry, index) => ({

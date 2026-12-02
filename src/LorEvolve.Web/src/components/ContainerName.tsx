@@ -8,7 +8,7 @@ import { useStoryLevels } from '../stories/useStoryLevels'
  */
 export function ContainerName({ chapter }: { chapter: { index: number; title: string } | null }) {
   const { levels } = useStoryLevels()
-  if (chapter === null) return unchaptered()
+  if (chapter === null) return unchaptered(levels)
   return (
     <>
       {chapterNumber(chapter.index, levels)}: <bdi>{chapter.title}</bdi>

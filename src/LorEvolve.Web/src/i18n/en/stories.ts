@@ -93,6 +93,8 @@ const stories = {
     number: '{level} {n}',
     label: '{level} {n}: {title}',
     count: '{level}: {n}',
+    none: 'No {level}',
+    suggesting: 'Suggesting changes to {level}',
   },
   beats: {
     count: { one: '{n} beat', other: '{n} beats' },

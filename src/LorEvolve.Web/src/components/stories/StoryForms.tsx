@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useI18n } from '../../i18n'
 import { StoryPartForm } from '../StoryPartForm'
 import { SceneForm } from '../SceneForm'
@@ -53,7 +54,12 @@ export function StoryForms({
     reload: () => void
   }) {
   const { t } = useI18n()
-  const { levels, hasArc } = useStoryLevels()
+  const { levels, hasArc, canArc } = useStoryLevels()
+  // A new arc waits for a read that confirmed Arc; an existing one stays editable until a read confirms it is gone.
+  const arcAllowed = arcForm.mode === 'new' ? canArc : hasArc
+  useEffect(() => {
+    if (arcForm.mode !== 'closed' && !arcAllowed) setArcForm({ mode: 'closed' })
+  }, [arcForm.mode, arcAllowed, setArcForm])
 
   return (
     <>
@@ -92,7 +98,7 @@ export function StoryForms({
           part={chapterForm.mode === 'edit' ? chapterForm.chapter : null}
           number={chapterForm.mode === 'edit' ? chapterNumber(chapterForm.index, levels) : null}
           plotArcId={chapterForm.mode === 'new' ? chapterForm.arcId : null}
-          arcs={hasArc ? groups.arcs.map((entry) => entry.arc) : []}
+          arcs={canArc ? groups.arcs.map((entry) => entry.arc) : []}
           onClose={() => setChapterForm({ mode: 'closed' })}
           onSaved={(saved) => {
             setChapterForm({ mode: 'closed' })
@@ -102,7 +108,7 @@ export function StoryForms({
         />
       ) : null}
 
-      {arcForm.mode !== 'closed' ? (
+      {arcForm.mode !== 'closed' && arcAllowed ? (
         <StoryPartForm
           kind="arc"
           universeId={universe.id}

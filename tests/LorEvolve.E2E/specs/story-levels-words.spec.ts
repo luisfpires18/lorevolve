@@ -99,6 +99,7 @@ test('renaming Scene and Chapter changes the buttons, counts and the chapter row
   await page.keyboard.press('Escape')
   await page.getByTestId('scene-edit').click()
   await expect(page.getByTestId('scene-chapter-select')).toContainText('Part 2: Embers')
+  await expect(page.getByTestId('scene-chapter-select')).toContainText('No Part')
   await expect(page.getByRole('dialog')).toContainText('Edit Sequence')
 
   await openStructure(page, plain.universeId, plain.storyId)
@@ -172,6 +173,36 @@ test('renaming Arc changes the arc row, its Add button and the chapter move and 
   await expect(page.getByTestId('scene-chapter-select')).toContainText('Saga 1, Chapter 1')
 })
 
+test('Arc controls wait for the levels read: held, New saga never shows; failed, a retry shows instead', async ({
+  page,
+}) => {
+  await signUp(page)
+  const s = await setup(page)
+  await saveLevels(page, s.storyId, { arc: 'Saga' })
+  const route = `**/api/projects/${s.storyId}/structure`
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(route, async (request) => {
+    await held
+    await request.fallback()
+  })
+  await page.goto(`/app/universes/${s.universeId}/projects/${s.storyId}/structure`)
+  await expect(page.getByTestId('new-chapter')).toBeVisible()
+  await expect(page.getByTestId('new-arc')).toHaveCount(0)
+  release()
+  await expect(page.getByTestId('new-arc')).toHaveText('New Saga')
+
+  await page.unroute(route)
+  await page.route(route, (request) => request.abort())
+  await openStructure(page, s.universeId, s.storyId)
+  await expect(page.getByTestId('story-levels-failed')).toBeVisible()
+  await expect(page.getByTestId('chapter')).toHaveCount(1)
+  await expect(page.getByTestId('new-arc')).toHaveCount(0)
+  await page.unroute(route)
+  await page.getByTestId('story-levels-failed').getByRole('button').click()
+  await expect(page.getByTestId('new-arc')).toHaveText('New Saga')
+})
+
 test('without an Arc level chapters are the root list and no Arc control shows', async ({
   page,
 }) => {
@@ -183,7 +214,10 @@ test('without an Arc level chapters are the root list and no Arc control shows',
   await expect(page.getByTestId('chapter')).toHaveCount(1)
   await expect(page.getByTestId('new-arc')).toHaveCount(0)
   await expect(page.getByTestId('arc')).toHaveCount(0)
+  // The item only mounts while the menu is open, so open it first.
+  await page.getByTestId('chapter-actions').first().click()
   await expect(page.getByTestId('chapter-move-to-arc')).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   await page.getByTestId('new-chapter').click()
   await expect(page.getByTestId('chapter-form')).toBeVisible()
@@ -205,6 +239,7 @@ test('at 390 px in Portuguese the author word reads in the Add button and nothin
   await expect(page.getByTestId('chapter-new-scene')).toContainText('Adicionar Speech')
   await page.getByTestId('chapter-new-scene').click()
   await expect(page.getByTestId('save-scene')).toContainText('Adicionar Speech')
+  await expect(page.getByTestId('scene-chapter-select')).toContainText('Sem Parte')
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )

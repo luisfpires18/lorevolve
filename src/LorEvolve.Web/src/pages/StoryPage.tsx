@@ -143,7 +143,9 @@ function StoryView({ view }: { view: StoryViewName }) {
 
   /** A chapter as a reader finds it: "Chapter 2: Ashes", or "Arc 1, Chapter 2: Ashes" inside an arc. */
   const containerName = (chapterId: string | null) =>
-    chapterId === null ? unchapteredLabel() : (labels.get(chapterId) ?? unchapteredLabel())
+    chapterId === null
+      ? unchapteredLabel(levels)
+      : (labels.get(chapterId) ?? unchapteredLabel(levels))
 
   const arcIndex = (arcId: string | null) =>
     groups.arcs.findIndex((entry) => entry.arc.id === arcId)

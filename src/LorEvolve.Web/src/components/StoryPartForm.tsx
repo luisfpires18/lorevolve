@@ -192,7 +192,7 @@ export function StoryPartForm(props: StoryPartFormProps) {
           onChange={(event) => edit({ arcId: event.target.value })}
           data-testid="chapter-arc-select"
         >
-          <option value="">{t('stories.chapterForm.noArc')}</option>
+          <option value="">{text('none', 'arc', t('stories.chapterForm.noArc'))}</option>
           {arcs.map((arc, index) => (
             <option key={arc.id} value={arc.id}>
               {arcLabel(index, arc.title, levels)}

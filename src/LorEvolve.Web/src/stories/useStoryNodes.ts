@@ -17,8 +17,8 @@ const BEAT = 'beat'
 
 /**
  * A story's levels and the nodes of its custom levels below Beat (#599), read once for the whole page. `StoryPage` owns
- * the one call and passes the result down. A failed read leaves `tree` null, so the page reads as it did before custom
- * levels: no node list and no Add button, never a blocked story.
+ * the one call and passes the result down. A failed read leaves `tree` null: no node list, no Add button and no Arc
+ * control, a retry in their place, and never a blocked story.
  */
 export function useStoryNodes(storyId: string) {
   const [editing, setEditing] = useState<string | null>(null)
@@ -53,6 +53,10 @@ export function useStoryNodes(storyId: string) {
     names,
     /** The custom levels a beat may hold directly; none for a story with only the built-in levels. */
     beatLevels: tree ? addableLevels(tree, BEAT) : [],
+    /** The levels read is in: Arc controls wait for it (`canUseArc`). */
+    loaded: tree !== null,
+    /** The first read failed: the page shows `LoadError` with a retry, and no Arc control until it succeeds. */
+    readFailed: tree ? null : failed,
     failed: tree ? failed : null,
     busy,
     editing,

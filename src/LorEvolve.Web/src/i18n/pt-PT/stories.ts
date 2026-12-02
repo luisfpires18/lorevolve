@@ -95,6 +95,8 @@ const stories: Dictionary['stories'] = {
     number: '{level} {n}',
     label: '{level} {n}: {title}',
     count: '{level}: {n}',
+    none: 'Sem {level}',
+    suggesting: 'A sugerir alterações: {level}',
   },
   beats: {
     count: { one: '{n} momento', other: '{n} momentos' },

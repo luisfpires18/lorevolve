@@ -1,7 +1,7 @@
 // Run with `node --test storyWords.test.ts` (Node 22.18+ strips the types itself).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasArc, renamedOr, storyWord } from './src/stories/storyWords.ts'
+import { canUseArc, hasArc, renamedOr, storyWord } from './src/stories/storyWords.ts'
 
 const levels = [
   { key: 'arc', label: null },
@@ -32,4 +32,16 @@ test('hasArc is false only when a read list lacks Arc', () => {
   assert.equal(hasArc(levels), true)
   assert.equal(hasArc(levels.filter((level) => level.key !== 'arc')), false)
   assert.equal(hasArc([]), true)
+})
+
+test('canUseArc needs a read that confirmed Arc: unread or failed (null) and an Arc-less list say no', () => {
+  assert.equal(canUseArc(null), false)
+  assert.equal(canUseArc([]), false)
+  assert.equal(canUseArc(levels.filter((level) => level.key !== 'arc')), false)
+  assert.equal(canUseArc(levels), true)
+})
+
+test('existing arcs stay grouped while the read is unread, so a failed read never hides content', () => {
+  assert.equal(hasArc([]), true)
+  assert.equal(canUseArc(null), false)
 })
