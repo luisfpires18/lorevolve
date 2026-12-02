@@ -71,7 +71,7 @@ public sealed record ProjectNodeDetail(
 
 /// <summary>The whole structure with the rules that shape it, so a client never holds its own copy of them.</summary>
 public sealed record ProjectStructureTree(
-    string Format,
+    string? Format,
     string[] Roots,
     IReadOnlyDictionary<string, string[]> Children,
     IReadOnlyList<ProjectNodeSummary> Nodes,

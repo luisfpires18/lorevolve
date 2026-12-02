@@ -57,16 +57,23 @@ public static partial class ProjectLevels
         key is { Length: > 0 and <= StructureLimits.LevelMaxLength }
         && key.All(character => character is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 
-    /// <summary>A format's default levels for one project, with derived ids; empty when the format has no structure.</summary>
-    public static IReadOnlyList<ResolvedLevel> Defaults(Guid projectId, string? format) =>
-        ProjectStructures.DefaultLevels(format) is { } levels
+    /// <summary>A project's default levels (its format's, or its kind's with no format) with derived ids; empty when
+    /// it has no structure.</summary>
+    public static IReadOnlyList<ResolvedLevel> Defaults(Guid projectId, ProjectKind kind, string? format) =>
+        ProjectStructures.DefaultLevels(kind, format) is { } levels
             ? [.. levels.Select(level => new ResolvedLevel(DefaultId(projectId, level.Key), level.Key, null, level.IsOptional))]
             : [];
 
-    /// <summary>The rules of a project's format when its kind and format allow a node structure, else null. Saved
-    /// levels exist only for such a project (#615), so this is also the "has a node structure" check.</summary>
-    public static ProjectStructures.Rules? FormatRulesOf(CreativeProject project) =>
-        project.Format is { } format && ProjectFormats.Allows(project.Kind, format) ? ProjectStructures.For(format) : null;
+    /// <summary>The default rules of a kind and format (#600): the format's when the kind allows it, the kind's with no
+    /// format (a Film or Series), else null.</summary>
+    public static ProjectStructures.Rules? RulesFor(ProjectKind kind, string? format) =>
+        format is null ? ProjectStructures.ForKind(kind)
+        : ProjectFormats.Allows(kind, format) ? ProjectStructures.For(format)
+        : null;
+
+    /// <summary>A project's default rules when its kind and format allow a node structure, else null. Saved levels
+    /// exist only for such a project (#615), so this is also the "has a node structure" check.</summary>
+    public static ProjectStructures.Rules? FormatRulesOf(CreativeProject project) => RulesFor(project.Kind, project.Format);
 
     /// <summary>
     /// A project's levels and rules: null when its kind and format have no node structure (whatever rows exist),
@@ -88,7 +95,7 @@ public static partial class ProjectLevels
             .Select(level => new ResolvedLevel(level.Id, level.Key, level.Label, level.IsOptional))
             .ToListAsync(cancellationToken);
 
-        IReadOnlyList<ResolvedLevel> levels = saved.Count > 0 ? saved : Defaults(project.Id, project.Format);
+        IReadOnlyList<ResolvedLevel> levels = saved.Count > 0 ? saved : Defaults(project.Id, project.Kind, project.Format);
         return new ResolvedStructure(levels, RulesOf(levels), saved.Count == 0);
     }
 
@@ -136,9 +143,9 @@ public static partial class ProjectLevels
 
     /// <summary>
     /// The check before a project's kind or format changes. With no saved levels, a Comic format change must not hide
-    /// authored nodes (#294). With saved levels (#615), every node must fit the new kind and format's defaults; then
-    /// the saved rows are marked removed, and the caller's save commits the change and the reset together. Null when
-    /// the change may go ahead.
+    /// authored nodes (#294), and neither may a change between Film and Series kinds or formats (#600). With saved
+    /// levels (#615), every node must fit the new kind and format's defaults; then the saved rows are marked removed,
+    /// and the caller's save commits the change and the reset together. Null when the change may go ahead.
     /// </summary>
     public static async Task<IResult?> FormatChangeGuardAsync(
         LorEvolveDbContext db,
@@ -156,15 +163,20 @@ public static partial class ProjectLevels
 
         if (saved.Count > 0)
         {
-            var rules = format is not null && ProjectFormats.Allows(kind, format) ? ProjectStructures.For(format) : null;
-
-            if (await StrandedAsync(db, project.Id, rules, cancellationToken) is { Count: > 0 } stranded)
+            if (await StrandedAsync(db, project.Id, RulesFor(kind, format), cancellationToken) is { Count: > 0 } stranded)
             {
                 return StructureConflict(stranded);
             }
 
             db.RemoveRange(saved);
             return null;
+        }
+
+        // A Film or Series on default levels (#600): a change between them must not strand nodes either.
+        if (IsCinema(project.Kind) && IsCinema(kind)
+            && await StrandedAsync(db, project.Id, RulesFor(kind, format), cancellationToken) is { Count: > 0 } cinemaStranded)
+        {
+            return StructureConflict(cinemaStranded);
         }
 
         if (project.Kind == ProjectKind.Comic && kind == ProjectKind.Comic
@@ -185,4 +197,6 @@ public static partial class ProjectLevels
 
         return null;
     }
+
+    private static bool IsCinema(ProjectKind kind) => kind is ProjectKind.Film or ProjectKind.Series;
 }

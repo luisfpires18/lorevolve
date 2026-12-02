@@ -1301,9 +1301,7 @@ internal static partial class BackupValidation
                 var what = $"The project {Quote(project.Name)}";
                 Register(project.Id, what);
                 _projects.Add(project.Id);
-                _projectRules[project.Id] = project.Format is { } rulesFormat && ProjectFormats.Allows(project.Kind, rulesFormat)
-                    ? ProjectStructures.For(rulesFormat)
-                    : null;
+                _projectRules[project.Id] = ProjectLevels.RulesFor(project.Kind, project.Format);
 
                 if (CinemaSagaLimits.Holds(project.Kind))
                 {

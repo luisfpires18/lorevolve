@@ -105,7 +105,7 @@ test('a feature film outline adds, reorders, edits and keeps it all after a relo
   await expect(page.getByTestId('project-node-body')).toHaveValue('EXT. SHORE - DAY')
 })
 
-test('a short film starts at scenes and a film with no format keeps its sequences', async ({
+test('a short film starts at scenes and a film with no format starts at sequences', async ({
   page,
 }) => {
   await signUp(page)
@@ -123,8 +123,10 @@ test('a short film starts at scenes and a film with no format keeps its sequence
 
   const legacy = await newFilm(page, world.id, null)
   await page.goto(`/app/universes/${world.id}/projects/${legacy}/structure`)
-  await expect(page.getByTestId('project-seasons')).toBeVisible()
-  await expect(page.getByTestId('project-outline')).toHaveCount(0)
+  const plain = page.getByTestId('project-outline')
+  await expect(plain.getByTestId('project-node-add-sequence')).toBeVisible()
+  await expect(plain.getByTestId('project-node-add-act')).toHaveCount(0)
+  await expect(page.getByTestId('project-outline-earlier')).toHaveCount(0)
 })
 
 test('a node takes its own status in the drawer and its child keeps Draft (#598)', async ({

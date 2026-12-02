@@ -163,15 +163,24 @@ test('a comic panel shows its four script fields, and a save keeps its title and
   expect(saved.summary).toBe('The harbour at dawn.')
 })
 
-test('a project with no format says so and points to Structure', async ({ browser }) => {
+test('a film with no format lists its parts and a comic with no format points to Structure', async ({
+  browser,
+}) => {
   const { page } = await person(browser, 'scriptnf')
   const universeId = await world(page)
   const film = await newProject(page, universeId, 3, null)
+  const sequence = await node(page, film, 'sequence', 'Chase')
+  await node(page, film, 'scene', 'Rooftops', sequence)
 
   await page.goto(`/app/universes/${universeId}/projects/${film}/script`)
+  await expect(page.getByTestId('project-script-title')).toHaveText('Chase')
+  await expect(page.getByTestId('project-script-no-format')).toHaveCount(0)
+
+  const comic = await newProject(page, universeId, 4, null)
+  await page.goto(`/app/universes/${universeId}/projects/${comic}/script`)
   await expect(page.getByTestId('project-script-no-format')).toBeVisible()
   await page.getByTestId('project-script-structure').click()
-  await expect(page).toHaveURL(new RegExp(`${film}/structure$`))
+  await expect(page).toHaveURL(new RegExp(`${comic}/structure$`))
 })
 
 test('on a phone the parts fold into a disclosure and the page keeps its width', async ({
