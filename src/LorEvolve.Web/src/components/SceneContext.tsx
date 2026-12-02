@@ -19,6 +19,9 @@ import { HeadingCount } from './HeadingCount'
 
 export type Surface = 'scene' | 'manuscript'
 
+// Split out to keep this file small; callers keep importing it from here.
+export { SceneBeatList } from './SceneBeatList'
+
 /**
  * Where the scene happens in the world and whose eyes it is seen through, or nothing when it has neither. The date opens
  * the story's timeline, where the scene sits in world order (Issue #48).
