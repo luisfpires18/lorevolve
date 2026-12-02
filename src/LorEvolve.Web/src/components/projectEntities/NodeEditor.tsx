@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { Drawer } from '../Drawer'
 import { Field } from '../Field'
 import { CanonStatusPicker } from '../CanonStatusPicker'
 import { ComicArt, ComicPageEditor } from '../ComicPageEditor'
 import { ScriptField } from './ScriptPartFields'
+import { PanelLore } from './PanelLore'
+import type { WorkspaceContext } from '../../pages/UniverseWorkspace'
 import { ART_LEVELS, PANEL_SCRIPT, type ProjectNodeSummary } from '../../projectEntities/structure'
 import { nodeChangedCode, useNodeEdit } from '../../projectEntities/useNodeEdit'
 import { capital, nameOf } from '../../projectEntities/levelWords'
@@ -39,6 +42,7 @@ export function NodeEditor({
   const edit = useNodeEdit(projectId, nodeId, nodeChangedCode)
   const { node, draft, setDraft } = edit
   const canEdit = useUniverseAccess().editContent
+  const universeId = useOutletContext<WorkspaceContext | undefined>()?.universe.id
   // A page's panel cards save on their own; the drawer still guards and locks for them.
   const [panelsDirty, setPanelsDirty] = useState(false)
   const [panelsSaving, setPanelsSaving] = useState(false)
@@ -54,6 +58,7 @@ export function NodeEditor({
         body: draft.body,
         script: draft.script,
         canonStatus: draft.canonStatus,
+        canonEntity: draft.canonEntity,
       },
       onSaved,
     )
@@ -142,6 +147,16 @@ export function NodeEditor({
                 />
               ))
             : null}
+          {node.level === 'panel' && universeId ? (
+            <PanelLore
+              universeId={universeId}
+              panelId={node.id}
+              chosen={draft.canonEntity}
+              busy={saving || !canEdit}
+              showChosen
+              onChange={(canonEntity) => setDraft({ ...draft, canonEntity })}
+            />
+          ) : null}
           {ART_LEVELS.includes(node.level) ? (
             <ComicArt
               projectId={projectId}

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { ImageOff } from 'lucide-react'
 import { ActionIcon } from './ActionIcon'
 import { Field } from './Field'
 import { ScriptField } from './projectEntities/ScriptPartFields'
+import { PanelLore } from './projectEntities/PanelLore'
+import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import { FieldImageInput } from './FieldImageInput'
 import { PictureWithFallback } from './PictureWithFallback'
 import type { FieldImageRef } from '../lore/types'
@@ -145,6 +148,7 @@ function PanelCard({
   const saving = edit.isSaving
   const status = edit.changed ? t('projects.structure.changed') : edit.message
   const canEdit = useUniverseAccess().editContent
+  const universeId = useOutletContext<WorkspaceContext | undefined>()?.universe.id
 
   const testId = (part: string) => `comic-panel-${panelId}-${part}`
   const isDirty = !saving && edit.isDirty
@@ -155,7 +159,8 @@ function PanelCard({
   function save() {
     if (!node || saving || !canEdit) return
     // The drafts stay as typed; the card shows the saved node and says so.
-    void edit.save({ body: draft.body, script: draft.script }, (saved) => {
+    const fields = { body: draft.body, script: draft.script, canonEntity: draft.canonEntity }
+    void edit.save(fields, (saved) => {
       edit.setNode(saved)
       edit.setMessage(t('projects.structure.panel.saved'))
     })
@@ -197,6 +202,16 @@ function PanelCard({
               readOnly={!canEdit}
             />
           ))}
+          {universeId ? (
+            <PanelLore
+              universeId={universeId}
+              panelId={panelId}
+              chosen={draft.canonEntity}
+              busy={saving || !canEdit}
+              showChosen
+              onChange={(canonEntity) => setDraft({ ...draft, canonEntity })}
+            />
+          ) : null}
           <div className="actions">
             {canEdit ? (
               <Button disabled={saving} onClick={save} data-testid={testId('save')}>

@@ -54,7 +54,13 @@ stable id, existing projects must open with the hierarchy they have today, and n
    format change between Film and Series that would strand a node is refused with `project_structure_conflict` and
    counts per level; changes to or from other kinds are unchanged.
 
-Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); a node in a backup is checked against its project's saved levels when
+   **Amended by #601.** A `ProjectNodes` row may name a lore entry of its universe (`CanonEntityId`, #665): nullable,
+   no foreign key, the same shape as a legacy Comic panel's. A node save sends `canonEntityId` (null clears) and the
+   route checks a changed one with `CanonLink.CheckAsync`; any level takes it, a Writing story's node does not. The read
+   returns `canonEntityName`, null once the entry is no longer live. The panel card and the panel drawer reuse
+   `PanelLore`. MCP `get_project_structure` nodes show `canonEntityId`.
+
+Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); format 64 adds a project node's `canonEntityId`, written only when its lore entry is in the file, and an older file restores every node with none (#665); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 
 ## Consequences

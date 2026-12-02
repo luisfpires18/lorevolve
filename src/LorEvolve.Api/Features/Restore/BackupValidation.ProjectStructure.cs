@@ -133,6 +133,12 @@ internal static partial class BackupValidation
                 Text(node.Sfx, StructureLimits.ScriptFieldMaxLength, $"{what}'s sound effects");
                 Text(node.Notes, StructureLimits.ScriptFieldMaxLength, $"{what}'s notes");
 
+                // As a legacy panel's (#665): a link must name a lore entry this file holds.
+                if (node.CanonEntityId is { } shown && !_entities.ContainsKey(shown))
+                {
+                    Add(BackupIssueCodes.MissingReference, $"{what} shows a lore entry this file does not hold.");
+                }
+
                 if (node.Level != "panel" && (node.Dialogue ?? node.Caption ?? node.Sfx ?? node.Notes) is not null)
                 {
                     Add(BackupIssueCodes.InvalidValue, $"{what} holds script text, which only a panel holds.");

@@ -14,7 +14,8 @@ public sealed record ProjectNodeRequest(
     Guid? BeatId = null);
 
 /// <summary>A node save. The four script fields belong to a panel only (#295); null leaves them empty. A null
-/// <paramref name="CanonStatus"/> keeps the node's status (#598), so saves without a picker never reset it.</summary>
+/// <paramref name="CanonStatus"/> keeps the node's status (#598), so saves without a picker never reset it. Like the
+/// text, <paramref name="CanonEntityId"/> is replaced (#665): null clears the lore link.</summary>
 public sealed record ProjectNodeUpdate(
     string? Title,
     string? Summary,
@@ -24,7 +25,8 @@ public sealed record ProjectNodeUpdate(
     string? Caption = null,
     string? Sfx = null,
     string? Notes = null,
-    CanonStatus? CanonStatus = null);
+    CanonStatus? CanonStatus = null,
+    Guid? CanonEntityId = null);
 
 /// <summary>Where a node goes: its parent (null = root) and its place there, clamped to the list. A Writing story's
 /// root move may name another beat (#616); without one it stays on its beat.</summary>
@@ -44,7 +46,8 @@ public sealed record ProjectNodeSummary(
     FieldImageRef? Image = null,
     Guid? BeatId = null);
 
-/// <summary>One node in full. <see cref="FieldImageRef.FieldId"/> of <paramref name="Image"/> is the node id (#295).</summary>
+/// <summary>One node in full. <see cref="FieldImageRef.FieldId"/> of <paramref name="Image"/> is the node id (#295).
+/// <paramref name="CanonEntityName"/> is null when the linked lore entry is no longer live (#665).</summary>
 public sealed record ProjectNodeDetail(
     Guid Id,
     Guid? ParentId,
@@ -62,7 +65,9 @@ public sealed record ProjectNodeDetail(
     string? Sfx = null,
     string? Notes = null,
     FieldImageRef? Image = null,
-    Guid? BeatId = null);
+    Guid? BeatId = null,
+    Guid? CanonEntityId = null,
+    string? CanonEntityName = null);
 
 /// <summary>The whole structure with the rules that shape it, so a client never holds its own copy of them.</summary>
 public sealed record ProjectStructureTree(

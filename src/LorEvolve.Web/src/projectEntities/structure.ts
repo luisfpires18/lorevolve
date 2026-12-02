@@ -22,6 +22,9 @@ export type ProjectNodeDetail = {
   sfx: string | null
   notes: string | null
   image: FieldImageRef | null
+  /** The lore entry it names (#665); its name is null once that entry is no longer live. */
+  canonEntityId: string | null
+  canonEntityName: string | null
 }
 
 export type ProjectNodeInput = {
@@ -46,6 +49,8 @@ export type ProjectNodeUpdate = {
   notes?: string | null
   /** Omitted keeps the node's status (#598). */
   canonStatus?: CanonStatusValue
+  /** Replaced like the text (#665): null clears the lore link. */
+  canonEntityId: string | null
 }
 
 /** The code on the 409 a node save gets when it was saved somewhere else after it was opened here. */
