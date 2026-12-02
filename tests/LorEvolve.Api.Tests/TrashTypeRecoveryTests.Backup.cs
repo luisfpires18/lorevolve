@@ -16,7 +16,7 @@ public sealed partial class TrashTypeRecoveryTests
         var archive = await RawArchive(w.Client, Guid.Parse(w.U.Split('/')[^1]));
 
         var backup = RestoreTestClient.BackupOf(archive);
-        Assert.Equal(63, backup.FormatVersion);
+        Assert.Equal(64, backup.FormatVersion);
         Assert.Equal(("Ship", w.Ship), backup.Payload.EntityTypeTombstones!.Select(item => (item.OriginalName, item.EntityTypeId)).Single());
 
         var validated = await RestoreTestClient.Validated(w.Client, archive);

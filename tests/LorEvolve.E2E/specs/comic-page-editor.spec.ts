@@ -5,6 +5,7 @@ import { acceptConfirm } from './support/confirm'
 /**
  * Issue #295: the Comic page and panel editor. A one-shot page with three panels: every script field saved and read
  * back after a reload, page and panel art added, and removing a panel's art keeps its script and shows the placeholder.
+ * Issue #665: a panel card names a lore entry with the existing picker, and the link is still there after a reload.
  */
 
 const PASSWORD = 'Test-password-123!'
@@ -24,7 +25,7 @@ async function signUp(page: Page) {
   await page.waitForURL('/app')
 }
 
-async function api<T>(page: Page, method: 'POST', path: string, data: unknown) {
+async function api<T>(page: Page, method: 'GET' | 'POST', path: string, data?: unknown) {
   const response = await page.request.fetch(path, { method, data })
   expect(response.ok(), await response.text()).toBe(true)
   return (await response.json()) as T
@@ -49,9 +50,8 @@ async function addArt(page: Page, nodeId: string, name: string) {
 
 const SCRIPT = ['visual', 'dialogue', 'caption', 'sfx', 'notes'] as const
 
-test('a page edits three panels, holds page and panel art, and keeps the script without art', async ({
-  page,
-}) => {
+/** A signed-in author's one-shot Comic with one page, and the way to open that page's drawer. */
+async function comicWithPage(page: Page) {
   await signUp(page)
   const world = await api<{ id: string }>(page, 'POST', '/api/universes', {
     name: unique('Comicworld '),
@@ -76,6 +76,18 @@ test('a page edits three panels, holds page and panel art, and keeps the script 
       parentId: null,
     },
   )
+  const openPage = async () => {
+    await page.goto(`/app/universes/${world.id}/projects/${project.id}/structure`)
+    await page.getByTestId(`project-node-open-${comicPage.id}`).click()
+    await expect(page.getByTestId('comic-page-editor')).toBeVisible()
+  }
+  return { world, project, comicPage, openPage }
+}
+
+test('a page edits three panels, holds page and panel art, and keeps the script without art', async ({
+  page,
+}) => {
+  const { project, comicPage, openPage } = await comicWithPage(page)
   const panels: string[] = []
   for (let index = 0; index < 3; index++) {
     panels.push(
@@ -86,12 +98,6 @@ test('a page edits three panels, holds page and panel art, and keeps the script 
         })
       ).id,
     )
-  }
-
-  const openPage = async () => {
-    await page.goto(`/app/universes/${world.id}/projects/${project.id}/structure`)
-    await page.getByTestId(`project-node-open-${comicPage.id}`).click()
-    await expect(page.getByTestId('comic-page-editor')).toBeVisible()
   }
 
   await openPage()
@@ -126,4 +132,46 @@ test('a page edits three panels, holds page and panel art, and keeps the script 
   await openPage()
   await expect(page.getByTestId(`comic-art-placeholder-${panels[0]}`)).toBeVisible()
   await expect(page.getByTestId(`comic-panel-${panels[0]}-dialogue`)).toHaveValue('dialogue 0')
+})
+
+test('a panel card names a lore entry with the picker and keeps it after a reload', async ({
+  page,
+}) => {
+  const { world, project, comicPage, openPage } = await comicWithPage(page)
+  const panel = await api<{ id: string }>(page, 'POST', `/api/projects/${project.id}/structure`, {
+    level: 'panel',
+    parentId: comicPage.id,
+  })
+  const types = await api<{ id: string; name: string }[]>(
+    page,
+    'GET',
+    `/api/universes/${world.id}/entity-types`,
+  )
+  const hero = unique('Hero')
+  await api(page, 'POST', `/api/universes/${world.id}/entities`, {
+    entityTypeId: types.find((type) => type.name === 'Character')!.id,
+    name: hero,
+    summary: null,
+    canonStatus: 0,
+    aliases: null,
+    tags: null,
+    fields: null,
+  })
+
+  await openPage()
+  const card = page.getByTestId(`comic-panel-${panel.id}`)
+  await expect(card.getByTestId(`project-panel-shows-${panel.id}`)).toContainText(
+    'Nothing from the lore',
+  )
+  await card.getByTestId(`project-panel-shows-change-${panel.id}`).click()
+  const picker = card.getByTestId(`project-panel-shows-picker-${panel.id}`)
+  await picker.getByTestId('picker-input').fill(hero)
+  await picker.getByTestId(`picker-option-${hero}`).click()
+  await expect(card.getByTestId(`project-panel-shows-${panel.id}`)).toContainText(hero)
+  await card.getByTestId(`comic-panel-${panel.id}-save`).click()
+  await expect(card.getByTestId(`comic-panel-${panel.id}-status`)).toBeVisible()
+
+  await page.reload()
+  await openPage()
+  await expect(page.getByTestId(`project-panel-shows-${panel.id}`)).toContainText(hero)
 })

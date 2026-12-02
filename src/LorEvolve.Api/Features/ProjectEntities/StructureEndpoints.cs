@@ -109,8 +109,22 @@ public static partial class StructureEndpoints
         var image = await db.ProjectNodeImages.AsNoTracking()
             .FirstOrDefaultAsync(candidate => candidate.NodeId == nodeId, cancellationToken);
 
-        return Results.Ok(Describe(node, image));
+        return Results.Ok(await DescribeAsync(db, owner, node, image, cancellationToken));
     }
+
+    /// <summary>The node with its lore link's name (#665), read by id as the legacy panel's: no foreign key.</summary>
+    private static async Task<ProjectNodeDetail> DescribeAsync(
+        LorEvolveDbContext db,
+        StructureOwner owner,
+        ProjectNode node,
+        ProjectNodeImage? image,
+        CancellationToken cancellationToken) =>
+        Describe(node, image) with
+        {
+            CanonEntityName = owner.Project is { } project
+                ? await CanonLink.NameAsync(db, project.UniverseId, node.CanonEntityId, cancellationToken)
+                : null,
+        };
 
     private static ProjectNodeDetail Describe(ProjectNode node, ProjectNodeImage? image) => new(
         node.Id,
@@ -129,7 +143,8 @@ public static partial class StructureEndpoints
         node.Sfx,
         node.Notes,
         image is null ? null : FieldImageRef.Of(image),
-        node.BeatId);
+        node.BeatId,
+        node.CanonEntityId);
 
     private static Dictionary<string, string[]>? ValidateText(string? title, string? summary, string? body)
     {

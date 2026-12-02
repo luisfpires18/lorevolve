@@ -169,10 +169,16 @@ public static partial class StructureEndpoints
             return Problems.Field("canonStatus", "That is not a canon status LorEvolve knows.");
         }
 
+        // A story node's backup carries no lore link, so only a project's node takes one (#665).
+        if (owner!.Project is null && request.CanonEntityId is not null)
+        {
+            return Problems.Field("canonEntityId", "Only a project's item holds a lore link.");
+        }
+
         await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
 
         var node = await db.ProjectNodes
-            .Where(owner!.Nodes)
+            .Where(owner.Nodes)
             .FirstOrDefaultAsync(candidate => candidate.Id == nodeId, cancellationToken);
 
         if (node is null)
@@ -195,6 +201,14 @@ public static partial class StructureEndpoints
             return Problems.Field(misplaced, "Only a panel holds script text.");
         }
 
+        // A link kept as it was is not checked again, so a node whose entry went to the Trash still saves (#665).
+        if (owner.Project is { } project
+            && request.CanonEntityId != node.CanonEntityId
+            && await CanonLink.CheckAsync(db, project.UniverseId, request.CanonEntityId, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
         node.Dialogue = LoreValidation.Normalize(request.Dialogue);
         node.Caption = LoreValidation.Normalize(request.Caption);
         node.Sfx = LoreValidation.Normalize(request.Sfx);
@@ -203,6 +217,7 @@ public static partial class StructureEndpoints
         node.Summary = LoreValidation.Normalize(request.Summary);
         node.Body = LoreValidation.Normalize(request.Body);
         node.CanonStatus = request.CanonStatus ?? node.CanonStatus;
+        node.CanonEntityId = request.CanonEntityId;
         node.UpdatedAt = DateTime.UtcNow;
         node.Version++;
 
@@ -212,7 +227,7 @@ public static partial class StructureEndpoints
         var image = await db.ProjectNodeImages.AsNoTracking()
             .FirstOrDefaultAsync(candidate => candidate.NodeId == nodeId, cancellationToken);
 
-        return Results.Ok(Describe(node, image));
+        return Results.Ok(await DescribeAsync(db, owner, node, image, cancellationToken));
     }
 
     /// <summary>Deletes the node and its whole subtree (the database cascade), then closes up its siblings.</summary>

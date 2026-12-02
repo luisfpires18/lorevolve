@@ -11,7 +11,8 @@ using static LorEvolve.Api.Tests.PlotTestClient;
 
 namespace LorEvolve.Api.Tests;
 
-/// <summary>A structure node's own status (#598) in the MCP reads: get_project_structure and get_story's custom nodes.</summary>
+/// <summary>A structure node's own status (#598) in the MCP reads: get_project_structure and get_story's custom nodes;
+/// and a project node's lore link (#665) in get_project_structure.</summary>
 public sealed class McpProjectNodeStatusTests(McpProjectEntityFixture fixture) : IClassFixture<McpProjectEntityFixture>
 {
     private LorEvolveApiFactory Api => fixture.Api;
@@ -38,6 +39,34 @@ public sealed class McpProjectNodeStatusTests(McpProjectEntityFixture fixture) :
             .ToDictionary(node => node.GetProperty("id").GetGuid(), node => node.GetProperty("canonStatus").GetString());
         Assert.Equal("Canon", statuses[act.Id]);
         Assert.Equal("Draft", statuses[scene.Id]);
+    }
+
+    [Fact]
+    public async Task A_project_structure_node_shows_its_lore_link()
+    {
+        var comic = await McpProjectEntityFixture.PostJson<ProjectDetail>(
+            W.Owner,
+            "/api/projects",
+            new ProjectRequest("Lore Panels", ProjectKind.Comic, ProjectLifecycle.Active, null, null, W.U, null, "one-shot"));
+        var page = await McpProjectEntityFixture.PostJson<ProjectNodeDetail>(
+            W.Owner, $"/api/projects/{comic.Id}/structure", new ProjectNodeRequest("page", Title: "One"));
+        var panel = await McpProjectEntityFixture.PostJson<ProjectNodeDetail>(
+            W.Owner, $"/api/projects/{comic.Id}/structure", new ProjectNodeRequest("panel", page.Id, "Close"));
+        var lore = await CreateEntity(W.Owner, W.U, "Panel Lore Hero");
+        var response = await W.Owner.PutAsJsonAsync(
+            $"/api/projects/{comic.Id}/structure/{panel.Id}",
+            new ProjectNodeUpdate(panel.Title, null, null, panel.Version, CanonEntityId: lore));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+
+        await using var client = await SdkClient(Api, W.U, fixture.Viewer.AccessToken);
+        var structure = await Call(client, LorEvolveMcpProjectEntityTools.StructureTool, new() { ["projectId"] = comic.Id.ToString() });
+
+        var links = structure.GetProperty("nodes").EnumerateArray()
+            .ToDictionary(
+                node => node.GetProperty("id").GetGuid(),
+                node => node.TryGetProperty("canonEntityId", out var id) && id.ValueKind == JsonValueKind.String ? id.GetGuid() : (Guid?)null);
+        Assert.Equal(lore, links[panel.Id]);
+        Assert.Null(links[page.Id]);
     }
 
     [Fact]

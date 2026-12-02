@@ -547,3 +547,9 @@ scale.
 The backup stays the one restorable file and its format is unchanged (version 35). A second download, the readable export,
 renders the same snapshot's live content as Markdown pages with the live pictures at this ADR's media paths. It is never
 read back, so nothing here owes it a version; ADR 0063 owns its layout.
+
+## Amendment: version 64, a structure node's lore link (2026-12-02, issue #665, ADR 0074)
+
+Each version's change is listed on `UniverseBackup.CurrentVersion` in `Features/Export/UniverseBackup.Versions.cs`.
+Version 64: a project node carries `canonEntityId`, written only when that lore entry is in the file; a file at
+version 63 or earlier restores every node with none.

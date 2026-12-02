@@ -72,6 +72,10 @@ public sealed class ProjectNode
 
     /// <summary>How settled the author says this node is (#598), Lore's own lifecycle. One node only: never inherited.</summary>
     public Lore.CanonStatus CanonStatus { get; set; } = Lore.CanonStatus.Draft;
+
+    /// <summary>The lore entry of its universe this node names (#665), or null. Deliberately not a foreign key, as
+    /// <see cref="ProjectPanel.CanonEntityId"/>: an erased entry leaves the id behind, which reads as no link.</summary>
+    public Guid? CanonEntityId { get; set; }
 }
 
 /// <summary>

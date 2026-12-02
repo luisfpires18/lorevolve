@@ -171,6 +171,10 @@ public sealed partial record UniverseBackup
     /// 63 - Every project structure node carries its own Idea / Draft / Canon status (#598, ADR 0074):
     /// <see cref="BackupProjectNode.CanonStatus"/> and <see cref="BackupStoryNode.CanonStatus"/>. Not ignorable: a
     /// version 62 reader would drop the status. A file at version 62 or earlier restores every node as Draft.
+    ///
+    /// 64 - A project structure node may name a lore entry of its universe (#665, ADR 0074):
+    /// <see cref="BackupProjectNode.CanonEntityId"/>, written only when that entry is in the file. Not ignorable: a
+    /// version 63 reader would drop the link. A file at version 63 or earlier restores every node with none.
     /// </summary>
-    public const int CurrentVersion = 63;
+    public const int CurrentVersion = 64;
 }

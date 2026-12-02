@@ -2912,6 +2912,9 @@ namespace LorEvolve.Api.Data.Migrations
                         .HasMaxLength(400000)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("CanonEntityId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("CanonStatus")
                         .HasColumnType("INTEGER");
 

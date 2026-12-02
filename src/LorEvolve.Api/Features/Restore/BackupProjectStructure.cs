@@ -10,7 +10,8 @@ namespace LorEvolve.Api.Features.Restore;
 /// One node of a project's structure (since version 51, #290), flat, naming its parent node (null for a root) by this
 /// file's own ids. Which levels may sit where is the project format's rules (<see cref="Projects.ProjectStructures"/>).
 /// Since version 54 (#295) a panel's script and a page's or panel's picture; the picture's
-/// <see cref="BackupFieldImage.FieldDefinitionId"/> is the node's own id.
+/// <see cref="BackupFieldImage.FieldDefinitionId"/> is the node's own id. Since version 63 (#598) its status; since
+/// version 64 (#665) the lore entry it names, which must be an entry of this file.
 /// </summary>
 public sealed record BackupProjectNode(
     Guid Id,
@@ -28,7 +29,8 @@ public sealed record BackupProjectNode(
     string? Sfx = null,
     string? Notes = null,
     BackupFieldImage? Image = null,
-    CanonStatus CanonStatus = CanonStatus.Draft);
+    CanonStatus CanonStatus = CanonStatus.Draft,
+    Guid? CanonEntityId = null);
 
 /// <summary>
 /// One structure level a project saved (since version 60, #614): its key, its label (null for the built-in word), its
@@ -77,7 +79,12 @@ internal static class BackupProjectStructure
                 node.Sfx,
                 node.Notes,
                 null,
-                node.CanonStatus))
+                node.CanonStatus,
+                // Only a link to an entry this file holds (Trash included): an erased entry's id would fail the restore.
+                node.CanonEntityId != null
+                    && db.Entities.Any(entity => entity.Id == node.CanonEntityId && entity.UniverseId == universeId)
+                    ? node.CanonEntityId
+                    : null))
             .ToListAsync(cancellationToken))
             .Select(node => nodeImages.TryGetValue(node.Id, out var image)
                 ? node with
@@ -117,15 +124,18 @@ internal static class BackupProjectStructure
     // Structure nodes arrived at version 51 (#290): an older file has none, even when it carries some.
     // A panel's script and a page's or panel's picture arrived at version 54 (#295).
     // A node's status arrived at version 63 (#598): an older file's nodes are Draft, even when they carry one.
+    // A node's lore link arrived at version 64 (#665): an older file's nodes name none.
     internal static IReadOnlyList<BackupProjectNode>? NormalizeNodes(UniverseBackupPayload payload, int version) =>
-        version >= 63 || payload.ProjectNodes is null
+        version >= 64 || payload.ProjectNodes is null
             ? payload.ProjectNodes
             : version >= 51
                 ? [.. payload.ProjectNodes.Select(node => node is null
                     ? null!
-                    : version >= 54
-                        ? node with { CanonStatus = CanonStatus.Draft }
-                        : node with { Dialogue = null, Caption = null, Sfx = null, Notes = null, Image = null, CanonStatus = CanonStatus.Draft })]
+                    : version >= 63
+                        ? node with { CanonEntityId = null }
+                        : version >= 54
+                            ? node with { CanonStatus = CanonStatus.Draft, CanonEntityId = null }
+                            : node with { Dialogue = null, Caption = null, Sfx = null, Notes = null, Image = null, CanonStatus = CanonStatus.Draft, CanonEntityId = null })]
                 : null;
 
     /// <summary>Saved levels arrived at version 60 (#614): an older file has none, even when it carries some.</summary>
@@ -160,6 +170,7 @@ internal static class BackupProjectStructure
                 UpdatedAt = node.UpdatedAt,
                 Version = 1,
                 CanonStatus = node.CanonStatus,
+                CanonEntityId = node.CanonEntityId is { } shown ? ids.Map(shown) : null,
             });
         }
     }
