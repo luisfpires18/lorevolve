@@ -11,7 +11,7 @@ import { ContainerName } from './ContainerName'
 import { SceneBeatList, SceneLore, SceneStamp } from './SceneContext'
 import type { Chronology } from '../chronology/types'
 import { chapterLabel, hasStamp, unchaptered } from '../stories/format'
-import type { Scene } from '../stories/types'
+import type { Scene, SceneBeat } from '../stories/types'
 import { storyProjectPath } from '../projects/sections'
 import { Button } from './Button'
 
@@ -48,6 +48,8 @@ interface SceneCardProps {
   onReorderLore?: (scene: Scene, entityIds: string[]) => void
   /** The scene outline's publication control (ADR 0039), drawn first among the scene's tools. */
   publication?: ReactNode
+  /** Drawn under each of the scene's beats: its nodes of a custom level (#599). */
+  renderBeat?: (beat: SceneBeat) => ReactNode
 }
 
 /**
@@ -83,6 +85,7 @@ export function SceneCard({
   onDelete,
   onReorderLore,
   publication,
+  renderBeat,
 }: SceneCardProps) {
   const { t, tx } = useI18n()
   const access = useUniverseAccess()
@@ -236,7 +239,7 @@ export function SceneCard({
                   : undefined
               }
             />
-            <SceneBeatList beats={scene.beats} testId="scene" />
+            <SceneBeatList beats={scene.beats} testId="scene" renderBeat={renderBeat} />
           </FactList>
         ) : null}
       </div>

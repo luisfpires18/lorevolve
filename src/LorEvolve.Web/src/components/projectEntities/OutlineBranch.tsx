@@ -6,6 +6,7 @@ import { TypeRowActions } from '../TypeRowActions'
 import { useFold } from '../fold'
 import {
   addableLevels,
+  beatMoveTargets,
   childrenOf,
   moveNode,
   moveTargets,
@@ -97,7 +98,12 @@ function OutlineNode({
   const leaf = levels.length === 0
   const name = nameOf(node, names)
 
-  const moves = moveTargets(tree, node).map((target) => (
+  // A story node moves only inside its own Beat: to its top or its nodes; another beat's are never offered.
+  const targets =
+    props.rootBeatId === undefined
+      ? moveTargets(tree, node)
+      : beatMoveTargets(tree, node, props.rootBeatId)
+  const moves = targets.map((target) => (
     <ActionMenuItem
       icon={FolderInput}
       key={target?.id ?? 'root'}
@@ -109,7 +115,7 @@ function OutlineNode({
           moveNode(projectId, node.id, {
             place: Number.MAX_SAFE_INTEGER,
             parentId: target?.id ?? null,
-            beatId: target ? undefined : beatId,
+            beatId: target ? undefined : props.rootBeatId,
           }),
         )
       }

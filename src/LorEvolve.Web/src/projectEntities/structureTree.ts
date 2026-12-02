@@ -83,3 +83,17 @@ export function moveTargets(
 
   return node.parentId !== null && tree.roots.includes(node.level) ? [null, ...parents] : parents
 }
+
+/**
+ * Where a story node under a Beat may move (#599): the same rule as `moveTargets`, with the beat as the top (`null`,
+ * when a beat may hold its level) and only nodes on the same beat, so a move never takes it to another beat.
+ */
+export function beatMoveTargets(
+  tree: ProjectStructureTree,
+  node: ProjectNodeSummary,
+  beatId: string,
+): (ProjectNodeSummary | null)[] {
+  return moveTargets({ ...tree, roots: addableLevels(tree, 'beat') }, node).filter(
+    (target) => target === null || target.beatId === beatId,
+  )
+}
