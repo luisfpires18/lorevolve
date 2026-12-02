@@ -77,6 +77,28 @@ test('renaming Scene and Chapter changes the buttons, counts and the chapter row
   await expect(page.getByTestId('story-chapter-count')).toHaveText('Part: 1')
   await page.getByTestId('new-scene').click()
   await expect(page.getByRole('dialog')).toContainText('New Sequence')
+  await page.keyboard.press('Escape')
+
+  // A scene's Move to menu and the scene form's chapter choices name the other chapter with the author's word.
+  const base = `/api/universes/${renamed.universeId}/stories/${renamed.storyId}`
+  await post(page, `${base}/chapters`, { title: 'Embers', summary: null, notes: null })
+  await post(page, `${base}/scenes`, {
+    title: 'The Gate',
+    summary: null,
+    notes: null,
+    povEntityId: null,
+    chronology: null,
+    entityIds: [],
+    chapterId: renamed.chapter,
+  })
+  await openStructure(page, renamed.universeId, renamed.storyId)
+  await page.getByTestId('scene-actions').click()
+  await expect(
+    page.getByTestId('scene-move-to-option').filter({ hasText: 'Part 2' }),
+  ).toHaveAttribute('data-target', 'Part 2: Embers')
+  await page.keyboard.press('Escape')
+  await page.getByTestId('scene-edit').click()
+  await expect(page.getByTestId('scene-chapter-select')).toContainText('Part 2: Embers')
 
   await openStructure(page, plain.universeId, plain.storyId)
   await expect(page.getByTestId('new-scene')).toHaveText('New scene')
