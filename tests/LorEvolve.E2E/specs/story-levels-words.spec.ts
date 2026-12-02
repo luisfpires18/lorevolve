@@ -107,6 +107,46 @@ test('renaming Scene and Chapter changes the buttons, counts and the chapter row
   await expect(page.getByTestId('story-chapter-count')).toHaveText('1 chapter')
 })
 
+test('renaming Arc changes the arc row, its Add button and the chapter move and choice labels', async ({
+  page,
+}) => {
+  await signUp(page)
+  const s = await setup(page)
+  const base = `/api/universes/${s.universeId}/stories/${s.storyId}`
+  const arc = await post(page, `${base}/plot-arcs`, {
+    title: 'Fall',
+    description: null,
+    notes: null,
+  })
+  await post(page, `${base}/chapters`, {
+    title: 'Embers',
+    summary: null,
+    notes: null,
+    plotArcId: arc,
+  })
+  await post(page, `${base}/scenes`, {
+    title: 'The Gate',
+    summary: null,
+    notes: null,
+    povEntityId: null,
+    chronology: null,
+    entityIds: [],
+    chapterId: s.chapter,
+  })
+  await saveLevels(page, s.storyId, { arc: 'Saga' })
+
+  await openStructure(page, s.universeId, s.storyId)
+  await expect(page.getByTestId('new-arc')).toHaveText('New Saga')
+  await expect(page.getByTestId('arc-new-chapter')).toHaveText('Add Chapter')
+  await page.getByTestId('scene-actions').click()
+  await expect(
+    page.getByTestId('scene-move-to-option').filter({ hasText: 'Embers' }),
+  ).toHaveAttribute('data-target', `Saga 1, Chapter 1: Embers`)
+  await page.keyboard.press('Escape')
+  await page.getByTestId('scene-edit').click()
+  await expect(page.getByTestId('scene-chapter-select')).toContainText('Saga 1, Chapter 1')
+})
+
 test('without an Arc level chapters are the root list and no Arc control shows', async ({
   page,
 }) => {
