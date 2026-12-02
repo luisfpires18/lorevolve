@@ -65,7 +65,7 @@ export function StoryChapterSections(
       ...groups.arcs
         .map((entry, index) => ({
           id: entry.arc.id,
-          label: arcLabel(index, entry.arc.title),
+          label: arcLabel(index, entry.arc.title, levels),
           number: index + 1,
         }))
         .filter((target) => target.id !== current),
