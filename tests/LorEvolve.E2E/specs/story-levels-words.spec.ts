@@ -137,7 +137,7 @@ test('renaming Arc changes the arc row, its Add button and the chapter move and 
 
   await openStructure(page, s.universeId, s.storyId)
   await expect(page.getByTestId('new-arc')).toHaveText('New Saga')
-  await expect(page.getByTestId('arc-new-chapter')).toHaveText('Add Chapter')
+  await expect(page.getByTestId('arc-new-chapter')).toHaveText('Add chapter')
   await page.getByTestId('scene-actions').click()
   await expect(
     page.getByTestId('scene-move-to-option').filter({ hasText: 'Embers' }),
