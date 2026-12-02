@@ -120,8 +120,9 @@ async function openStructure(page: Page, universeId: string, storyId: string) {
   await expect(page.getByTestId('story-page')).toBeVisible()
 }
 
-/** Unfolds the beats of the (one) scene on the page. */
+/** Unfolds the (one) scene on the page, then its beats: both start folded. */
 async function openBeats(page: Page) {
+  await page.getByTestId('scene-toggle').click()
   await page.getByTestId('scene-beats-toggle').click()
   await expect(page.getByTestId('scene-beats')).toBeVisible()
 }
@@ -263,13 +264,13 @@ test('a level added on Levels shows on Structure without a reload', async ({ pag
   await openBeats(page)
   await expect(page.locator('[data-testid^="story-beat-add-"]')).toHaveCount(0)
 
-  await page.getByTestId('projecttab-levels').click()
+  await page.getByTestId('story-view-levels').click()
   await page.getByTestId('level-add').click()
   await page.getByTestId('level-name-4').fill('Speech')
   await page.getByTestId('levels-save').click()
   await expect(page.getByTestId('levels-save')).toHaveAttribute('data-state', /saved|clean/)
 
-  await page.getByTestId('projecttab-structure').click()
+  await page.getByTestId('story-view-scenes').click()
   await openBeats(page)
   await expect(page.locator('[data-testid^="story-beat-add-"]')).toHaveText('Add Speech')
 })

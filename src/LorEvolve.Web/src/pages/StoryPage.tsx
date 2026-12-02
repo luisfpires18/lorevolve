@@ -21,6 +21,7 @@ import { StoryBar } from '../components/stories/StoryBar'
 import { StoryManuscript } from '../components/stories/StoryManuscript'
 import { StoryScenes } from '../components/stories/StoryScenes'
 import { StoryForms } from '../components/stories/StoryForms'
+import { ProjectLevels } from '../components/projects/ProjectLevels'
 import { LoadError } from '../components/LoadError'
 import { ReadGate } from '../components/ReadGate'
 import { EmptyState } from '../components/EmptyState'
@@ -255,7 +256,15 @@ function StoryView({ view }: { view: StoryViewName }) {
           />
         ) : null}
 
-        {view === 'manuscript' ? (
+        {view === 'levels' ? (
+          // The story's levels (#647): the same page as Cinema and Comics, with the built-in story levels locked.
+          <ProjectLevels
+            projectId={story.id}
+            canEdit={access.editContent}
+            structureHref={projectPath(story.id, 'structure', universe.id)}
+            writing
+          />
+        ) : view === 'manuscript' ? (
           <StoryManuscript
             setSceneForm={base.setSceneForm}
             universe={universe}
