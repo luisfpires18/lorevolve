@@ -1,14 +1,9 @@
 # CLAUDE.md - traffic controller
 
-Router only. No architecture detail and no operational state here.
-
 ## Where things live
 
 | Need | Go to |
 | --- | --- |
-| Shared workflow: authorization, Codex review, merging | luisfpires18/ai-workflow `WORKFLOW.md`, `REVIEW.md`, `OWNER.md` (fetch below) |
-| Project facts, skills, tests, releases | `.ai/PROJECT.md` |
-| Current state, roadmap position, blockers | `.ai/STATE.md` - read first, always |
 | A file or a responsibility | `SYSTEMS.md` |
 | An architecture decision | `docs/architecture/decisions/README.md` |
 | Git workflow and branch naming | `docs/architecture/branching.md` |
@@ -19,18 +14,10 @@ Router only. No architecture detail and no operational state here.
 
 ## Every session
 
-0. Fetch the shared workflow; if it cannot be fetched, say so and stop:
-
-   ```bash
-   gh api repos/luisfpires18/ai-workflow/contents/WORKFLOW.md -H "Accept: application/vnd.github.raw"
-   gh api repos/luisfpires18/ai-workflow/contents/REVIEW.md -H "Accept: application/vnd.github.raw"
-   gh api repos/luisfpires18/ai-workflow/contents/OWNER.md -H "Accept: application/vnd.github.raw"
-   ```
-
-1. Read `.ai/STATE.md` first. Always. Then `.ai/PROJECT.md`. Use only the skills it lists.
+1. Use only the skills listed under "Skills" below.
 2. Load only context relevant to the current task. Nothing else.
 3. Prefer targeted reads over repository-wide scanning.
-4. Keep context and state files concise. Trim instead of appending.
+4. Keep context files concise. Trim instead of appending.
 5. Use caveman-style concise output.
 
 ## Issues
@@ -40,7 +27,7 @@ until every box passes. Report a box you could not check as unchecked, with the 
 
 ## Git safety
 
-An owner-started Issue (or milestone run) authorizes, for its own branch: commit, push, open and update its draft PR, run the Codex review, make its corrections, and merge into `dev` on a Codex ACCEPTED review. Merging into `dev` deploys DEV; that is intended, because the owner tests on DEV.
+Merging into `dev` deploys DEV; that is intended, because the owner tests on DEV.
 
 Never, without an explicit request from the owner:
 
@@ -62,3 +49,31 @@ commit subjects start with `[FEAT]`, `[FIX]`, `[CONFIG]`, `[DOCS]` or `[TEST]`.
 - Reuse UI, always. Never write new design or UI code when an existing component can do the job: reuse it, or
   extend it with a prop. Create a new component only when nothing existing can reasonably be adapted, and make it
   reusable from the start. The catalogue is `docs/design/ui-components.md`.
+
+## Project
+
+LorEvolve: ASP.NET Core modular monolith (`src/LorEvolve.Api`, EF Core) with a web frontend. Azure hosting; Cloudflare R2 for media.
+Repository: https://github.com/luisfpires18/lorevolve (public).
+Branches: `dev` is the default and integration branch, `master` is production, `demo` is the demo page. Convention in `docs/architecture/branching.md`.
+Roadmap: GitHub Milestones, tasks are Issues in them. Overview: [#35](https://github.com/luisfpires18/lorevolve/issues/35). Task Issue titles: `[LOREX-NNN] <outcome>`.
+
+## Skills
+
+Only these:
+
+- Core, always on: `ponytail` (mandatory), `caveman`, `context-mode`, `humanizer`, `code-audit`, `tech-debt-audit`.
+- Frontend: `taste-skill` and `impeccable` (mandatory for UI work), `frontend-design`, `web-design-guidelines`.
+- Project skills in `.claude/skills/`: `phase-workflow`, `aspnet-core-guidance`, `graphify` (see `.claude/CLAUDE.md`).
+- `playwright` / `playwright-cli`: browser and e2e checks. `security-guidance`: security review.
+- MCP servers in `.mcp.json` (`microsoft-learn`, `context7`, `openai-docs`, `chrome-devtools`) and Azure.
+
+`.claude/settings.json` (web preset merged in) turns off the game-engine plugins here.
+
+## Commands and tests
+
+Pre-push gate: `.ai/checks.sh` (run by `scripts/gate.py`).
+
+- Locally: narrowest relevant tests during the work; near the end, the API test classes of every touched area (`dotnet test --filter`) and focused plus neighbouring Playwright specs. A change to shared code (the DbContext, auth, startup, migrations) widens the filter to the classes that use it.
+- Never the whole API test project or the whole Playwright suite locally. CI (`ci.yml`) runs both, sharded, on every PR.
+- A Release build where the change compiles, and a pending-migration check when the schema may be affected.
+- Typecheck and lint.
