@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Pre-push gate for this repository. scripts/gate.py runs the integration
-# branch's copy of this file inside the task's worktree, so a branch cannot
-# weaken its own checks. Fast, deterministic, non-interactive; no full build.
+# Project checks. The ai-workflow runner runs this on the PR branch before merge.
+# Fast, deterministic, non-interactive; no full build.
 # Not run here: tests/LorEvolve.Api.Tests (slow integration suite, CI shards it),
 # Playwright E2E, the Release build, `npm run build` and `npm audit`.
 set -euo pipefail

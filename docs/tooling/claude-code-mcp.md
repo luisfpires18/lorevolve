@@ -33,7 +33,7 @@ All four are maintained by their vendors (Microsoft, Upstash, OpenAI, Google's C
 - **No GitHub server.** The issue asked for a read-only GitHub MCP server (`api.githubcopilot.com/mcp/readonly`, needing a
   fine-grained token). It was set up, then dropped by the owner on 2026-10-26: the `gh` CLI is installed and signed in
   and already covers repositories, issues, pull requests and Actions, and without a token the server only failed to
-  connect in every session. The trade-off: `gh` runs with the owner's full access, so `.claude/CLAUDE.md` limits its use
+  connect in every session. The trade-off: `gh` runs with the owner's full access, so `CLAUDE.md` limits its use
   to what the owner asks.
 - **Chrome is isolated.** `--isolated` gives the browser a temporary profile deleted on close, so it never sees the
   owner's own Chrome profile, cookies or extensions. `--no-usage-statistics` and `--no-performance-crux` keep usage data

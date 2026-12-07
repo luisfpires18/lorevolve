@@ -11,8 +11,7 @@ Repository index. Paths and one-line responsibilities only.
 | `Directory.Packages.props` | Central NuGet package versions. |
 | `dotnet-tools.json` | Local .NET tool manifest (`dotnet-ef`). |
 | `Start-LorEvolve.cmd` / `Stop-LorEvolve.cmd` | Windows entry points for the local launcher. |
-| `CLAUDE.md` | Traffic controller for Claude sessions. |
-| `.ai/STATE.md` | Current state only: what is live, releases, in-flight and unmerged work, open issues, owner steps, risks. History: `docs/history/`. |
+| `CLAUDE.md` | Project facts, safety rules, commands and tooling rules for Claude sessions. |
 | `graphify-out/` | Generated knowledge graph. Gitignored, manual-only; rebuild with `python -m graphify update .`. |
 | `.mcp.json` | Issue #29: the project's Claude Code MCP servers (Microsoft Learn, Context7, OpenAI docs, Chrome DevTools isolated). No secrets. GitHub is the `gh` CLI, not a server. |
 | `docs/tooling/` | Agent tooling trial notes (RTK and Graphify evaluation); `claude-code-mcp.md`, the MCP setup, owner steps and verification (#29). |
@@ -32,7 +31,6 @@ Repository index. Paths and one-line responsibilities only.
 
 | Path | Responsibility |
 | --- | --- |
-| `CLAUDE.md` | Tooling rules (Graphify and RTK usage) kept out of the root router. |
 | `settings.json` | Project-scoped plugins, the RTK `PreToolUse` hook, and `ask` rules for push/force-push/merge/branch-delete/remote/PR. Graphify stays manual-only. |
 | `hooks/rtk-safe-hook.ps1` | Permission-neutral wrapper around `rtk hook claude`: keeps the rewrite, strips every permission decision. |
 | `skills/aspnet-core-guidance/` | Backend conventions for `src/LorEvolve.Api`. |
