@@ -160,8 +160,8 @@ test.describe('Project sections', () => {
     await signUp(page)
     const world = await universe(page)
     for (const kind of [2, 3, 4]) {
-      // Since #600 a Series or Film with no format draws the shared outline; a Comic keeps its seasons panel.
-      const panel = kind === 4 ? 'project-seasons' : 'project-outline'
+      // Since #600 and #666 each of them with no format draws the shared outline.
+      const panel = 'project-outline'
       const one = await project(page, world.id, kind)
       await page.goto(`/app/projects/${one.id}/structure`)
       await expect(page.getByTestId(panel)).toBeVisible()
