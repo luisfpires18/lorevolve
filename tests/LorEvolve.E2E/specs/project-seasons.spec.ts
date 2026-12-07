@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Issue #145: a project holds seasons, and episodes with their scripts.
+ * Issue #145: a project held seasons, and episodes with their scripts.
  *
- * Since #600 and #666 no project kind reaches this legacy panel from a new project: a Comic's chapters, pages and
- * panels are nodes on the shared outline, and what stays here is that path and that no seasons are asked for.
+ * That panel is gone (#671). A Comic's chapters, pages and panels are nodes on the shared outline, and what stays
+ * here is that path and that no seasons are asked for.
  */
 
 const PASSWORD = 'Test-password-123!'

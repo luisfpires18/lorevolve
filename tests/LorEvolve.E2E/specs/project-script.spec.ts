@@ -222,3 +222,39 @@ test('a collaborator who only reads gets the text and no editor or Save', async 
   await expect(editor(viewer.page)).toHaveCount(0)
   await expect(viewer.page.getByTestId('project-script-save')).toHaveCount(0)
 })
+
+test('a renamed level names the position label and an untitled part, others keep their word', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'scriptlv')
+  const universeId = await world(page)
+  const film = await newProject(page, universeId, 3, 'feature-film')
+  const levels = (await (await page.request.get(`/api/projects/${film}/levels`)).json()) as {
+    version: number
+    levels: { key: string; label: string | null }[]
+  }
+  const saved = await page.request.put(`/api/projects/${film}/levels`, {
+    data: {
+      expectedVersion: levels.version,
+      levels: levels.levels.map((level) =>
+        level.key === 'act' ? { ...level, label: 'Movement' } : level,
+      ),
+    },
+  })
+  expect(saved.ok()).toBe(true)
+  const act = await post(page, `/api/projects/${film}/structure`, { level: 'act', title: null })
+  const scene = await post(page, `/api/projects/${film}/structure`, {
+    level: 'scene',
+    title: null,
+    parentId: act,
+  })
+  const base = `/app/universes/${universeId}/projects/${film}/script`
+
+  await page.goto(base)
+  await expect(page.getByTestId('project-script-where')).toHaveText('Movement 1 of 1')
+  await expect(page.getByTestId('project-script-title')).toHaveText('Untitled Movement')
+
+  await page.goto(`${base}?node=${scene}`)
+  await expect(page.getByTestId('project-script-where')).toHaveText('Scene 1 of 1')
+  await expect(page.getByTestId('project-script-title')).toHaveText('Untitled scene')
+})
