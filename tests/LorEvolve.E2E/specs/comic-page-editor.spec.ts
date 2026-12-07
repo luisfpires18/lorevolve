@@ -5,6 +5,7 @@ import { acceptConfirm } from './support/confirm'
 /**
  * Issue #295: the Comic page and panel editor. A one-shot page with three panels: every script field saved and read
  * back after a reload, page and panel art added, and removing a panel's art keeps its script and shows the placeholder.
+ * Issue #683: a panel card saves by Ctrl+S on its own, and a save over a newer one offers the saved version.
  * Issue #665: a panel card names a lore entry with the existing picker, and the link is still there after a reload.
  */
 
@@ -108,6 +109,11 @@ test('a page edits three panels, holds page and panel art, and keeps the script 
     }
     await card.getByTestId(`comic-panel-${id}-save`).click()
     await expect(card.getByTestId(`comic-panel-${id}-status`)).toBeVisible()
+    // The status is always there now, so also wait for the save to have landed.
+    await expect(card.getByTestId(`comic-panel-${id}-status`)).toHaveAttribute(
+      'data-state',
+      /^(saved|clean)$/,
+    )
     await expect(page.getByTestId(`comic-art-placeholder-${id}`)).toBeVisible()
   }
 
@@ -173,8 +179,53 @@ test('a panel card names a lore entry with the picker and keeps it after a reloa
   await expect(card.getByTestId(`project-panel-shows-${panel.id}`)).toContainText(hero)
   await card.getByTestId(`comic-panel-${panel.id}-save`).click()
   await expect(card.getByTestId(`comic-panel-${panel.id}-status`)).toBeVisible()
+  await expect(card.getByTestId(`comic-panel-${panel.id}-status`)).toHaveAttribute(
+    'data-state',
+    /^(saved|clean)$/,
+  )
 
   await page.reload()
   await openPage()
   await expect(page.getByTestId(`project-panel-shows-${panel.id}`)).toContainText(hero)
+})
+
+test('Ctrl+S saves only the focused panel card, and a stale card loads the saved one', async ({
+  page,
+}) => {
+  const { project, comicPage, openPage } = await comicWithPage(page)
+  const [first, second] = [
+    await api<{ id: string }>(page, 'POST', `/api/projects/${project.id}/structure`, {
+      level: 'panel',
+      parentId: comicPage.id,
+    }),
+    await api<{ id: string }>(page, 'POST', `/api/projects/${project.id}/structure`, {
+      level: 'panel',
+      parentId: comicPage.id,
+    }),
+  ]
+  await openPage()
+  const status = (id: string) => page.getByTestId(`comic-panel-${id}-status`)
+  const caption = (id: string) => page.getByTestId(`comic-panel-${id}-caption`)
+
+  await caption(first.id).fill('first card')
+  // The server trims: the card shows what was kept and is not left unsaved.
+  await caption(second.id).fill('second card  ')
+  await caption(second.id).press('Control+s')
+  await expect(status(second.id)).toHaveAttribute('data-state', /^(saved|clean)$/)
+  await expect(caption(second.id)).toHaveValue('second card')
+  await expect(status(first.id)).toHaveAttribute('data-state', 'dirty')
+
+  // Someone else saves the first panel after this card read it.
+  const url = `/api/projects/${project.id}/structure/${first.id}`
+  const read = await api<{ version: number }>(page, 'GET', url)
+  const elsewhere = await page.request.put(url, {
+    data: { caption: 'saved elsewhere', expectedVersion: read.version },
+  })
+  expect(elsewhere.ok(), await elsewhere.text()).toBe(true)
+  await page.getByTestId(`comic-panel-${first.id}-save`).click()
+  await expect(page.getByTestId(`comic-panel-${first.id}-conflict`)).toBeVisible()
+  await expect(caption(first.id)).toHaveValue('first card')
+  await page.getByTestId(`comic-panel-${first.id}-load-saved`).click()
+  await expect(caption(first.id)).toHaveValue('saved elsewhere')
+  await expect(page.getByTestId(`comic-panel-${first.id}-conflict`)).toHaveCount(0)
 })
