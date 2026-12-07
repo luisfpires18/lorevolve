@@ -111,7 +111,8 @@ public static class ComicLegacyConversion
                 foreach (var page in pages[episode.Id])
                 {
                     var sheet = Node(page.Id, unit.Id, "page", page.SortOrder, page.CreatedAt, page.UpdatedAt);
-                    (sheet.Title, sheet.Notes) = (page.Name, page.Notes);
+                    // A node's notes are a panel's script field, refused elsewhere; the page editor shows and saves the text.
+                    (sheet.Title, sheet.Body) = (page.Name, page.Notes);
 
                     foreach (var panel in page.Panels)
                     {

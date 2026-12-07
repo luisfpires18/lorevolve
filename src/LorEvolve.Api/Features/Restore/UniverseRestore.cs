@@ -1088,6 +1088,7 @@ internal sealed partial class UniverseRestore(
         }
 
         await ReconcileCanonAsync(payload, ids, universeId, cancellationToken);
+        await ConvertLegacyComicsAsync(universeId, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -1270,67 +1271,7 @@ internal sealed partial class UniverseRestore(
             }
         }
 
-        // The projects' seasons and episodes (version 41, #145), after the projects they belong to.
-        foreach (var season in payload.ProjectSeasons ?? [])
-        {
-            db.ProjectSeasons.Add(new ProjectSeason
-            {
-                Id = ids.Map(season.Id),
-                ProjectId = ids.Map(season.ProjectId),
-                Name = season.Name,
-                Summary = season.Summary,
-                SortOrder = season.SortOrder,
-                CreatedAt = season.CreatedAt,
-                UpdatedAt = season.UpdatedAt,
-            });
-
-            foreach (var episode in season.Episodes ?? [])
-            {
-                db.ProjectEpisodes.Add(new ProjectEpisode
-                {
-                    Id = ids.Map(episode.Id),
-                    SeasonId = ids.Map(season.Id),
-                    Title = episode.Title,
-                    Synopsis = episode.Synopsis,
-                    Script = episode.Script,
-                    SortOrder = episode.SortOrder,
-                    CreatedAt = episode.CreatedAt,
-                    UpdatedAt = episode.UpdatedAt,
-                    Version = 1,
-                });
-
-                // A comic chapter's pages and panels (version 43, #147). A panel's lore link is mapped like every
-                // other reference, so it names the restored entry rather than the one in the file.
-                foreach (var page in episode.Pages ?? [])
-                {
-                    db.ProjectPages.Add(new ProjectPage
-                    {
-                        Id = ids.Map(page.Id),
-                        EpisodeId = ids.Map(episode.Id),
-                        Name = page.Name,
-                        Notes = page.Notes,
-                        SortOrder = page.SortOrder,
-                        CreatedAt = page.CreatedAt,
-                        UpdatedAt = page.UpdatedAt,
-                    });
-
-                    foreach (var panel in page.Panels ?? [])
-                    {
-                        db.ProjectPanels.Add(new ProjectPanel
-                        {
-                            Id = ids.Map(panel.Id),
-                            PageId = ids.Map(page.Id),
-                            Description = panel.Description,
-                            Dialogue = panel.Dialogue,
-                            CanonEntityId = panel.CanonEntityId is { } shown ? ids.Map(shown) : null,
-                            SortOrder = panel.SortOrder,
-                            CreatedAt = panel.CreatedAt,
-                            UpdatedAt = panel.UpdatedAt,
-                        });
-                    }
-                }
-            }
-        }
+        AddLegacyStructure(payload, ids);
         BackupTypeTombstones.Restore(db, payload.EntityTypeTombstones, ids); // written with the types just below (#610)
         foreach (var type in payload.EntityTypes)
         {

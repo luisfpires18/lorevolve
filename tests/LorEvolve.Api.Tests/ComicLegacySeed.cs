@@ -21,7 +21,9 @@ internal static class ComicLegacySeed
         Guid Page, Guid LinkedPanel, Guid TrashedPanel, Guid ErasedPanel,
         Guid Live, Guid Trashed);
 
-    public static async Task<Seeded> Write(LorEvolveApiFactory factory, HttpClient client, Guid universeId, Guid projectId)
+    /// <param name="erased">False leaves the third panel unlinked: a backup of an erased link is refused as it stands.</param>
+    public static async Task<Seeded> Write(
+        LorEvolveApiFactory factory, HttpClient client, Guid universeId, Guid projectId, bool erased = true)
     {
         var live = await Entry(client, universeId, $"Live {projectId:N}");
         var trashed = await Entry(client, universeId, $"Trashed {projectId:N}");
@@ -88,7 +90,7 @@ internal static class ComicLegacySeed
                 [
                     Panel(ids.LinkedPanel, live, 0),
                     Panel(ids.TrashedPanel, trashed, 1),
-                    Panel(ids.ErasedPanel, Guid.NewGuid(), 2),
+                    Panel(ids.ErasedPanel, erased ? Guid.NewGuid() : null, 2),
                 ],
             });
 

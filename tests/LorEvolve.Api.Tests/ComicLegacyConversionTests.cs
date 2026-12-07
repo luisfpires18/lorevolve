@@ -45,7 +45,7 @@ public sealed class ComicLegacyConversionTests(LorEvolveApiFactory factory) : IC
                 ("chapter", "Opening", "Opening synopsis", "Opening script", 3),
                 (chapter.Level, chapter.Title, chapter.Summary, chapter.Body, chapter.Version));
             var page = nodes[ids.Page];
-            Assert.Equal(("page", "Splash", "Page notes", (Guid?)ids.Opening, 0), (page.Level, page.Title, page.Notes, page.ParentId, page.SortOrder));
+            Assert.Equal(("page", "Splash", "Page notes", (Guid?)ids.Opening, 0), (page.Level, page.Title, page.Body, page.ParentId, page.SortOrder));
             var panel = nodes[ids.LinkedPanel];
             Assert.Equal(("panel", "Panel 0", "Line 0", (Guid?)ids.Page), (panel.Level, panel.Body, panel.Dialogue, panel.ParentId));
             Assert.Equal((Guid?)ids.Live, panel.CanonEntityId);
