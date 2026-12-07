@@ -80,6 +80,7 @@ builder.Services.AddScoped<WorldLogicFindingSweep>();
 builder.Services.AddLoreSearch();
 builder.Services.AddHostedService<LorEvolve.Api.Features.Publishing.PublicAuthorBackfill>();
 builder.Services.AddHostedService<LorEvolve.Api.Features.ProjectEntities.ComicLegacyBackfill>();
+builder.Services.AddHostedService<LorEvolve.Api.Features.ProjectEntities.CinemaLegacyBackfill>();
 builder.Services.AddLorEvolveMedia(builder.Configuration);
 builder.Services.AddHostedService<LorEvolve.Api.Features.AiChanges.AiChangeMediaSweep>();
 builder.Services.AddSingleton<LorEvolve.Api.Features.AiChanges.AiChangeProgress>();
