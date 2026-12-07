@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from './EmptyState'
 import { ManuscriptParts } from './ManuscriptParts'
 import { t, useI18n } from '../i18n'
-import { capital, levelWord } from '../projectEntities/levelWords'
+import { capital, levelNames } from '../projectEntities/levelWords'
 import { childrenOf, getStructure } from '../projectEntities/structure'
 import { projectPath } from '../projects/sections'
 import { scriptParts } from '../projectEntities/scriptParts'
@@ -59,7 +59,8 @@ export function ProjectScript({
   }
 
   const tree = load.value
-  const groups = scriptParts({ tree, scriptPath })
+  const names = levelNames(tree.levels)
+  const groups = scriptParts({ tree, scriptPath, names })
 
   if (groups.length === 0) {
     return (
@@ -92,10 +93,11 @@ export function ProjectScript({
         universeId={universeId}
         nodeId={current.id}
         where={t('projects.script.position', {
-          level: capital(levelWord(current.level)),
+          level: capital(names(current.level)),
           number: siblings.findIndex((node) => node.id === current.id) + 1,
           total: siblings.length,
         })}
+        levelName={names}
         onSaved={refresh}
       />
     </ManuscriptParts>

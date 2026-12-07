@@ -21,12 +21,14 @@ export function ScriptPart({
   universeId,
   nodeId,
   where,
+  levelName,
   onSaved,
 }: {
   projectId: string
   universeId: string
   nodeId: string
   where: string
+  levelName: (key: string) => string
   onSaved: () => void
 }) {
   const canEdit = useUniverseAccess().editContent
@@ -43,7 +45,7 @@ export function ScriptPart({
   const isPanel = node?.level === 'panel'
   const isDirty = edit.isDirty
   const isTooLong = draft.length > NODE_BODY_MAX_LENGTH
-  const name = node ? nameOf(node) : ''
+  const name = node ? nameOf(node, levelName) : ''
 
   useLeaveGuard(isDirty ? t('projects.script.unsaved', { name }) : null)
 
