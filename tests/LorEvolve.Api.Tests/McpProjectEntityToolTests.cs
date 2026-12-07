@@ -256,16 +256,16 @@ public sealed class McpProjectEntityToolTests(McpProjectEntityFixture fixture) :
         Assert.Equal("volume", comic.GetProperty("bandName").GetString());
         Assert.Equal("chapter", comic.GetProperty("unitName").GetString());
 
-        var volume = Assert.Single(comic.GetProperty("bands").EnumerateArray());
-        var chapter = Assert.Single(volume.GetProperty("units").EnumerateArray());
-        var page = Assert.Single(chapter.GetProperty("pages").EnumerateArray());
-        var panel = Assert.Single(page.GetProperty("panels").EnumerateArray());
+        // A comic is nodes (#666): no bands, and each page and panel names its parent.
+        Assert.Empty(comic.GetProperty("bands").EnumerateArray());
+        var nodes = comic.GetProperty("nodes").EnumerateArray().ToDictionary(node => node.GetProperty("level").GetString()!);
+        Assert.Equal(3, nodes.Count);
+        Assert.Equal(nodes["chapter"].GetProperty("id").GetGuid(), nodes["page"].GetProperty("parentId").GetGuid());
+        Assert.Equal(nodes["page"].GetProperty("id").GetGuid(), nodes["panel"].GetProperty("parentId").GetGuid());
+        Assert.Equal("Wide on the saltflats".Length, nodes["panel"].GetProperty("bodyLength").GetInt32());
 
-        Assert.Equal("Wide on the saltflats", panel.GetProperty("description").GetString());
-
-        // The script is reported as present with its length rather than sent whole.
-        Assert.True(chapter.GetProperty("hasScript").GetBoolean());
-        Assert.True(chapter.GetProperty("scriptLength").GetInt32() > 0);
+        // The script is reported with its length rather than sent whole.
+        Assert.Equal("PAGE ONE".Length, nodes["chapter"].GetProperty("bodyLength").GetInt32());
     }
 
     [Fact]
@@ -394,12 +394,11 @@ public sealed class McpProjectEntityToolTests(McpProjectEntityFixture fixture) :
             LorEvolveMcpProjectEntityTools.StructureTool,
             new() { ["projectId"] = fixture.Comic.ToString() });
 
-        var chapter = structure.GetProperty("bands")[0].GetProperty("units")[0];
-        var chapterId = chapter.GetProperty("id").GetGuid();
+        var chapterId = structure.GetProperty("nodes").EnumerateArray()
+            .Single(node => node.GetProperty("level").GetString() == "chapter")
+            .GetProperty("id").GetGuid();
 
-        // The structure says a script is there and how long it is; this tool is the one that reads it.
-        Assert.True(chapter.GetProperty("hasScript").GetBoolean());
-
+        // The structure says how long a script is; this tool is the one that reads it.
         var script = await Call(
             client,
             LorEvolveMcpProjectEntityTools.ScriptTool,
@@ -407,7 +406,7 @@ public sealed class McpProjectEntityToolTests(McpProjectEntityFixture fixture) :
 
         Assert.Equal("PAGE ONE", script.GetProperty("script").GetString());
         Assert.Equal("The tide goes out", script.GetProperty("title").GetString());
-        Assert.Equal("Volume 1", script.GetProperty("band").GetString());
+        Assert.Equal("chapter", script.GetProperty("level").GetString());
 
         // A unit of another project is not found through this project's id.
         var crossed = await Failing(
@@ -692,30 +691,20 @@ public sealed class McpProjectEntityFixture : IAsyncLifetime
             $"/api/projects/{Project}/entities",
             new ProjectEntityRequest(terrain.Id, "Saltflats", null));
 
-        var volume = await PostJson<ProjectSeasonResponse>(
+        var chapter = await PostJson<ProjectNodeDetail>(
             World.Owner,
-            $"/api/projects/{Comic}/seasons",
-            new ProjectSeasonRequest("Volume 1", null));
+            $"/api/projects/{Comic}/structure",
+            new ProjectNodeRequest("chapter", Title: "The tide goes out", Body: "PAGE ONE"));
 
-        var chapter = await PostJson<ProjectEpisodeDetail>(
+        var page = await PostJson<ProjectNodeDetail>(
             World.Owner,
-            $"/api/projects/{Comic}/seasons/{volume.Id}/episodes",
-            new ProjectEpisodeRequest("The tide goes out", null));
+            $"/api/projects/{Comic}/structure",
+            new ProjectNodeRequest("page", chapter.Id, "1"));
 
-        await PutJson<ProjectEpisodeDetail>(
+        await PostJson<ProjectNodeDetail>(
             World.Owner,
-            $"/api/projects/{Comic}/seasons/{volume.Id}/episodes/{chapter.Id}",
-            new ProjectEpisodeRequest("The tide goes out", null, "PAGE ONE", chapter.Version));
-
-        var page = await PostJson<ProjectPageResponse>(
-            World.Owner,
-            $"/api/projects/{Comic}/seasons/{volume.Id}/episodes/{chapter.Id}/pages",
-            new ProjectPageRequest("1", null));
-
-        await PostJson<ProjectPanelResponse>(
-            World.Owner,
-            $"/api/projects/{Comic}/seasons/{volume.Id}/episodes/{chapter.Id}/pages/{page.Id}/panels",
-            new ProjectPanelRequest("Wide on the saltflats", null));
+            $"/api/projects/{Comic}/structure",
+            new ProjectNodeRequest("panel", page.Id, Body: "Wide on the saltflats"));
     }
 
     public Task DisposeAsync()

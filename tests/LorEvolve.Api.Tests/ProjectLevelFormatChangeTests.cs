@@ -89,6 +89,23 @@ public sealed class ProjectLevelFormatChangeTests(LorEvolveApiFactory factory) :
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/projects/{empty.Id}/levels")).StatusCode);
     }
 
+    [Fact]
+    public async Task A_comic_without_a_format_is_checked_against_its_chapter_defaults()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "lvlnoformat");
+        var comic = await NewProject(client, universe.Id, ProjectKind.Comic, null);
+        await Add(client, comic.Id, "chapter");
+
+        // A root chapter has no place in western-comic (issues), and one in manga.
+        await Conflict(await PutProject(client, comic, comic.Kind, "western-comic"), ProjectLevels.StructureConflictCode);
+        var manga = await PutProject(client, comic, comic.Kind, "manga");
+        Assert.True(manga.IsSuccessStatusCode, await manga.Content.ReadAsStringAsync());
+
+        var current = (await client.GetFromJsonAsync<ProjectDetail>($"/api/projects/{comic.Id}"))!;
+        var back = await PutProject(client, current, current.Kind, null);
+        Assert.True(back.IsSuccessStatusCode, await back.Content.ReadAsStringAsync());
+    }
+
     private Task AssertSavedCount(Guid projectId, int count) =>
         PlotTestClient.WithDb(_factory, async db =>
             Assert.Equal(count, await db.Set<ProjectLevel>().CountAsync(level => level.ProjectId == projectId)));

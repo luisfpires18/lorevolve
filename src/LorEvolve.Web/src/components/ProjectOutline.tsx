@@ -18,9 +18,10 @@ import { QuietNote } from './QuietNote'
  * node is a TypeRow (#456), as a story's arcs, chapters and scenes are; a node that holds others folds them.
  *
  * A project whose format has no rules gets a 404 from the tree read, and `legacy` is drawn instead, unchanged. A
- * formatted project that still has legacy rows shows them below, under "Earlier structure".
+ * formatted project that still has legacy rows shows them below, under "Earlier structure". A kind without `legacy`
+ * (a Comic, #666) has neither and no seasons are asked for.
  */
-export function ProjectOutline({ projectId, legacy }: { projectId: string; legacy: ReactNode }) {
+export function ProjectOutline({ projectId, legacy }: { projectId: string; legacy?: ReactNode }) {
   useI18n()
   const {
     tree,
@@ -35,7 +36,7 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
     run,
     add,
     remove,
-  } = useProjectOutline({ projectId })
+  } = useProjectOutline({ projectId, legacy: legacy !== undefined })
 
   if (tree === 'none') return <>{legacy}</>
 

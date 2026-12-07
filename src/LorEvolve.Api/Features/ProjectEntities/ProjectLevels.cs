@@ -65,7 +65,7 @@ public static partial class ProjectLevels
             : [];
 
     /// <summary>The default rules of a kind and format (#600): the format's when the kind allows it, the kind's with no
-    /// format (a Film or Series), else null.</summary>
+    /// format (a Film, Series or Comic), else null.</summary>
     public static ProjectStructures.Rules? RulesFor(ProjectKind kind, string? format) =>
         format is null ? ProjectStructures.ForKind(kind)
         : ProjectFormats.Allows(kind, format) ? ProjectStructures.For(format)
@@ -181,7 +181,7 @@ public static partial class ProjectLevels
 
         if (project.Kind == ProjectKind.Comic && kind == ProjectKind.Comic
             && !ProjectStructures.Fits(
-                ProjectStructures.For(format),
+                RulesFor(kind, format),
                 (await db.ProjectNodes
                     .Where(node => node.ProjectId == project.Id)
                     .Select(node => new { node.Level, ParentLevel = node.Parent == null ? null : node.Parent.Level })
