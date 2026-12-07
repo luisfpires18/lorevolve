@@ -5,11 +5,12 @@ import { TypeRowActions } from '../TypeRowActions'
 import { useFold } from '../fold'
 import { t, useI18n } from '../../i18n'
 import { confirmDelete } from '../../lib/confirm'
-import { levelWord, nameOf } from '../../projectEntities/levelWords'
 import { projectPath } from '../../projects/sections'
 import {
   deleteComicCollection,
   moveComicCollection,
+  comicLevel,
+  comicName,
   moveComicEntry,
   removeComicEntry,
   type ComicCollection,
@@ -134,7 +135,7 @@ export function ComicCollectionItem({
                 <TypeRow
                   key={entry.nodeId}
                   testId={`comic-entry-${id}`}
-                  name={entry.available ? nameOf(entry) : t('projects.comics.unavailable')}
+                  name={entry.available ? comicName(entry) : t('projects.comics.unavailable')}
                   to={
                     entry.available
                       ? `${projectPath(entry.projectId, 'structure', universeId)}?node=${entry.nodeId}`
@@ -146,14 +147,14 @@ export function ComicCollectionItem({
                   count={
                     entry.available ? (
                       <>
-                        <bdi>{entry.projectName}</bdi> · {levelWord(entry.level)}
+                        <bdi>{entry.projectName}</bdi> · {comicLevel(entry)}
                       </>
                     ) : undefined
                   }
                   actions={
                     canEdit ? (
                       <TypeRowActions
-                        name={nameOf(entry)}
+                        name={comicName(entry)}
                         sibling={
                           entry.available
                             ? {
@@ -169,7 +170,7 @@ export function ComicCollectionItem({
                         }
                         moveTestIds={{ up: `comic-entry-${id}-up`, down: `comic-entry-${id}-down` }}
                         words={{
-                          more: t('projects.common.more', { name: nameOf(entry) }),
+                          more: t('projects.common.more', { name: comicName(entry) }),
                           ...ends,
                         }}
                         menuItems={
