@@ -117,12 +117,12 @@ public static partial class StructureEndpoints
         node.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, siblings, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, siblings, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
 
         if (oldParentId != request.ParentId || oldBeatId != beatId)
         {
             var left = await Siblings(db, owner, oldBeatId, oldParentId).ToListAsync(cancellationToken);
-            await SeriesEndpoints.PlaceAsync(db, left, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+            await SortPlaces.PlaceAsync(db, left, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

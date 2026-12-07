@@ -123,7 +123,7 @@ public static partial class StructureEndpoints
         if (request.Place is { } place && place < siblings.Count)
         {
             siblings.Insert(Math.Max(place, 0), node);
-            await SeriesEndpoints.PlaceAsync(db, siblings, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+            await SortPlaces.PlaceAsync(db, siblings, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -172,7 +172,7 @@ public static partial class StructureEndpoints
         await db.SaveChangesAsync(cancellationToken);
 
         var siblings = await Siblings(db, owner, node.BeatId, node.ParentId).ToListAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, siblings, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, siblings, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         await MediaObjectWrites.SweepAsync(store, loggerFactory.CreateLogger(NodeImageEndpoints.LoggerName), pictureKeys);

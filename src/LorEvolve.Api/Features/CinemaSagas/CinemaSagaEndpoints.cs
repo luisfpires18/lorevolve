@@ -222,7 +222,7 @@ public static class CinemaSagaEndpoints
 
         var rest = await db.CinemaSagas.Where(candidate => candidate.UniverseId == universeId)
             .OrderBy(candidate => candidate.SortOrder).ToListAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -386,7 +386,7 @@ public static class CinemaSagaEndpoints
 
         var rest = await db.CinemaPhases.Where(candidate => candidate.SagaId == sagaId)
             .OrderBy(candidate => candidate.SortOrder).ToListAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -525,7 +525,7 @@ public static class CinemaSagaEndpoints
         db.CinemaPhaseMemberships.Remove(leaving);
         members.Remove(leaving);
         await db.SaveChangesAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, members, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, members, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -597,7 +597,7 @@ public static class CinemaSagaEndpoints
 
         ordered.Remove(moving);
         ordered.Insert(Math.Clamp(place, 0, ordered.Count), moving);
-        await SeriesEndpoints.PlaceAsync(db, ordered, read, write, cancellationToken);
+        await SortPlaces.PlaceAsync(db, ordered, read, write, cancellationToken);
 
         return true;
     }

@@ -195,7 +195,7 @@ public static partial class ComicCollectionEndpoints
         await db.SaveChangesAsync(cancellationToken);
 
         var rest = await SameKind(db, universeId, collection.Kind, collection.ProjectId).ToListAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -348,7 +348,7 @@ public static partial class ComicCollectionEndpoints
         db.ComicCollectionEntries.Remove(leaving);
         entries.Remove(leaving);
         await db.SaveChangesAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, entries, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, entries, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -424,7 +424,7 @@ public static partial class ComicCollectionEndpoints
 
         ordered.Remove(moving);
         ordered.Insert(Math.Clamp(place, 0, ordered.Count), moving);
-        await SeriesEndpoints.PlaceAsync(db, ordered, read, write, cancellationToken);
+        await SortPlaces.PlaceAsync(db, ordered, read, write, cancellationToken);
 
         return true;
     }

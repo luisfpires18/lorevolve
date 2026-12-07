@@ -10,7 +10,7 @@ namespace LorEvolve.Api.Features.ProjectEntities;
 /// shaped by <see cref="ProjectStructures"/>. A later format plugs in by adding its rule entry; nothing here changes.
 ///
 /// <para>A project without a rule-backed format answers 404 on every route, the same "not here" a season route gives a
-/// kind without seasons, and keeps its legacy structure in <see cref="SeriesEndpoints"/>. Access is the project's,
+/// kind without seasons, and keeps no structure of its own. Access is the project's,
 /// through <see cref="ProjectAccess"/>.</para>
 ///
 /// <para>A Writing story's id reaches the same routes (#616) through <see cref="StructureOwner"/>: its nodes are its

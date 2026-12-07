@@ -28,7 +28,7 @@ public sealed class ProjectComicTests(LorEvolveApiFactory factory) : IClassFixtu
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
         }
 
-        var added = await client.PostAsJsonAsync(seasons, new ProjectSeasonRequest("Volume one", null));
+        var added = await client.PostAsJsonAsync(seasons, new { name = "Volume one" });
         Assert.Equal(HttpStatusCode.NotFound, added.StatusCode);
     }
 

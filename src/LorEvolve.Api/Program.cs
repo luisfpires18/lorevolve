@@ -197,7 +197,6 @@ app.MapProjectEndpoints();
 app.MapProjectEntityTypeEndpoints();
 app.MapTypeTemplateEndpoints();
 app.MapProjectEntityEndpoints();
-app.MapSeriesEndpoints();
 app.MapCinemaSagaEndpoints();
 app.MapComicCollectionEndpoints();
 app.MapStructureEndpoints();
