@@ -2,7 +2,6 @@ import { deleteEpisode, moveEpisode, type ProjectSeason } from '../../projectEnt
 import { ActionMenuItem } from '../ActionMenu'
 import { TypeRow } from '../TypeRow'
 import { TypeRowActions } from '../TypeRowActions'
-import { ChapterPages } from '../ChapterPages'
 import { t, useI18n } from '../../i18n'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { confirmDelete } from '../../lib/confirm'
@@ -12,11 +11,9 @@ import { ScriptEditor } from './ScriptEditor'
 import { Button } from '../Button'
 import { FolderInput } from 'lucide-react'
 
-/** A season's episodes, each a row with its menu, and with its pages or its script when opened. */
+/** A season's episodes, each a row with its menu, and with its script when opened. */
 export function SeasonEpisodes({
   projectId,
-  universeId,
-  pages,
   seasons,
   busy,
   editing,
@@ -27,8 +24,6 @@ export function SeasonEpisodes({
   season,
 }: {
   projectId: string
-  universeId: string
-  pages: boolean
   seasons: ProjectSeason[]
   busy: boolean
   editing: string | null
@@ -136,15 +131,6 @@ export function SeasonEpisodes({
             </>
           }
         >
-          {/* Only a comic has a level below the chapter (#147). */}
-          {pages ? (
-            <ChapterPages
-              projectId={projectId}
-              universeId={universeId}
-              volumeId={season.id}
-              chapterId={episode.id}
-            />
-          ) : null}
           {editing === episode.id ? (
             <ScriptEditor
               projectId={projectId}

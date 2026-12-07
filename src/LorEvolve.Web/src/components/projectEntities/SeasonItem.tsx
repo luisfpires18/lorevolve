@@ -18,8 +18,6 @@ import { confirmDelete } from '../../lib/confirm'
 /** One season's row: its verbs, its summary, its episodes, and the drawers that rename it and add an episode. */
 export function SeasonItem({
   projectId,
-  universeId,
-  pages,
   seasons,
   busy,
   renaming,
@@ -35,8 +33,6 @@ export function SeasonItem({
   index,
 }: {
   projectId: string
-  universeId: string
-  pages: boolean
   seasons: ProjectSeason[]
   busy: boolean
   renaming: string | null
@@ -110,8 +106,6 @@ export function SeasonItem({
 
       <SeasonEpisodes
         projectId={projectId}
-        universeId={universeId}
-        pages={pages}
         seasons={seasons}
         busy={busy}
         editing={editing}

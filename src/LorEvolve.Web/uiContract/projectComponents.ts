@@ -3,8 +3,8 @@
 // SagasUnassigned; stage 11a OutlineItem, ArcSection, ChapterSection, FoldToggle, LoreReference and LoreReorderHandle; stage 11b
 // SceneBeatsField and StoryPartPublication. The story drawers lane merged ChapterForm and PlotArcForm into StoryPartForm,
 // and moved NameSummaryDrawer's and PickOneDrawer's shared shell into SimpleFormDrawer, shared with the Trash since #639.
+// #668 took off ChapterPages, PageRow, PagePanels and PanelForm.
 export const PROJECT_COMPONENTS: string[] = [
-  'src/components/ChapterPages.tsx',
   'src/components/CinemaSagas.tsx',
   'src/components/ComicCollections.tsx',
   'src/components/ComicPageEditor.tsx',
@@ -35,9 +35,6 @@ export const PROJECT_COMPONENTS: string[] = [
   'src/components/projectEntities/EpisodeForm.tsx',
   'src/components/projectEntities/NodeEditor.tsx',
   'src/components/projectEntities/OutlineBranch.tsx',
-  'src/components/projectEntities/PagePanels.tsx',
-  'src/components/projectEntities/PageRow.tsx',
-  'src/components/projectEntities/PanelForm.tsx',
   'src/components/projectEntities/PanelLore.tsx',
   'src/components/projectEntities/SchemaHead.tsx',
   'src/components/projectEntities/SchemaTypeItem.tsx',

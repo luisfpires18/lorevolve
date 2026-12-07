@@ -15,24 +15,18 @@ import { QuietNote } from './QuietNote'
 /**
  * The seasons of a project and the episodes in them (#145).
  *
- * <p>Offered to every project rather than only a Series, because a comic has volumes and issues and a project that
+ * <p>Offered to every project rather than only a Series, because a project that
  * does not work this way can leave it empty. Order is moved one place at a time, up or down, which is the plainest
  * control that works with a keyboard and needs no drag.</p>
  */
 
 export function ProjectSeasons({
   projectId,
-  universeId,
   words = 'seasons',
-  pages = false,
 }: {
   projectId: string
-  /** The project's universe, for the lore a comic's panels may name (#147). */
-  universeId: string
-  /** Which vocabulary to draw: a series' seasons, a film's sequences, or a comic's volumes. */
+  /** Which vocabulary to draw: a series' seasons or a film's sequences. */
   words?: ProjectStructureWords
-  /** Whether a chapter opens its pages and panels, which only a comic has. */
-  pages?: boolean
 }) {
   useI18n()
   const [adding, setAdding] = useState(false)
@@ -102,8 +96,6 @@ export function ProjectSeasons({
             <SeasonItem
               key={season.id}
               projectId={projectId}
-              universeId={universeId}
-              pages={pages}
               seasons={seasons}
               busy={busy}
               renaming={renaming}
