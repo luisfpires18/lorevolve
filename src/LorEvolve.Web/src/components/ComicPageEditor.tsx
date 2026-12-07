@@ -1,85 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
-import { ImageOff } from 'lucide-react'
-import { ActionIcon } from './ActionIcon'
-import { Field } from './Field'
-import { ScriptField } from './projectEntities/ScriptPartFields'
-import { PanelLore } from './projectEntities/PanelLore'
-import type { WorkspaceContext } from '../pages/UniverseWorkspace'
-import { FieldImageInput } from './FieldImageInput'
-import { PictureWithFallback } from './PictureWithFallback'
-import type { FieldImageRef } from '../lore/types'
-import { nodeImageApi } from '../projectEntities/nodeImages'
-import { PANEL_SCRIPT, type ProjectNodeSummary } from '../projectEntities/structure'
-import { nodeChangedCode, useNodeEdit } from '../projectEntities/useNodeEdit'
-import { t } from '../i18n'
-import { useUniverseAccess } from '../universes/access'
-import { Button } from './Button'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { EditorNotices } from './EditorNotices'
 import { FormMessage } from './FormMessage'
 import { QuietNote } from './QuietNote'
+import { SaveBar } from './SaveAction'
 import { Section } from './Section'
-/**
- * A page's or panel's picture (#295), on the image field control: free crop, replace, recrop, remove. With no picture,
- * or one that fails to load, a placeholder holds its place; the script never depends on it.
- */
-export function ComicArt({
-  projectId,
-  nodeId,
-  label,
-  image,
-  onChanged,
-}: {
-  projectId: string
-  nodeId: string
-  label: string
-  image: FieldImageRef | null
-  onChanged: (image: FieldImageRef | null) => void
-}) {
-  const canEdit = useUniverseAccess().editContent
-  const placeholder = (
-    <span
-      className="imagefield__preview imagefield__preview--blank"
-      data-testid={`comic-art-placeholder-${nodeId}`}
-    >
-      <ActionIcon icon={ImageOff} />
-      {t('projects.structure.art.missing')}
-    </span>
-  )
-  // A reader who cannot edit sees the picture alone: upload, recrop and remove would only answer 403.
-  if (!canEdit)
-    return (
-      <figure className="imagefield__row" data-testid={`comic-art-readonly-${nodeId}`}>
-        {image ? (
-          <PictureWithFallback
-            className="imagefield__preview imagefield__preview--field"
-            src={nodeImageApi(projectId, nodeId).url(image, 'crop')}
-            alt={label}
-            width={image.width}
-            height={image.height}
-            fallback={placeholder}
-          />
-        ) : (
-          placeholder
-        )}
-      </figure>
-    )
-  return (
-    <FieldImageInput
-      universeId=""
-      entityId={nodeId}
-      fieldId={nodeId}
-      name={label}
-      shape={null}
-      image={image}
-      pending={null}
-      onPending={() => undefined}
-      onChanged={onChanged}
-      disabled={false}
-      api={nodeImageApi(projectId, nodeId)}
-      placeholder={placeholder}
-    />
-  )
-}
+import { PanelFields } from './projectEntities/ScriptPartFields'
+import type { ProjectNodeSummary } from '../projectEntities/structure'
+import { draftOf, nodeChangedCode, useNodeEdit } from '../projectEntities/useNodeEdit'
+import { useSaveShortcut } from '../lib/useSaveShortcut'
+import { t } from '../i18n'
+import { useUniverseAccess } from '../universes/access'
 
 /**
  * A page's panels as cards (#295): each with its visual description, its script and its artwork, saved on its own over
@@ -146,9 +76,10 @@ function PanelCard({
   const edit = useNodeEdit(projectId, panelId, nodeChangedCode)
   const { node, draft, setDraft } = edit
   const saving = edit.isSaving
-  const status = edit.changed ? t('projects.structure.changed') : edit.message
   const canEdit = useUniverseAccess().editContent
-  const universeId = useOutletContext<WorkspaceContext | undefined>()?.universe.id
+  const statusId = useId()
+  const [saves, setSaves] = useState(0)
+  const card = useRef<HTMLDivElement>(null)
 
   const testId = (part: string) => `comic-panel-${panelId}-${part}`
   const isDirty = !saving && edit.isDirty
@@ -157,14 +88,19 @@ function PanelCard({
   }, [report, panelId, isDirty, saving])
 
   function save() {
-    if (!node || saving || !canEdit) return
-    // The drafts stay as typed; the card shows the saved node and says so.
-    const fields = { body: draft.body, script: draft.script, canonEntity: draft.canonEntity }
+    if (!node || saving || !edit.isDirty || !canEdit) return
+    const sent = draft
+    const fields = { body: sent.body, script: sent.script, canonEntity: sent.canonEntity }
     void edit.save(fields, (saved) => {
       edit.setNode(saved)
-      edit.setMessage(t('projects.structure.panel.saved'))
+      // The server trims, so show what it kept; anything typed while saving stays.
+      setDraft((current) => (current === sent ? draftOf(saved) : current))
+      setSaves((value) => value + 1)
     })
   }
+
+  // Ctrl+S or Cmd+S saves the card the focus is in.
+  useSaveShortcut(save, { scope: card })
 
   return (
     <Section
@@ -173,60 +109,52 @@ function PanelCard({
       testId={`comic-panel-${panelId}`}
     >
       {node ? (
-        <>
-          <ComicArt
+        <div ref={card} className="comicpanel">
+          <PanelFields
             projectId={projectId}
-            nodeId={node.id}
-            label={t('projects.structure.art.panelArt')}
-            image={node.image}
-            onChanged={(image) => edit.setNode({ ...node, image })}
-          />
-          <Field
-            as="textarea"
-            label={t('projects.structure.panel.visualDescription')}
+            node={node}
+            draft={draft}
+            setDraft={setDraft}
+            saving={saving}
+            onImageChanged={(image) => edit.setNode({ ...node, image })}
+            testId={testId}
             rows={3}
-            readOnly={!canEdit}
-            value={draft.body}
-            onChange={(event) => setDraft({ ...draft, body: event.target.value })}
-            data-testid={testId('visual')}
+            artFirst
           />
-          {PANEL_SCRIPT.map((part) => (
-            <ScriptField
-              key={part}
-              part={part}
-              value={draft.script[part]}
-              onChange={(value) =>
-                setDraft({ ...draft, script: { ...draft.script, [part]: value } })
-              }
-              testId={testId(part)}
-              readOnly={!canEdit}
-            />
-          ))}
-          {universeId ? (
-            <PanelLore
-              universeId={universeId}
-              panelId={panelId}
-              chosen={draft.canonEntity}
-              busy={saving || !canEdit}
-              showChosen
-              onChange={(canonEntity) => setDraft({ ...draft, canonEntity })}
+          <EditorNotices
+            testId={`comic-panel-${panelId}`}
+            conflict={
+              edit.changed
+                ? {
+                    text: t('projects.structure.changed'),
+                    onLoadSaved: edit.reload,
+                    loadLabel: t('projects.script.reload'),
+                  }
+                : null
+            }
+            failure={edit.message}
+            failureTestId={testId('failed')}
+          />
+          {canEdit ? (
+            <SaveBar
+              keyShortcuts
+              save={{
+                label: t('shell.actions.save'),
+                isDirty: edit.isDirty,
+                isSaving: saving,
+                saves,
+                restingStatus: t('projects.structure.panel.saved'),
+                statusId,
+                statusTestId: testId('status'),
+                testId: testId('save'),
+                type: 'button',
+                onSave: save,
+              }}
             />
           ) : null}
-          <div className="actions">
-            {canEdit ? (
-              <Button disabled={saving} onClick={save} data-testid={testId('save')}>
-                {saving ? t('projects.structure.saving') : t('shell.actions.save')}
-              </Button>
-            ) : null}
-            {status ? (
-              <span role="status" data-testid={testId('status')}>
-                {status}
-              </span>
-            ) : null}
-          </div>
-        </>
-      ) : status ? (
-        <FormMessage>{status}</FormMessage>
+        </div>
+      ) : edit.message ? (
+        <FormMessage>{edit.message}</FormMessage>
       ) : null}
     </Section>
   )

@@ -25,6 +25,12 @@
   background: var(--raised);
 }
 
+/* A panel card's Save stays at the card's end: a drawer of cards has no room for a floating bar on each (#683).
+   Relative, not static, so the bar still holds its hidden status. */
+.comicpanel .manuscript__bar {
+  position: relative;
+}
+
 /* The recovery offer and a conflict keep a line's room under the scene's head. */
 .manuscript__recovery .recovery,
 .manuscript .editconflict {
