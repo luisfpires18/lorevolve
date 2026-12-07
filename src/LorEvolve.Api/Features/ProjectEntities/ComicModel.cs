@@ -3,10 +3,8 @@ namespace LorEvolve.Api.Features.ProjectEntities;
 /// <summary>
 /// One page of a comic's chapter (#147).
 ///
-/// <para>A comic is the one kind whose structure does not fit the two levels a series and a film use. Its volumes are
-/// <see cref="ProjectSeason"/> rows and its chapters <see cref="ProjectEpisode"/> rows - the same ordered band of
-/// ordered units, under the names a comic uses - and pages and panels are these two tables beneath a chapter. Four
-/// levels, two of them shared, which is why this PR adds two tables rather than four.</para>
+/// <para>Legacy (#666): a comic's structure is nodes now. These rows are written only by a restore of an older backup,
+/// which converts them before it commits (<see cref="ComicLegacyConversion"/>).</para>
 ///
 /// <para>A page carries no art of its own. The issue puts replacing the Media feature out of scope, and
 /// <see cref="Lore.EntityImage"/> is a per-entry upload path with thumbnails and storage keys; a panel names a lore
