@@ -69,6 +69,13 @@ stable id, existing projects must open with the hierarchy they have today, and n
    Comic; the legacy tables stay for older backups. A Volume also holds `episode` nodes. The save caps are not applied
    to a conversion.
 
+   **Amended by #670.** A Film's or Series' legacy rows are converted once into nodes with the same ids, order and dates:
+   a season becomes a `season` (Series) or `sequence` (Film) root after the roots already there, an episode an `episode`
+   or `scene` child. `CinemaLegacyBackfill` runs it at startup and, after a restore has committed, for the restored
+   universe, so it never fails a restore. `CinemaLegacyLevels.Fit` widens the level list like the Comic one. A list that
+   holds the inner level above the outer, one that would pass 12 levels, or an episode that holds Comic pages keeps that
+   project's rows, logged at every start. The season routes are gone; the legacy tables stay for older backups.
+
 Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); format 64 adds a project node's `canonEntityId`, written only when its lore entry is in the file, and an older file restores every node with none (#665); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 

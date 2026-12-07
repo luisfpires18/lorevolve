@@ -1091,7 +1091,7 @@ internal sealed partial class UniverseRestore(
         await ConvertLegacyComicsAsync(universeId, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
-
+        await ConvertLegacyCinemaAsync(universeId);
         return universe;
     }
 
