@@ -82,7 +82,7 @@ public static class ComicCollectionEndpoints
             })
             .ToListAsync(cancellationToken);
 
-        var levels = ComicCollectionKinds.Levels.Values.SelectMany(level => level).Distinct().ToArray();
+        var levels = ComicCollectionKinds.Levels[projectId is null ? ComicCollectionKinds.StoryArc : ComicCollectionKinds.Volume];
         var candidates = await db.ProjectNodes.AsNoTracking()
             .Where(node => node.Project!.UniverseId == universeId
                 && node.Project.Kind == ProjectKind.Comic

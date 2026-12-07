@@ -139,6 +139,23 @@ public sealed class ComicVolumeTests(LorEvolveApiFactory factory) : IClassFixtur
         Assert.Contains(BackupIssueCodes.InvalidValue, (await Refused(await Validate(client, otherComic))).IssueCodes);
     }
 
+    [Fact]
+    public async Task A_webcomic_episode_sits_in_a_volume_and_is_not_offered_to_an_arc()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "comicvolumeepisode");
+        var u = universe.Id;
+        var webcomic = await Project(client, u, "Webcomic", ProjectKind.Comic, "webcomic");
+        var episode = await Node(client, webcomic.Id, "episode", "Pilot");
+        var volume = await Volume(client, u, webcomic.Id, "Volume one");
+
+        await Ok(client.PostAsJsonAsync($"{Base(u)}/{volume}/entries", new ComicEntryRequest(episode)));
+
+        var listed = await Volumes(client, u, webcomic.Id);
+        Assert.Equal([episode], listed.Candidates.Select(node => node.NodeId));
+        Assert.Equal([episode], listed.Collections.Single().Entries.Select(entry => entry.NodeId));
+        Assert.Empty((await List(client, u)).Candidates);
+    }
+
     private static async Task<Guid> Volume(HttpClient client, Guid universeId, Guid projectId, string name)
     {
         var response = await client.PostAsJsonAsync(
