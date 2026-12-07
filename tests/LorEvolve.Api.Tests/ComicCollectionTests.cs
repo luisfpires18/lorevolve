@@ -8,6 +8,7 @@ using LorEvolve.Api.Features.Restore;
 using Microsoft.EntityFrameworkCore;
 using static LorEvolve.Api.Tests.CollaborationTestClient;
 using static LorEvolve.Api.Tests.PlotTestClient;
+using static LorEvolve.Api.Tests.ProjectLevelEndpointTests;
 using static LorEvolve.Api.Tests.RestoreTestClient;
 
 namespace LorEvolve.Api.Tests;
@@ -19,6 +20,29 @@ namespace LorEvolve.Api.Tests;
 public sealed class ComicCollectionTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
     private readonly LorEvolveApiFactory _factory = factory;
+
+    [Fact]
+    public async Task A_renamed_level_is_labelled_for_its_own_comic_only()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "comiclabels");
+        var u = universe.Id;
+        var western = await Project(client, u, "Western", ProjectKind.Comic, "western-comic");
+        var manga = await Project(client, u, "Manga", ProjectKind.Comic, "manga");
+        var issue = await Node(client, western.Id, "issue", "Issue one");
+        var chapter = await Node(client, manga.Id, "chapter", "Chapter one");
+        var crossover = await Collection(client, u, ComicCollectionKinds.Event, "Crossover");
+        await Ok(client.PostAsJsonAsync($"{Base(u)}/{crossover}/entries", new ComicEntryRequest(issue)));
+        await Ok(client.PostAsJsonAsync($"{Base(u)}/{crossover}/entries", new ComicEntryRequest(chapter)));
+        await Rename(client, western.Id, "issue", "Floppy");
+
+        var list = await List(client, u);
+
+        var entries = list.Collections.Single().Entries;
+        Assert.Equal([("issue", "Floppy"), ("chapter", null)], entries.Select(entry => (entry.Level, entry.LevelLabel)));
+        Assert.All(entries, entry => Assert.True(entry.Available));
+        Assert.Equal("Floppy", list.Candidates.Single(node => node.NodeId == issue).LevelLabel);
+        Assert.Null(list.Candidates.Single(node => node.NodeId == chapter).LevelLabel);
+    }
 
     [Fact]
     public async Task An_event_spans_two_comics_in_an_order_that_persists_without_touching_the_nodes()
@@ -212,6 +236,16 @@ public sealed class ComicCollectionTests(LorEvolveApiFactory factory) : IClassFi
         // The source universe's backup still holds the node it lists, so it validates and restores.
         var restored = await RestoreArchive(client, await RawArchive(client, u), "Guarded comic restored");
         Assert.Equal("Issue", Assert.Single(Assert.Single((await List(client, restored.Id)).Collections).Entries).Title);
+    }
+
+    internal static async Task Rename(HttpClient client, Guid projectId, string key, string label)
+    {
+        var levels = await Levels(client, projectId);
+        await Saved(await PutLevels(
+            client,
+            projectId,
+            levels.Version,
+            [.. levels.Levels.Select(level => level.Key == key ? Keep(level) with { Label = label } : Keep(level))]));
     }
 
     internal static string Base(Guid universeId) => $"/api/universes/{universeId}/comic-collections";

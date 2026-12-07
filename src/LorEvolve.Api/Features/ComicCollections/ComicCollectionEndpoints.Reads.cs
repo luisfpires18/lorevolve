@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using LorEvolve.Api.Data;
+using LorEvolve.Api.Features.ProjectEntities;
 using LorEvolve.Api.Features.Projects;
 using LorEvolve.Api.Features.Universes;
 using Microsoft.EntityFrameworkCore;
@@ -60,8 +61,13 @@ public static partial class ComicCollectionEndpoints
             .ThenBy(node => node.ProjectId)
             .ThenBy(node => node.SortOrder)
             .ThenBy(node => node.CreatedAt)
-            .Select(node => new ComicNodeResponse(node.Id, node.ProjectId!.Value, node.Project!.Name, node.Level, node.Title))
+            .Select(node => new ComicNodeResponse(node.Id, node.ProjectId!.Value, node.Project!.Name, node.Level, null, node.Title))
             .ToListAsync(cancellationToken);
+
+        var labels = await LevelLabelsAsync(
+            db,
+            [.. candidates.Select(node => node.ProjectId).Union(collections.SelectMany(c => c.Entries).Select(e => e.ProjectId))],
+            cancellationToken);
 
         // Guard on read: an entry whose node no longer fits (project kind, level or universe changed) is flagged, not deleted.
         var response = collections.Select(collection => new ComicCollectionResponse(
@@ -77,6 +83,7 @@ public static partial class ComicCollectionEndpoints
                         entry.ProjectId,
                         entry.ProjectName,
                         entry.Level,
+                        labels.GetValueOrDefault((entry.ProjectId, entry.Level)),
                         entry.Title,
                         entry.ProjectKind == ProjectKind.Comic
                             && entry.ProjectUniverseId == universeId
@@ -85,6 +92,32 @@ public static partial class ComicCollectionEndpoints
                     .ToList()))
             .ToList();
 
-        return Results.Ok(new ComicCollectionsResponse(response, candidates));
+        return Results.Ok(new ComicCollectionsResponse(
+            response,
+            [.. candidates.Select(node => node with { LevelLabel = labels.GetValueOrDefault((node.ProjectId, node.Level)) })]));
+    }
+
+    /// <summary>The saved level names of these projects. A project on its defaults has no rows, so no labels.</summary>
+    private static async Task<Dictionary<(Guid, string), string?>> LevelLabelsAsync(
+        LorEvolveDbContext db,
+        List<Guid> projectIds,
+        CancellationToken cancellationToken)
+    {
+        var labels = new Dictionary<(Guid, string), string?>();
+        if (projectIds.Count == 0)
+        {
+            return labels;
+        }
+
+        var rows = await db.Set<ProjectLevel>().AsNoTracking()
+            .Where(level => level.ProjectId != null && projectIds.Contains(level.ProjectId.Value))
+            .Select(level => new { ProjectId = level.ProjectId!.Value, level.Key, level.Label })
+            .ToListAsync(cancellationToken);
+        foreach (var row in rows)
+        {
+            labels[(row.ProjectId, row.Key)] = row.Label;
+        }
+
+        return labels;
     }
 }

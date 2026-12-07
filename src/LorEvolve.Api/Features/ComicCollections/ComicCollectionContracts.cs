@@ -22,6 +22,14 @@ public sealed record ComicCollectionResponse(
     IReadOnlyList<ComicEntryResponse> Entries);
 
 /// <summary>An entry as a collection lists it; <c>Available</c> is false when its node no longer fits the kind.</summary>
-public sealed record ComicEntryResponse(Guid NodeId, Guid ProjectId, string ProjectName, string Level, string? Title, bool Available);
+public sealed record ComicEntryResponse(
+    Guid NodeId,
+    Guid ProjectId,
+    string ProjectName,
+    string Level,
+    string? LevelLabel,
+    string? Title,
+    bool Available);
 
-public sealed record ComicNodeResponse(Guid NodeId, Guid ProjectId, string ProjectName, string Level, string? Title);
+/// <summary><c>LevelLabel</c> is the project's own name for the level; null means the built-in word.</summary>
+public sealed record ComicNodeResponse(Guid NodeId, Guid ProjectId, string ProjectName, string Level, string? LevelLabel, string? Title);
