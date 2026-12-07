@@ -4,8 +4,6 @@ const projectsStructure = {
   failed: "This project's structure could not be read.",
   empty: 'Nothing here yet.',
   emptyHint: 'Add the first part to start the outline.',
-  earlier: 'Earlier structure',
-  earlierHint: 'Made before this project had a format. It stays as it was.',
   add: 'Add {level}',
   untitled: 'Untitled {level}',
   edit: 'Edit',

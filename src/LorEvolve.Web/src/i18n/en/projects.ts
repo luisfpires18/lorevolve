@@ -1,7 +1,6 @@
 import projectsComics from './projects/comics'
 import projectsSagas from './projects/sagas'
 import projectsSchema from './projects/schema'
-import projectsSeasons from './projects/seasons'
 import projectsScript from './projects/script'
 import projectsLevels from './projects/levels'
 import projectsStructure from './projects/structure'
@@ -54,6 +53,7 @@ const projects = {
     new: 'New project',
   },
   sections: {
+    script: 'Script',
     structure: 'Structure',
     levels: 'Levels',
     manuscript: 'Manuscript',
@@ -139,25 +139,6 @@ const projects = {
     missingHint: 'It may have been removed, or it belongs to another account.',
   },
   schema: projectsSchema,
-  seasons: projectsSeasons,
-  sequences: {
-    leaveEpisode: 'This scene has unsaved changes. Leave without saving them?',
-    leave: 'This sequence has unsaved changes. Leave without saving them?',
-    title: 'Sequences',
-    lede: 'The stretches this film is cut into, and the scenes in them.',
-    empty: 'No sequences yet.',
-    emptyHint: 'A sequence groups scenes, such as an act or a set piece.',
-    add: 'Add sequence',
-    delete: 'Delete sequence',
-    noEpisodes: 'No scenes yet.',
-    episodeCount: {
-      one: '1 scene',
-      other: '{count} scenes',
-    },
-    addEpisode: 'Add scene',
-    deleteEpisode: 'Delete scene',
-    moveToSeason: 'Move to',
-  },
   script: projectsScript,
   levels: projectsLevels,
   structure: projectsStructure,

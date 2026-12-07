@@ -100,7 +100,6 @@ const HAND_READS = new Set([
   'src/portal/useWorkspaceLink.ts',
   'src/progression/useEraStoryChoices.ts',
   'src/progression/useProgressionState.ts',
-  'src/projectEntities/useProjectOutline.ts',
   'src/projectEntities/useProjectSchema.ts',
   'src/publishing/usePublishReads.ts',
   'src/search/useUniverseSearchFetch.ts',
