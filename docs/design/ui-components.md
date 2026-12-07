@@ -192,6 +192,21 @@ Paths are under `src/LorEvolve.Web/src/`. A class names the file and line of its
 Form and button rules start with their own comments: forms in `styles/005-forms.css`, buttons in `styles/006-buttons.css`.
 The stylesheet keeps shared patterns in its "Shared surfaces" section, `styles/022-shared-surfaces.css`, and the layout utilities (`.stack`, `.plainlist`, `.toolong`) in `styles/022-utilities.css`.
 
+## Cinema and Comics screens
+
+Where each screen gets its parts (#602 audit, #684). A change to a shared part reaches Gaming, Writing or Lore too.
+
+| Screen | Parts |
+| --- | --- |
+| Cinema and Comic shelves | `pages/CategoryShelfPage.tsx` (the Gaming shelf): `ViewLinks`, `CardGrid`, `ShelfCard`. Own look: the card art, `ShelfCard` frames `film` and `comic` |
+| Cinema Sagas; Comic Story arcs, Events, Volumes | `CinemaSagas` and `ComicCollections` on `OrderedCollection` and `OrderedCollectionRow` |
+| Entities and Types of a project | `ProjectLore` and `ProjectSchema`, as in Gaming |
+| Structure and Levels (Film, Series, Comic) | `ProjectOutline`, `NodeEditor`, `ProjectLevels` |
+| Comic page and panels | `ComicPageEditor` cards in `NodeEditor`: `PanelFields`, `EditorNotices`, `SaveBar`; artwork is `ComicArt` on `FieldImageInput` |
+| Script | `ProjectScript`: `ScriptPart` and `ScriptPartFields` on the Writing `ManuscriptWriter`, `ManuscriptHead`, `EditorNotices`, `SaveBar` |
+
+Kept on purpose: the film strip and comic issue card art (owner designed), `ComicArt` (only adds the node image store and the placeholder), `.comicpanel .manuscript__bar` (a card's Save does not float), the Saga and Comic words and API clients (different data).
+
 ## Verbs
 
 One word for one act, on every screen and in both languages.
