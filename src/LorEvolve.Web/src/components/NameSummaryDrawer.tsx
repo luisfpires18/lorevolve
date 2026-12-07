@@ -1,12 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Field } from './Field'
-import { t } from '../i18n'
 import { SimpleFormDrawer } from './SimpleFormDrawer'
 
-/** The words a name and summary drawer reads: `${words}.save`, `.saving`, `.name` and the rest. */
-type NameSummaryWords = 'projects.sagas' | 'projects.comics'
-
-/** The drawer's words given one by one. With no `summary` the drawer asks for the name alone. */
+/** The drawer's words. With no `summary` the drawer asks for the name alone. */
 export interface NameSummaryText {
   save: string
   /** Absent: the busy label `FormActions` gives. */
@@ -26,7 +22,7 @@ interface NameSummaryDrawerProps {
   title: ReactNode
   /** What is being edited, or null for a new one. */
   initial: { name: string; summary: string | null } | null
-  words: NameSummaryWords | NameSummaryText
+  words: NameSummaryText
   /** The name may be left empty, as a comic page's may. */
   nameOptional?: boolean
   /** The list is busy elsewhere, as with a move in flight: saving waits. */
@@ -36,17 +32,6 @@ interface NameSummaryDrawerProps {
   onSave: (input: { name: string; summary: string | null }) => Promise<unknown>
 }
 
-function textOf(words: NameSummaryWords): NameSummaryText {
-  return {
-    save: t(`${words}.save`),
-    saving: t(words === 'projects.sagas' ? 'projects.sagas.saving' : 'projects.comics.saving'),
-    name: t(`${words}.name`),
-    summary: t(`${words}.summary`),
-    leave: t(`${words}.leave`),
-    failed: t(`${words}.failed`),
-  }
-}
-
 /** A drawer that names something and sums it up: a saga or a phase, a comic collection, a season, a comic page. */
 export function NameSummaryDrawer({
   testId,
@@ -54,7 +39,7 @@ export function NameSummaryDrawer({
   eyebrow,
   title,
   initial,
-  words,
+  words: text,
   nameOptional = false,
   busy = false,
   onClose,
@@ -63,7 +48,6 @@ export function NameSummaryDrawer({
   const [name, setName] = useState(initial?.name ?? '')
   const [summary, setSummary] = useState(initial?.summary ?? '')
   const isDirty = name !== (initial?.name ?? '') || summary !== (initial?.summary ?? '')
-  const text = typeof words === 'string' ? textOf(words) : words
 
   return (
     <SimpleFormDrawer

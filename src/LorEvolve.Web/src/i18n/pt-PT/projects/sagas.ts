@@ -15,11 +15,6 @@ const projectsSagas: Dictionary['projects']['sagas'] = {
   editPhaseNamed: 'Editar fase {name}',
   sagaEyebrow: 'Saga',
   phaseEyebrow: 'Fase de {saga}',
-  name: 'Nome',
-  summary: 'Resumo',
-  save: 'Guardar',
-  saving: 'A guardar…',
-  leave: 'Sair sem guardar?',
   empty: 'Ainda não há sagas.',
   emptyHint:
     'Uma saga junta filmes e séries em fases, pela ordem de estreia. Os projetos ficam como estão.',
@@ -38,7 +33,6 @@ const projectsSagas: Dictionary['projects']['sagas'] = {
   addTitle: 'Pôr {name} numa fase',
   phase: 'Fase',
   choosePhase: 'Escolha uma fase',
-  add: 'Adicionar',
   needsPhase: 'Crie primeiro uma saga e uma fase.',
 }
 

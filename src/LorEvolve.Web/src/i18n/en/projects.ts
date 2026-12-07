@@ -41,6 +41,13 @@ const projects = {
     alreadyLast: 'Already last',
     addPicture: 'Add picture',
     changePicture: 'Change picture',
+    // The ordered collection drawers (#682), the same for sagas and comic collections.
+    name: 'Name',
+    summary: 'Summary',
+    save: 'Save',
+    saving: 'Saving…',
+    leave: 'Leave without saving?',
+    add: 'Add',
   },
   shelf: {
     moved: '“{name}” is now {n} of {total}.',

@@ -3,7 +3,8 @@
 // SagasUnassigned; stage 11a OutlineItem, ArcSection, ChapterSection, FoldToggle, LoreReference and LoreReorderHandle; stage 11b
 // SceneBeatsField and StoryPartPublication. The story drawers lane merged ChapterForm and PlotArcForm into StoryPartForm,
 // and moved NameSummaryDrawer's and PickOneDrawer's shared shell into SimpleFormDrawer, shared with the Trash since #639.
-// #668 took off ChapterPages, PageRow, PagePanels and PanelForm.
+// #668 took off ChapterPages, PageRow, PagePanels and PanelForm. #682 swapped SagaSection and ComicCollectionItem
+// for OrderedCollection and OrderedCollectionRow.
 export const PROJECT_COMPONENTS: string[] = [
   'src/components/CinemaSagas.tsx',
   'src/components/ComicCollections.tsx',
@@ -19,6 +20,8 @@ export const PROJECT_COMPONENTS: string[] = [
   'src/components/MentionSuggestions.tsx',
   'src/components/NameLinker.tsx',
   'src/components/NameSummaryDrawer.tsx',
+  'src/components/OrderedCollection.tsx',
+  'src/components/OrderedCollectionRow.tsx',
   'src/components/PickOneDrawer.tsx',
   'src/components/ProjectOutline.tsx',
   'src/components/ProjectScript.tsx',
@@ -38,7 +41,6 @@ export const PROJECT_COMPONENTS: string[] = [
   'src/components/projectEntities/SchemaTypeItem.tsx',
   'src/components/projectEntities/ScriptPart.tsx',
   'src/components/projectEntities/ScriptPartFields.tsx',
-  'src/components/projects/ComicCollectionItem.tsx',
   'src/components/projects/NewProject.tsx',
   'src/components/projects/ProjectBody.tsx',
   // The Levels page (#646): the Issue names the page; it is built from shared parts, its state is a hook, and its
@@ -46,7 +48,6 @@ export const PROJECT_COMPONENTS: string[] = [
   'src/components/projects/LevelsConflict.tsx',
   'src/components/projects/LevelsPreview.tsx',
   'src/components/projects/ProjectLevels.tsx',
-  'src/components/projects/SagaSection.tsx',
   // A beat's custom nodes (#656): the Issue names the file; it only places OutlineBranch, NewButton and NodeEditor.
   'src/components/stories/BeatNodes.tsx',
   'src/components/stories/ManuscriptBody.tsx',
