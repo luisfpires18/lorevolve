@@ -102,7 +102,6 @@ export function ProjectBody({
               project.kind === ProjectKind.Comic ? undefined : (
                 <ProjectSeasons
                   projectId={project.id}
-                  universeId={project.universe.id}
                   words={project.kind === ProjectKind.Film ? 'sequences' : 'seasons'}
                 />
               )
