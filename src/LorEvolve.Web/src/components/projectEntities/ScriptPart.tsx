@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { t } from '../../i18n'
 import { useLeaveGuard } from '../../lib/leaveGuard'
-import { nameOf } from '../../projectEntities/levelWords'
+import { nameOf, type LevelName } from '../../projectEntities/levelWords'
 import { NODE_BODY_MAX_LENGTH, NODE_CHANGED } from '../../projectEntities/structure'
 import { useUniverseAccess } from '../../universes/access'
 import { draftOf, useNodeEdit } from '../../projectEntities/useNodeEdit'
@@ -28,7 +28,7 @@ export function ScriptPart({
   universeId: string
   nodeId: string
   where: string
-  levelName: (key: string) => string
+  levelName: LevelName
   onSaved: () => void
 }) {
   const canEdit = useUniverseAccess().editContent

@@ -13,7 +13,7 @@ import {
   type ProjectNodeSummary,
   type ProjectStructureTree,
 } from '../../projectEntities/structure'
-import { capital, levelNames, nameOf } from '../../projectEntities/levelWords'
+import { levelNames, nameOf, type LevelName } from '../../projectEntities/levelWords'
 import { t, useI18n } from '../../i18n'
 import type { Dispatch, SetStateAction } from 'react'
 import { NewButton } from '../NewButton'
@@ -25,7 +25,7 @@ type OutlineBranchProps = {
   projectId: string
   tree: ProjectStructureTree
   /** What each level is called; the tree's own names when absent. */
-  names?: (key: string) => string
+  names?: LevelName
   /** Lists only the roots that hang under this Beat (a story's nodes, #616); every root of the tree when absent. */
   rootBeatId?: string
   /** Shows the tree without Add, move, edit or delete, for a reader. */
@@ -72,7 +72,7 @@ function OutlineNode({
   count,
   ...props
 }: OutlineBranchProps & {
-  names: (key: string) => string
+  names: LevelName
   node: ProjectNodeSummary
   index: number
   count: number
@@ -138,7 +138,7 @@ function OutlineNode({
         prefix: leaf ? undefined : index + 1,
       }}
       lead={leaf ? <span aria-hidden="true">{index + 1}</span> : undefined}
-      count={capital(names(node.level))}
+      count={names(node.level, true)}
       badges={<CanonBadge status={node.canonStatus} testId={`project-node-canon-${node.id}`} />}
       actions={
         <>

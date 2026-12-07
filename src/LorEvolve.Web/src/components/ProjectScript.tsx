@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from './EmptyState'
 import { ManuscriptParts } from './ManuscriptParts'
 import { t, useI18n } from '../i18n'
-import { capital, levelNames } from '../projectEntities/levelWords'
+import { levelNames } from '../projectEntities/levelWords'
 import { childrenOf, getStructure } from '../projectEntities/structure'
 import { projectPath } from '../projects/sections'
 import { scriptParts } from '../projectEntities/scriptParts'
@@ -93,7 +93,7 @@ export function ProjectScript({
         universeId={universeId}
         nodeId={current.id}
         where={t('projects.script.position', {
-          level: capital(names(current.level)),
+          level: names(current.level, true),
           number: siblings.findIndex((node) => node.id === current.id) + 1,
           total: siblings.length,
         })}

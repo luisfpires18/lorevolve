@@ -54,6 +54,29 @@ test('an untitled node reads its level label in its part and group, else the bui
   }
 })
 
+test("an author's label keeps its case where it opens a line, and only a built-in word is capitalized", async () => {
+  const vite = await createServer({
+    configFile: false,
+    logLevel: 'error',
+    server: { middlewareMode: true, ws: false, watch: null },
+  })
+  try {
+    const { levelNames, nameOf } = await vite.ssrLoadModule('/src/projectEntities/levelWords.ts')
+    const { setLocale } = await vite.ssrLoadModule('/src/i18n/index.ts')
+    const names = levelNames([{ key: 'act', label: 'movement' }])
+    assert.equal(names('act', true), 'movement')
+    assert.equal(names('scene', true), 'Scene')
+    assert.equal(nameOf({ level: 'act', title: null }, names), 'Untitled movement')
+    // Portuguese puts the level first.
+    Object.assign(globalThis, { document: { documentElement: {} } })
+    await setLocale('pt-PT')
+    assert.equal(nameOf({ level: 'act', title: null }, names), 'movement sem título')
+    assert.match(nameOf({ level: 'scene', title: null }, names), /^\p{Lu}.* sem título$/u)
+  } finally {
+    await vite.close()
+  }
+})
+
 test('single top nodes share one unnamed group and no node is listed twice', () => {
   const groups = scriptGroups(
     tree([

@@ -237,7 +237,7 @@ test('a renamed level names the position label and an untitled part, others keep
     data: {
       expectedVersion: levels.version,
       levels: levels.levels.map((level) =>
-        level.key === 'act' ? { ...level, label: 'Movement' } : level,
+        level.key === 'act' ? { ...level, label: 'movement' } : level,
       ),
     },
   })
@@ -251,10 +251,16 @@ test('a renamed level names the position label and an untitled part, others keep
   const base = `/app/universes/${universeId}/projects/${film}/script`
 
   await page.goto(base)
-  await expect(page.getByTestId('project-script-where')).toHaveText('Movement 1 of 1')
-  await expect(page.getByTestId('project-script-title')).toHaveText('Untitled Movement')
+  await expect(page.getByTestId('project-script-where')).toHaveText('movement 1 of 1')
+  await expect(page.getByTestId('project-script-title')).toHaveText('Untitled movement')
 
   await page.goto(`${base}?node=${scene}`)
   await expect(page.getByTestId('project-script-where')).toHaveText('Scene 1 of 1')
   await expect(page.getByTestId('project-script-title')).toHaveText('Untitled scene')
+
+  // The Structure row and its drawer read the label the same way: as entered (#671).
+  await page.goto(`/app/universes/${universeId}/projects/${film}/structure`)
+  await expect(page.getByTestId(`project-node-${act}`).locator('.types__count').first()).toHaveText(
+    'movement',
+  )
 })
