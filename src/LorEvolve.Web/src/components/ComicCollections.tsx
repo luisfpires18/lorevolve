@@ -3,6 +3,8 @@ import { t, useI18n } from '../i18n'
 import { useUniverseAccess } from '../universes/access'
 import {
   addComicEntry,
+  comicLevel,
+  comicName,
   createComicCollection,
   listComicCollections,
   saveComicCollection,
@@ -14,7 +16,6 @@ import { WORDS } from '../projects/comicCollectionWords'
 import { ComicCollectionItem } from './projects/ComicCollectionItem'
 import { NameSummaryDrawer } from './NameSummaryDrawer'
 import { PickOneDrawer } from './PickOneDrawer'
-import { levelWord, nameOf } from '../projectEntities/levelWords'
 import { NewButton } from './NewButton'
 import { useLoadedList } from '../lib/useLoadedList'
 import { ReadGate } from './ReadGate'
@@ -145,7 +146,7 @@ export function ComicCollections({
             .filter((node) => !adding.entries.some((entry) => entry.nodeId === node.nodeId))
             .map((node) => ({
               value: node.nodeId,
-              label: `${node.projectName} - ${levelWord(node.level)} ${nameOf(node)}`,
+              label: `${node.projectName} - ${comicLevel(node)} ${comicName(node)}`,
             }))}
           emptyText={t('projects.comics.noCandidates')}
           submitLabel={t('projects.comics.add')}

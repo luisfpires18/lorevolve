@@ -105,3 +105,57 @@ test('an event spans two comics in an order that persists, and an entry opens th
   await expect(page.getByTestId('project-node-editor')).toBeVisible()
   await expect(page.locator('#project-node-editor-title')).toHaveText('First issue')
 })
+
+async function rename(page: Page, projectId: string, key: string, label: string) {
+  const url = `/api/projects/${projectId}/levels`
+  const current = (await (await page.request.get(url)).json()) as {
+    version: string | null
+    levels: { id: string | null; key: string; label: string | null; isOptional: boolean }[]
+  }
+  const levels = current.levels.map(({ id, key: k, label: old, isOptional }) => ({
+    id,
+    key: k,
+    label: k === key ? label : old,
+    isOptional,
+  }))
+  const response = await page.request.put(url, {
+    data: { levels, expectedVersion: current.version },
+  })
+  expect(response.ok()).toBe(true)
+}
+
+test('the picker and rows follow a renamed level, per comic and per language', async ({ page }) => {
+  await signUp(page)
+  const response = await page.request.post('/api/universes', {
+    data: { name: unique('Labelworld '), description: null },
+  })
+  const world = (await response.json()) as { id: string }
+  const western = await comic(page, world.id, 'Western', 'western-comic')
+  const manga = await comic(page, world.id, 'Manga', 'manga')
+  await node(page, western, 'issue', 'First issue')
+  await node(page, manga, 'chapter', 'First chapter')
+  await rename(page, western, 'issue', 'Floppy')
+
+  await page.goto(`/app/universes/${world.id}/comic`)
+  await page.getByTestId('comic-view-collections').click()
+  const event = await collection(page, 'event', 'Crossover')
+  const arc = await collection(page, 'story-arc', 'Arc')
+  await add(page, event, 'Western - Floppy First issue')
+  await add(page, event, 'Manga - chapter First chapter')
+
+  const entries = page
+    .getByTestId(`comic-collection-${event}`)
+    .locator('li[data-testid^="comic-entry-"]')
+  await expect(entries).toContainText(['Western · Floppy', 'Manga · chapter'])
+
+  await page.addInitScript(() => localStorage.setItem('lorevolve-locale', 'pt-PT'))
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-PT')
+  await expect(entries).toContainText(['Western · Floppy', 'Manga · capítulo'])
+
+  await page.getByTestId(`comic-collection-entry-new-${arc}`).click()
+  const options = page.getByTestId('comic-entry-drawer-node').locator('option')
+  await expect(options.filter({ hasText: 'Western - Floppy First issue' })).toHaveCount(1)
+  await expect(options.filter({ hasText: 'Manga - capítulo First chapter' })).toHaveCount(1)
+  await expect(options.filter({ hasText: 'número' })).toHaveCount(0)
+})
