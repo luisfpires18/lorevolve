@@ -13,11 +13,6 @@ const projectsSagas = {
   editPhaseNamed: 'Edit phase {name}',
   sagaEyebrow: 'Saga',
   phaseEyebrow: 'Phase of {saga}',
-  name: 'Name',
-  summary: 'Summary',
-  save: 'Save',
-  saving: 'Saving…',
-  leave: 'Leave without saving?',
   empty: 'No sagas yet.',
   emptyHint:
     'A saga groups films and series into phases, in release order. The projects stay as they are.',
@@ -37,7 +32,6 @@ const projectsSagas = {
   addTitle: 'Add {name} to a phase',
   phase: 'Phase',
   choosePhase: 'Choose a phase',
-  add: 'Add',
   needsPhase: 'Make a saga and a phase first.',
 }
 

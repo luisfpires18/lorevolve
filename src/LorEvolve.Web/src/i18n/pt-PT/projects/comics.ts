@@ -21,11 +21,6 @@ const projectsComics: Dictionary['projects']['comics'] = {
   noEntries: 'Ainda não tem nada.',
   edit: 'Editar',
   editLabel: 'Editar {name}',
-  name: 'Nome',
-  summary: 'Resumo',
-  save: 'Guardar',
-  saving: 'A guardar…',
-  leave: 'Sair sem guardar?',
   delete: 'Eliminar',
   deleteTitle: 'Eliminar {name}?',
   deleteMessage:
@@ -36,7 +31,6 @@ const projectsComics: Dictionary['projects']['comics'] = {
   part: 'Número ou capítulo',
   choosePart: 'Escolha um',
   noCandidates: 'Não há mais números ou capítulos para adicionar.',
-  add: 'Adicionar',
   remove: 'Remover',
   unavailable: 'Já não está disponível',
 }
