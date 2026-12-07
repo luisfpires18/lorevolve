@@ -17,7 +17,7 @@ import { settleRead } from '../lib/settleRead'
 import { useLoadedList } from '../lib/useLoadedList'
 
 /** The outline's tree and its state, the read, the linked node, and the changes the buttons make. */
-export function useProjectOutline({ projectId }: { projectId: string }) {
+export function useProjectOutline({ projectId, legacy }: { projectId: string; legacy: boolean }) {
   const [hasLegacy, setHasLegacy] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   // A link from a story arc or event (#296), or a Volume on this same page (#297), names the node to open; ignored
@@ -48,7 +48,7 @@ export function useProjectOutline({ projectId }: { projectId: string }) {
   // The seasons read before the outline existed, asked for once the outline itself is read.
   const hasTree = tree !== null && tree !== 'none'
   useEffect(() => {
-    if (!hasTree) return
+    if (!hasTree || !legacy) return
     const controller = new AbortController()
     settleRead(
       listSeasons(projectId, controller.signal),
@@ -57,7 +57,7 @@ export function useProjectOutline({ projectId }: { projectId: string }) {
       (error) => setFailed(errorText(error, t('projects.structure.failed'))),
     )
     return () => controller.abort()
-  }, [projectId, hasTree, setFailed])
+  }, [projectId, hasTree, legacy, setFailed])
 
   // Opens the linked node once the tree is read, and again only when the link itself changes.
   const opened = useRef<string | null>(null)

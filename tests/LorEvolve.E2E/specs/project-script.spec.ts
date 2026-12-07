@@ -177,10 +177,10 @@ test('a film with no format lists its parts and a comic with no format points to
   await expect(page.getByTestId('project-script-no-format')).toHaveCount(0)
 
   const comic = await newProject(page, universeId, 4, null)
+  await node(page, comic, 'chapter', 'Opening spread')
   await page.goto(`/app/universes/${universeId}/projects/${comic}/script`)
-  await expect(page.getByTestId('project-script-no-format')).toBeVisible()
-  await page.getByTestId('project-script-structure').click()
-  await expect(page).toHaveURL(new RegExp(`${comic}/structure$`))
+  await expect(page.getByTestId('project-script-title')).toHaveText('Opening spread')
+  await expect(page.getByTestId('project-script-no-format')).toHaveCount(0)
 })
 
 test('on a phone the parts fold into a disclosure and the page keeps its width', async ({

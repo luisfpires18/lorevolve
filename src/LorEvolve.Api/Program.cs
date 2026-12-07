@@ -199,7 +199,6 @@ app.MapProjectEntityEndpoints();
 app.MapSeriesEndpoints();
 app.MapCinemaSagaEndpoints();
 app.MapComicCollectionEndpoints();
-app.MapComicEndpoints();
 app.MapStructureEndpoints();
 app.MapProjectLevelEndpoints();
 app.MapNodeImageEndpoints();
