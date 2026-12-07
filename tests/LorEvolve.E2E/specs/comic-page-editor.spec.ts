@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { png } from './support/png'
-import { acceptConfirm } from './support/confirm'
+import { acceptConfirm, dismissConfirm } from './support/confirm'
 
 /**
  * Issue #295: the Comic page and panel editor. A one-shot page with three panels: every script field saved and read
@@ -214,6 +214,9 @@ test('Ctrl+S saves only the focused panel card, and a stale card loads the saved
   await expect(status(second.id)).toHaveAttribute('data-state', /^(saved|clean)$/)
   await expect(caption(second.id)).toHaveValue('second card')
   await expect(status(first.id)).toHaveAttribute('data-state', 'dirty')
+  // An unsaved card still guards the drawer.
+  await page.getByTestId('project-node-editor').getByRole('button', { name: 'Cancel' }).click()
+  await dismissConfirm(page, 'Close without saving')
 
   // Someone else saves the first panel after this card read it.
   const url = `/api/projects/${project.id}/structure/${first.id}`
