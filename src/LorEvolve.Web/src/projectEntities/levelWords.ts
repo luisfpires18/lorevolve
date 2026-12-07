@@ -23,15 +23,30 @@ const LEVEL_WORDS: Record<string, () => string> = {
 
 export const levelWord = (level: string) => LEVEL_WORDS[level]?.() ?? level
 
-/** A name function for a tree's levels: the author's label, else the built-in word (the key itself when unknown). */
-export const levelNames = (levels: readonly ProjectLevel[]) => (key: string) => {
-  const level = levels.find((candidate) => candidate.key === key)
-  return level ? levelName(level, levelWord) : levelWord(key)
-}
+/** What a tree's level is called. `atStart` is for a name that opens a line or a heading. */
+export type LevelName = (key: string, atStart?: boolean) => string
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
+/**
+ * The author's label as entered, else the built-in word (the key itself when unknown). Only the built-in word is
+ * capitalized at the start.
+ */
+export const levelNames =
+  (levels: readonly Pick<ProjectLevel, 'key' | 'label'>[]): LevelName =>
+  (key, atStart) => {
+    const word = (of: string) => (atStart ? capital(levelWord(of)) : levelWord(of))
+    const level = levels.find((candidate) => candidate.key === key)
+    return level ? levelName(level, word) : word(key)
+  }
+
 export const nameOf = (
   node: { level: string; title: string | null },
-  name: (key: string) => string = levelWord,
-) => node.title ?? capital(t('projects.structure.untitled', { level: name(node.level) }))
+  name: LevelName = levelNames([]),
+) => {
+  if (node.title !== null) return node.title
+  const word = name(node.level)
+  const text = t('projects.structure.untitled', { level: word })
+  // Some languages lead with the level ("{level} sem título"), where an author's label must keep its own case.
+  return text.startsWith(word) ? name(node.level, true) + text.slice(word.length) : capital(text)
+}

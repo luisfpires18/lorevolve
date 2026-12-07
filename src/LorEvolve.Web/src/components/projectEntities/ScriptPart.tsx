@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { t } from '../../i18n'
 import { useLeaveGuard } from '../../lib/leaveGuard'
-import { nameOf } from '../../projectEntities/levelWords'
+import { nameOf, type LevelName } from '../../projectEntities/levelWords'
 import { NODE_BODY_MAX_LENGTH, NODE_CHANGED } from '../../projectEntities/structure'
 import { useUniverseAccess } from '../../universes/access'
 import { draftOf, useNodeEdit } from '../../projectEntities/useNodeEdit'
@@ -21,12 +21,14 @@ export function ScriptPart({
   universeId,
   nodeId,
   where,
+  levelName,
   onSaved,
 }: {
   projectId: string
   universeId: string
   nodeId: string
   where: string
+  levelName: LevelName
   onSaved: () => void
 }) {
   const canEdit = useUniverseAccess().editContent
@@ -43,7 +45,7 @@ export function ScriptPart({
   const isPanel = node?.level === 'panel'
   const isDirty = edit.isDirty
   const isTooLong = draft.length > NODE_BODY_MAX_LENGTH
-  const name = node ? nameOf(node) : ''
+  const name = node ? nameOf(node, levelName) : ''
 
   useLeaveGuard(isDirty ? t('projects.script.unsaved', { name }) : null)
 

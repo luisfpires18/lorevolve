@@ -5,7 +5,6 @@ import { ProjectSchema } from '../ProjectSchema'
 import { ProjectOutline } from '../ProjectOutline'
 import { ProjectLevels } from './ProjectLevels'
 import { ProjectScript } from '../ProjectScript'
-import { ProjectSeasons } from '../ProjectSeasons'
 import { projectPath, projectSections } from '../../projects/sections'
 import { ProjectKind, type ProjectDetail } from '../../projects/types'
 import { t, useI18n } from '../../i18n'
@@ -82,31 +81,12 @@ export function ProjectBody({
           onChanged={() => setSchemaVersion((version) => version + 1)}
         />
       ) : section.segment === 'structure' &&
-        /*
-         * A Series' seasons, a Film's sequences and a Comic's chapters. The API answers 404 for any other kind, so
-         * drawing the panel there would show an author a failure for a feature their project does not have.
-         */
+        // The API answers 404 for any other kind, so drawing the outline there would show an author a failure.
         (project.kind === ProjectKind.Series ||
           project.kind === ProjectKind.Film ||
           project.kind === ProjectKind.Comic) ? (
-        /*
-         * A project whose format has structure rules (#290) gets the outline; the outline draws this legacy panel itself
-         * when the tree read answers 404 (no format, or one without rules yet), and under "Earlier structure" while
-         * legacy rows exist. A Comic has no legacy rows (#666).
-         */
         <>
-          <ProjectOutline
-            key={`${project.id}-${project.format ?? ''}`}
-            projectId={project.id}
-            legacy={
-              project.kind === ProjectKind.Comic ? undefined : (
-                <ProjectSeasons
-                  projectId={project.id}
-                  words={project.kind === ProjectKind.Film ? 'sequences' : 'seasons'}
-                />
-              )
-            }
-          />
+          <ProjectOutline key={`${project.id}-${project.format ?? ''}`} projectId={project.id} />
           {/* A Comic's Volumes (#297) collect its issues or chapters by reference, under the outline. */}
           {project.kind === ProjectKind.Comic ? (
             <ComicCollections universeId={project.universe.id} projectId={project.id} />

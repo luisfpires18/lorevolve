@@ -9,7 +9,7 @@ import { PanelLore } from './PanelLore'
 import type { WorkspaceContext } from '../../pages/UniverseWorkspace'
 import { ART_LEVELS, PANEL_SCRIPT, type ProjectNodeSummary } from '../../projectEntities/structure'
 import { nodeChangedCode, useNodeEdit } from '../../projectEntities/useNodeEdit'
-import { capital, nameOf } from '../../projectEntities/levelWords'
+import { nameOf, type LevelName } from '../../projectEntities/levelWords'
 import { t } from '../../i18n'
 import { useUniverseAccess } from '../../universes/access'
 import { FormActions } from '../FormActions'
@@ -33,7 +33,7 @@ export function NodeEditor({
   nodeId: string
   panels: ProjectNodeSummary[]
   /** What each level is called, from the tree's levels. */
-  levelName: (key: string) => string
+  levelName: LevelName
   /** Where the node sits (a story node's Beat), shown above its fields; nothing when absent. */
   where?: string
   onClose: () => void
@@ -68,7 +68,7 @@ export function NodeEditor({
     <Drawer
       testId="project-node-editor"
       titleId="project-node-editor-title"
-      eyebrow={node ? capital(levelName(node.level)) : null}
+      eyebrow={node ? levelName(node.level, true) : null}
       title={node ? nameOf(node, levelName) : t('projects.common.loading')}
       isDirty={edit.isDirty || panelsDirty}
       leaveMessage={t('projects.structure.leave')}

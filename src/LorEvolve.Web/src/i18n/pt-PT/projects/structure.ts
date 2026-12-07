@@ -6,8 +6,6 @@ const projectsStructure: Dictionary['projects']['structure'] = {
   failed: 'Não foi possível ler a estrutura deste projeto.',
   empty: 'Ainda não há nada aqui.',
   emptyHint: 'Adicione a primeira parte para começar o esboço.',
-  earlier: 'Estrutura anterior',
-  earlierHint: 'Criada antes de este projeto ter um formato. Fica como estava.',
   add: 'Adicionar {level}',
   untitled: '{level} sem título',
   edit: 'Editar',
