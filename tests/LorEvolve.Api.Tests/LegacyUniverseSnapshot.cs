@@ -42,6 +42,46 @@ internal static partial class LegacyUniverseSnapshot
         return Sorted(payload)!.ToJsonString();
     }
 
+    /// <summary>
+    /// Every member the file holds reads the same after a restore, text and dates included. Only ids are new, and each
+    /// file id is the same new id wherever it is named.
+    /// </summary>
+    public static void AssertKept(JsonNode? file, JsonNode? restored, Dictionary<string, string> ids, string path)
+    {
+        switch (file)
+        {
+            case JsonObject item:
+                foreach (var (key, value) in item)
+                {
+                    AssertKept(value, restored![key], ids, $"{path}.{key}");
+                }
+
+                break;
+            case JsonArray list:
+                Assert.Equal(list.Count, restored!.AsArray().Count);
+
+                for (var index = 0; index < list.Count; index++)
+                {
+                    AssertKept(list[index], restored[index], ids, $"{path}[{index}]");
+                }
+
+                break;
+            default:
+                var expected = file?.ToJsonString() ?? "null";
+                var actual = restored?.ToJsonString() ?? "null";
+
+                if (Guid.TryParse(expected.Trim('"'), out _))
+                {
+                    Assert.NotEqual(expected, actual);
+                    ids.TryAdd(expected, actual);
+                    expected = ids[expected];
+                }
+
+                Assert.Equal($"{path}={expected}", $"{path}={actual}");
+                break;
+        }
+    }
+
     private static JsonNode? Sorted(JsonNode? node) => node switch
     {
         JsonObject item => new JsonObject(item

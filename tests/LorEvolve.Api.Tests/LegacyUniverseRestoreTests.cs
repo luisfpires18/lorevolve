@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using LorEvolve.Api.Features.Export;
 using LorEvolve.Api.Features.ProjectEntities;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,8 @@ public sealed class LegacyUniverseRestoreTests(LorEvolveApiFactory factory) : IC
 
         var ids = await Map(restored.Id, file);
         await AssertRestored(restored.Id, file, ids);
+
+        await AssertStoryAndGameKept(seeded.Client, restored.Id);
 
         // The story, the Game, levels and everything else read as they do where the backfill ran.
         Assert.Equal(
@@ -69,6 +72,24 @@ public sealed class LegacyUniverseRestoreTests(LorEvolveApiFactory factory) : IC
 
         var refusal = await Refused(response);
         Assert.Contains(refusal.Issues, issue => issue.Message.Contains("shows a lore entry this file does not hold", StringComparison.Ordinal));
+    }
+
+    /// <summary>The Writing story and the Game against the file itself, because nothing converts them.</summary>
+    private static async Task AssertStoryAndGameKept(HttpClient client, Guid universeId)
+    {
+        var file = JsonNode.Parse(DocumentText(LegacyUniverseSeed.FixtureArchive()))!["payload"]!;
+        var restored = JsonNode.Parse(DocumentText(await RawArchive(client, universeId)))!["payload"]!;
+        var ids = new Dictionary<string, string>();
+
+        LegacyUniverseSnapshot.AssertKept(file["stories"], restored["stories"], ids, "stories");
+
+        JsonNode Game(JsonNode payload) =>
+            payload["creativeProjects"]!.AsArray().Single(project => (string?)project!["name"] == "Play")!;
+
+        LegacyUniverseSnapshot.AssertKept(Game(file), Game(restored), ids, "game");
+        // The file's one project entry is the Game's.
+        LegacyUniverseSnapshot.AssertKept(file["projectEntities"], restored["projectEntities"], ids, "projectEntities");
+        Assert.Equal(ids.Count, ids.Values.Distinct().Count());
     }
 
     private async Task AssertRestored(Guid universeId, UniverseBackupPayload file, Dictionary<Guid, Guid> ids)
