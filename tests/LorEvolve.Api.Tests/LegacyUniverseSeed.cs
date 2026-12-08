@@ -14,7 +14,7 @@ namespace LorEvolve.Api.Tests;
 ///
 /// Fixtures/LegacyUniverse/pre-m16-universe.json is this universe's export taken once, before any backfill: the
 /// archive's document with formatVersion 59, without projectLevels, storyLevels, storyNodes, entityTypeTombstones and
-/// without each node's canonStatus and canonEntityId, indented. The third panel keeps its dangling id.
+/// without each node's canonStatus and canonEntityId, one row per line. The third panel keeps its dangling id.
 /// </summary>
 internal static class LegacyUniverseSeed
 {
