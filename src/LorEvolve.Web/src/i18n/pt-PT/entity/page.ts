@@ -30,6 +30,8 @@ const entityPage: Dictionary['entity']['page'] = {
     title: 'Mover esta entrada para a Reciclagem?',
     message:
       'Sai do teu lore, da tua pesquisa e dos teus seletores, mas nada é apagado. O artigo, os campos, o histórico e as ligações são mantidos, e podes restaurá-la da Reciclagem quando quiseres.',
+    projectMessage:
+      'Sai deste projeto e dos seus seletores, mas nada é apagado. Tudo o que tem é mantido, e podes restaurá-la da Reciclagem quando quiseres.',
     confirm: 'Mover para a Reciclagem',
     busy: 'A mover…',
     failed: 'Não foi possível mover esta entrada para a Reciclagem.',
