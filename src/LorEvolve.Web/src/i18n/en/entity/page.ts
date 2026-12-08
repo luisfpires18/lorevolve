@@ -28,6 +28,8 @@ const entityPage = {
     title: 'Move this entry to the Trash?',
     message:
       'It leaves your lore, your search and your pickers, but nothing is erased. Its article, fields, history and connections are kept, and you can restore it from Trash at any time.',
+    projectMessage:
+      'It leaves this project and its pickers, but nothing is erased. Everything on it is kept, and you can restore it from Trash at any time.',
     confirm: 'Move to Trash',
     busy: 'Moving…',
     failed: 'This entry could not be moved to the Trash.',
