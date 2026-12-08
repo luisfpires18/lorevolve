@@ -112,14 +112,15 @@ test.describe('Project entry paging', () => {
     await expect(unitCard).toContainText('15 entries')
 
     // The first page is one read of 12, with the total of the type and its sub-type.
+    // The body is read as the response lands: read after the goto, it can already be gone.
     const first = listRead(page, game.id, {
       skip: '0',
       take: '12',
       includeDescendants: 'true',
       sort: 'updated',
-    })
+    }).then((response) => response.json() as Promise<{ items: unknown[]; totalCount: number }>)
     await page.goto(`${games}?type=${unit.id}`)
-    const body = (await (await first).json()) as { items: unknown[]; totalCount: number }
+    const body = await first
     expect([body.items.length, body.totalCount]).toEqual([12, 15])
     await expect(position).toHaveText('Page 1 of 2')
     await expect(cards(page)).toHaveCount(12)
