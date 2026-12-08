@@ -7,6 +7,7 @@ using static LorEvolve.Api.Tests.PlotTestClient;
 namespace LorEvolve.Api.Tests;
 
 /// <summary>The startup backfills on one mixed pre-M16 universe (#688): the path PROD takes, asserted on literal ids.</summary>
+// Cited by docs/testing/configurable-structure-matrix.md: rename there too.
 public sealed class LegacyUniverseBackfillTests(LorEvolveApiFactory factory) : IClassFixture<LorEvolveApiFactory>
 {
     private readonly LorEvolveApiFactory _factory = factory;

@@ -51,6 +51,11 @@ Short names used below:
 | 6. A second project of the same kind keeps its defaults | `story-levels-words`: "renaming Scene and Chapter changes the buttons, counts and the chapter row; a default story is untouched" | `project-levels`: "a film level added and moved to the top nests the outline under it, and another film keeps its defaults" | `project-levels-cinema`: "a series level added after Episode sits under episodes, keeps its status and is its own", `project-levels-cinema`: "a renamed and a reordered series level reach the outline, keep a status and stay with that series" | `project-comic-structure`: "a Comic takes a custom level and status, and a second Comic keeps its defaults" |
 | 7. A project with no saved levels opens with its kind's defaults | `story-levels`: "a default story reads as before: New arc, New chapter, New scene, and no Add button on a beat" | `film-structure`: "a short film starts at scenes and a film with no format starts at sequences" | `tv-structure`: "a limited series starts at episodes and a series with no format starts at seasons" | `project-comic-structure`: "a Comic takes a custom level and status, and a second Comic keeps its defaults" |
 
+## Existing projects open unchanged
+
+The matrix covers configuration. That projects made before M16 open with their data and defaults is proven by
+`LegacyUniverseBackfillTests` (startup upgrade), `LegacyUniverseRestoreTests` (older backup) and UI row 7.
+
 ## Notes
 
 - A Writing story keeps Arc, Chapter, Scene and Beat in order by design
