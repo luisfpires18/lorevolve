@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { acceptConfirm } from './support/confirm'
+import { saveLevels } from './support/levels'
 import { person, Role, share } from './support/people'
 import { post, signUp, unique } from './support/trash'
 
@@ -144,7 +145,7 @@ test('a default story reads as before: New arc, New chapter, New scene, and no A
   await expect(page.locator('[data-testid^="story-beat-add-"]')).toHaveCount(0)
 })
 
-test('Add Speech on a beat makes a node on that beat, edited in the drawer, then deleted', async ({
+test('Add Speech on a beat makes a node on that beat, edited in the drawer, its status kept across a reload, then deleted', async ({
   page,
 }) => {
   await signUp(page)
@@ -172,6 +173,11 @@ test('Add Speech on a beat makes a node on that beat, edited in the drawer, then
   expect(created).toHaveLength(1)
   const id = created[0]!.id
   expect(created[0]!.beatId).toBe(beat)
+  await expect(page.getByTestId(`project-node-${id}`)).toContainText('Opening words')
+  await expect(page.getByTestId(`project-node-canon-${id}`)).toHaveText('Canon')
+
+  await page.reload()
+  await openBeats(page)
   await expect(page.getByTestId(`project-node-${id}`)).toContainText('Opening words')
   await expect(page.getByTestId(`project-node-canon-${id}`)).toHaveText('Canon')
 
@@ -297,4 +303,28 @@ test('a beat that holds a node cannot be taken out of its scene', async ({ page 
   ).json()) as { beats: { id: string }[] }
   expect(read.beats.map((beat) => beat.id)).toEqual(beats)
   expect((await treeOf(page, storyId)).nodes.map((candidate) => candidate.id)).toEqual([id])
+})
+
+test('two custom levels swapped on Levels change which one a beat takes', async ({ page }) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const storyId = await story(page, universeId)
+  await addLevels(page, storyId, ['Speech', 'Line'])
+  const { beats } = await scene(page, universeId, storyId, 'The Gate', ['Arrival'])
+  const beat = beats[0]!
+
+  await openStructure(page, universeId, storyId)
+  await openBeats(page)
+  await expect(page.getByTestId(`story-beat-add-speech-${beat}`)).toHaveText('Add Speech')
+
+  // Arc, Chapter, Scene, Beat, Speech, Line: Line goes above Speech.
+  await page.getByTestId('story-view-levels').click()
+  await expect(page.getByTestId('level-name-5')).toHaveValue('Line')
+  await page.getByTestId('level-up-5').click()
+  await saveLevels(page)
+
+  await page.getByTestId('story-view-scenes').click()
+  await openBeats(page)
+  await expect(page.getByTestId(`story-beat-add-line-${beat}`)).toHaveText('Add Line')
+  await expect(page.getByTestId(`story-beat-add-speech-${beat}`)).toHaveCount(0)
 })

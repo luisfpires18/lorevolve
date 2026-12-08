@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { addTopLevel, saveLevels } from './support/levels'
 import { post, signUp, unique } from './support/trash'
 
 /**
@@ -273,4 +274,98 @@ test('a renamed film level reaches the outline heading, the Add button and the d
   await expect(row.getByTestId(/project-node-add-sequence-/)).toBeVisible()
   // A level with no label keeps today's word.
   await expect(row.getByTestId(/project-node-add-scene-/)).toHaveText('Add scene')
+})
+
+test('a film level added and moved to the top nests the outline under it, and another film keeps its defaults', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const film = await newProject(page, universeId, FILM, 'feature-film')
+  const other = await newProject(page, universeId, FILM, 'feature-film')
+  const untouched = await levelsOf(page, other)
+
+  await open(page, universeId, film)
+  await addTopLevel(page, 'Prologue')
+  await saveLevels(page)
+
+  await page.goto(`/app/universes/${universeId}/projects/${film}/structure`)
+  const outline = page.getByTestId('project-outline')
+  await expect(outline.getByTestId('project-node-add-prologue')).toHaveText('Add Prologue')
+  await expect(outline.getByTestId('project-node-add-act')).toHaveCount(0)
+  await outline.getByTestId('project-node-add-prologue').click()
+  await page.getByTestId('project-node-save').click()
+  await expect(page.getByTestId('project-node-editor')).toHaveCount(0)
+  const row = outline.getByTestId('project-outline-list-root').locator(':scope > li').first()
+  await expect(row.getByTestId(/project-node-add-act-/)).toBeVisible()
+
+  await page.goto(`/app/universes/${universeId}/projects/${other}/structure`)
+  await expect(outline.getByTestId('project-node-add-act')).toBeVisible()
+  await expect(outline.getByTestId(/project-node-add-prologue/)).toHaveCount(0)
+  expect(await levelsOf(page, other)).toEqual(untouched)
+})
+
+test('a renamed and a reordered comic level reach the Add button, the drawer title and the outline heading', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const comic = await newProject(page, universeId, COMIC, 'western-comic')
+
+  await open(page, universeId, comic)
+  await page.getByTestId('level-name-0').fill('Number')
+  await addTopLevel(page, 'Prologue')
+  await saveLevels(page)
+
+  await page.goto(`/app/universes/${universeId}/projects/${comic}/structure`)
+  const outline = page.getByTestId('project-outline')
+  const drawer = page.getByTestId('project-node-editor')
+  await expect(outline.getByTestId('project-node-add-prologue')).toHaveText('Add Prologue')
+  await expect(outline.getByTestId('project-node-add-issue')).toHaveCount(0)
+  await outline.getByTestId('project-node-add-prologue').click()
+  await page.getByTestId('project-node-save').click()
+  await expect(drawer).toHaveCount(0)
+
+  const prologue = outline.getByTestId('project-outline-list-root').locator(':scope > li').first()
+  const add = prologue.getByTestId(/project-node-add-issue-/)
+  await expect(add).toHaveText('Add Number')
+  await add.click()
+  await expect(drawer).toContainText('Number')
+  await page.getByTestId('project-node-save').click()
+  await expect(drawer).toHaveCount(0)
+  await expect(prologue.getByRole('listitem').first()).toContainText('Number')
+})
+
+test('a comic level that holds content cannot be removed, and Discard leaves everything as it was', async ({
+  page,
+}) => {
+  await signUp(page)
+  const universeId = await world(page)
+  const comic = await newProject(page, universeId, COMIC, 'western-comic')
+  const issue = await post(page, `/api/projects/${comic}/structure`, {
+    level: 'issue',
+    title: 'One',
+    parentId: null,
+    summary: null,
+  })
+  await post(page, `/api/projects/${comic}/structure`, {
+    level: 'page',
+    title: null,
+    parentId: issue,
+    summary: null,
+  })
+  const before = await levelsOf(page, comic)
+  const nodes = await nodeCount(page, comic)
+
+  await open(page, universeId, comic)
+  await page.getByTestId('level-remove-1').click()
+  await page.getByTestId('levels-save').click()
+  await expect(page.getByTestId('levels-conflict-page')).toContainText(/Page: \d+ items?/)
+  await expect(page.getByTestId('levels-conflict')).toContainText('Nothing was saved')
+
+  await page.getByTestId('levels-discard').click()
+  await expect(page.getByTestId('levels-conflict')).toHaveCount(0)
+  await expect(page.getByTestId('level-name-1')).toHaveValue('Page')
+  expect(await levelsOf(page, comic)).toEqual(before)
+  expect(await nodeCount(page, comic)).toBe(nodes)
 })
