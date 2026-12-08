@@ -58,6 +58,7 @@ namespace LorEvolve.Api.Features.Restore;
 /// <item>Versions 1-30: no field sections, even when the file carries some, so every field is ungrouped (Issue #26).</item>
 /// <item>Versions 1-33: no maps, even when the file carries some (issue #52). Version 34: no map has a scale (issue #53).</item>
 /// <item>Versions 1-35: no idea boards, even when the file carries some (ADR 0066).</item>
+/// <item>Versions 1-63: a legacy panel's link to an entry the file does not hold reads as no link (issue #688).</item>
 /// </list>
 ///
 /// One thing is normalized for every version: the live rows of each ordered collection are numbered
@@ -111,6 +112,7 @@ internal static partial class BackupNormalization
                 SortOrder = null,
                 Cover = null,
             })],
+        ProjectSeasons = BackupProjectStructure.NormalizeSeasons(payload, version),
         ProjectNodes = BackupProjectStructure.NormalizeNodes(payload, version),
         ProjectLevels = BackupProjectStructure.NormalizeLevels(payload, version),
         StoryLevels = version >= 61 ? payload.StoryLevels : [],

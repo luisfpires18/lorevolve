@@ -18,7 +18,11 @@ internal static partial class LegacyUniverseSnapshot
         {
             await db.Database.OpenConnectionAsync();
 
-            foreach (var table in await Read(db, "SELECT name FROM sqlite_master WHERE type = 'table'"))
+            // A search index's shadow tables are its b-tree blocks, rewritten by any insert; its rows are still compared.
+            const string tables = "SELECT name FROM sqlite_master WHERE type = 'table' "
+                + "AND NOT (name LIKE '%SearchIndex_data' OR name LIKE '%SearchIndex_idx' OR name LIKE '%SearchIndex_docsize')";
+
+            foreach (var table in await Read(db, tables))
             {
                 rows.UnionWith((await Read(db, $"SELECT * FROM \"{table}\"")).Select(row => $"{table}|{row}"));
             }
