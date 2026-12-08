@@ -87,6 +87,9 @@ public sealed class ProjectLevelKindMatrixTests(LorEvolveApiFactory factory) : I
         var top = await Add(client, project.Id, first.Key);
         await Add(client, project.Id, second.Key, top.Id);
         await Add(client, project.Id, second.Key, top.Id);
+        async Task<(Guid, string, Guid?, int, int)[]> Nodes() =>
+            [.. (await Tree(client, project.Id)).Nodes.Select(node => (node.Id, node.Level, node.ParentId, node.SortOrder, node.Version))];
+        var before = await Nodes();
 
         async Task Refused(int affected, string[] keys, params ProjectLevelInput[] input)
         {
@@ -101,7 +104,8 @@ public sealed class ProjectLevelKindMatrixTests(LorEvolveApiFactory factory) : I
         await Refused(3, [first.Key, second.Key], swapped);
 
         AssertSame(levels, await Levels(client, project.Id));
-        Assert.Equal(3, (await Tree(client, project.Id)).Nodes.Count);
+        Assert.Equal(3, before.Length);
+        Assert.Equal(before, await Nodes());
     }
 
     [Theory]
