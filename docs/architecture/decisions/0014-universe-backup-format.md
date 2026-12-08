@@ -553,3 +553,5 @@ read back, so nothing here owes it a version; ADR 0063 owns its layout.
 Each version's change is listed on `UniverseBackup.CurrentVersion` in `Features/Export/UniverseBackup.Versions.cs`.
 Version 64: a project node carries `canonEntityId`, written only when that lore entry is in the file; a file at
 version 63 or earlier restores every node with none.
+In such a file a legacy comic panel's link to an entry the file does not hold also reads as no link (issue #688): the
+link was no key then, so an erased entry left its id behind. At version 64 that file is still refused.

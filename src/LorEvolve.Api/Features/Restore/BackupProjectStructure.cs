@@ -138,6 +138,32 @@ internal static class BackupProjectStructure
                             : node with { Dialogue = null, Caption = null, Sfx = null, Notes = null, Image = null, CanonStatus = CanonStatus.Draft, CanonEntityId = null })]
                 : null;
 
+    /// <summary>
+    /// Below version 64 a legacy panel's link was no key, so an erased entry left its id in the file (#688). Such a link
+    /// reads as no link, as the startup backfill reads it. Null items stay, for validation to report.
+    /// </summary>
+    internal static IReadOnlyList<BackupProjectSeason>? NormalizeSeasons(UniverseBackupPayload payload, int version)
+    {
+        if (version >= 64 || payload.ProjectSeasons is null)
+        {
+            return payload.ProjectSeasons;
+        }
+
+        var entries = (payload.Entities ?? []).Where(entry => entry is not null).Select(entry => entry.Id).ToHashSet();
+
+        BackupProjectPanel Panel(BackupProjectPanel panel) =>
+            panel?.CanonEntityId is { } shown && !entries.Contains(shown) ? panel with { CanonEntityId = null } : panel!;
+
+        BackupProjectPage Page(BackupProjectPage page) =>
+            page?.Panels is null ? page! : page with { Panels = [.. page.Panels.Select(Panel)] };
+
+        BackupProjectEpisode Episode(BackupProjectEpisode episode) =>
+            episode?.Pages is null ? episode! : episode with { Pages = [.. episode.Pages.Select(Page)] };
+
+        return [.. payload.ProjectSeasons.Select(season =>
+            season?.Episodes is null ? season! : season with { Episodes = [.. season.Episodes.Select(Episode)] })];
+    }
+
     /// <summary>Saved levels arrived at version 60 (#614): an older file has none, even when it carries some.</summary>
     internal static IReadOnlyList<BackupProjectLevel>? NormalizeLevels(UniverseBackupPayload payload, int version) =>
         version >= 60 ? payload.ProjectLevels : [];
