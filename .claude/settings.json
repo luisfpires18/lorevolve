@@ -18,36 +18,18 @@
     ]
   },
   "enabledPlugins": {
-    "security-guidance@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
-    "playwright@claude-plugins-official": true,
     "caveman@caveman": true,
     "humanizer@humanizer": true,
     "ponytail@ponytail": true,
     "context-mode@context-mode": true,
-    "genres@awesome-gamedev-agent-skills": false,
-    "disciplines@awesome-gamedev-agent-skills": false,
-    "workflows@awesome-gamedev-agent-skills": false,
-    "router@awesome-gamedev-agent-skills": false,
-    "taste-skill@local-desktop-app-uploads": true,
-    "impeccable@local-desktop-app-uploads": true,
-    "superdesign@claude-plugins-official": false,
-    "ui-ux-pro-max@ui-ux-pro-max-skill": false,
-    "unity@awesome-gamedev-agent-skills": false,
-    "godot@awesome-gamedev-agent-skills": false,
-    "godot-agent-kit@godot-agent-kit": false,
     "unreal@awesome-gamedev-agent-skills": false,
-    "rpgmaker-mz@rpgmaker-mz-mcp": false,
-    "gamedev@awesome-gamedev-agent-skills": false,
-    "ebitengine@awesome-gamedev-agent-skills": false,
-    "other-engines@awesome-gamedev-agent-skills": false,
-    "web-engines@awesome-gamedev-agent-skills": false,
-    "unity-perf@anthropic-plugin-directory": false,
-    "unity@anthropic-plugin-directory": false,
     "unreal-engine-skills@anthropic-plugin-directory": false,
     "taste-skill@taste-skill": true,
     "impeccable@impeccable": true,
-    "unreal-engine-skills-for-claude-code@claude-plugins-official": false
+    "frontend-skills@lp-skill-packs": true,
+    "microsoft-docs@claude-plugins-official": true,
+    "context7@context7-marketplace": true
   },
   "hooks": {
     "PreToolUse": [
@@ -62,5 +44,28 @@
         ]
       }
     ]
-  }
+  },
+  "deniedMcpServers": [
+    {
+      "serverUrl": "https://gmailmcp.googleapis.com/*"
+    },
+    {
+      "serverUrl": "https://drivemcp.googleapis.com/*"
+    },
+    {
+      "serverUrl": "https://calendarmcp.googleapis.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.notion.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.miro.com*"
+    },
+    {
+      "serverUrl": "https://bindings.mcp.cloudflare.com/*"
+    },
+    {
+      "serverUrl": "https://api.anthropic.com/v1/pages/mcp*"
+    }
+  ]
 }

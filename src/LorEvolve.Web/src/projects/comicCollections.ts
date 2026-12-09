@@ -1,4 +1,6 @@
 import { apiFetch } from '../lib/api'
+import { levelName } from '../projectEntities/levelRows'
+import { levelNames, levelWord, nameOf } from '../projectEntities/levelWords'
 
 /** A node of a Comic project a story arc or event can reference (#296). */
 export type ComicNode = {
@@ -6,8 +8,16 @@ export type ComicNode = {
   projectId: string
   projectName: string
   level: string
+  /** The project's own name for the level; null means the built-in word. */
+  levelLabel: string | null
   title: string | null
 }
+
+export const comicLevel = (node: ComicNode) =>
+  levelName({ key: node.level, label: node.levelLabel }, levelWord)
+
+export const comicName = (node: ComicNode) =>
+  nameOf(node, levelNames([{ key: node.level, label: node.levelLabel }]))
 
 /** An entry in reading order; `available` is false when its node no longer fits the collection. */
 export type ComicEntry = ComicNode & { available: boolean }

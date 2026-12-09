@@ -8,8 +8,8 @@ namespace LorEvolve.Api.Features.ProjectEntities;
 ///
 /// <para>One self-referencing table for every format rather than a table per level. Which level may sit where is not
 /// held here but in <see cref="ProjectStructures"/>, keyed by the project's format, so a new format is a rule entry
-/// and never a new hierarchy. The older season, episode, page and panel tables stay for projects without a
-/// rule-backed format; nothing converts them.</para>
+/// and never a new hierarchy. The older season, episode, page and panel tables stay for older Film and Series
+/// rows and older backups; a Comic's rows are converted into nodes (<see cref="ComicLegacyConversion"/>, #666).</para>
 /// </summary>
 public sealed class ProjectNode
 {

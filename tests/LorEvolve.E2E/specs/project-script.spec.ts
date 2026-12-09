@@ -177,10 +177,10 @@ test('a film with no format lists its parts and a comic with no format points to
   await expect(page.getByTestId('project-script-no-format')).toHaveCount(0)
 
   const comic = await newProject(page, universeId, 4, null)
+  await node(page, comic, 'chapter', 'Opening spread')
   await page.goto(`/app/universes/${universeId}/projects/${comic}/script`)
-  await expect(page.getByTestId('project-script-no-format')).toBeVisible()
-  await page.getByTestId('project-script-structure').click()
-  await expect(page).toHaveURL(new RegExp(`${comic}/structure$`))
+  await expect(page.getByTestId('project-script-title')).toHaveText('Opening spread')
+  await expect(page.getByTestId('project-script-no-format')).toHaveCount(0)
 })
 
 test('on a phone the parts fold into a disclosure and the page keeps its width', async ({
@@ -221,4 +221,46 @@ test('a collaborator who only reads gets the text and no editor or Save', async 
   await expect(viewer.page.getByTestId('project-script-read')).toContainText('Read me.')
   await expect(editor(viewer.page)).toHaveCount(0)
   await expect(viewer.page.getByTestId('project-script-save')).toHaveCount(0)
+})
+
+test('a renamed level names the position label and an untitled part, others keep their word', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'scriptlv')
+  const universeId = await world(page)
+  const film = await newProject(page, universeId, 3, 'feature-film')
+  const levels = (await (await page.request.get(`/api/projects/${film}/levels`)).json()) as {
+    version: number
+    levels: { key: string; label: string | null }[]
+  }
+  const saved = await page.request.put(`/api/projects/${film}/levels`, {
+    data: {
+      expectedVersion: levels.version,
+      levels: levels.levels.map((level) =>
+        level.key === 'act' ? { ...level, label: 'movement' } : level,
+      ),
+    },
+  })
+  expect(saved.ok()).toBe(true)
+  const act = await post(page, `/api/projects/${film}/structure`, { level: 'act', title: null })
+  const scene = await post(page, `/api/projects/${film}/structure`, {
+    level: 'scene',
+    title: null,
+    parentId: act,
+  })
+  const base = `/app/universes/${universeId}/projects/${film}/script`
+
+  await page.goto(base)
+  await expect(page.getByTestId('project-script-where')).toHaveText('movement 1 of 1')
+  await expect(page.getByTestId('project-script-title')).toHaveText('Untitled movement')
+
+  await page.goto(`${base}?node=${scene}`)
+  await expect(page.getByTestId('project-script-where')).toHaveText('Scene 1 of 1')
+  await expect(page.getByTestId('project-script-title')).toHaveText('Untitled scene')
+
+  // The Structure row and its drawer read the label the same way: as entered (#671).
+  await page.goto(`/app/universes/${universeId}/projects/${film}/structure`)
+  await expect(page.getByTestId(`project-node-${act}`).locator('.types__count').first()).toHaveText(
+    'movement',
+  )
 })

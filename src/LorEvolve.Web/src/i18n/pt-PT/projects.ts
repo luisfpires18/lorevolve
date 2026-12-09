@@ -2,7 +2,6 @@ import type { Dictionary } from '../en'
 import projectsComics from './projects/comics'
 import projectsSagas from './projects/sagas'
 import projectsSchema from './projects/schema'
-import projectsSeasons from './projects/seasons'
 import projectsScript from './projects/script'
 import projectsLevels from './projects/levels'
 import projectsStructure from './projects/structure'
@@ -40,6 +39,13 @@ const projects = {
     alreadyLast: 'Já é o último',
     addPicture: 'Adicionar imagem',
     changePicture: 'Mudar imagem',
+    // The ordered collection drawers (#682), the same for sagas and comic collections.
+    name: 'Nome',
+    summary: 'Resumo',
+    save: 'Guardar',
+    saving: 'A guardar…',
+    leave: 'Sair sem guardar?',
+    add: 'Adicionar',
   },
   shelf: {
     moved: '“{name}” é agora o {n} de {total}.',
@@ -52,6 +58,7 @@ const projects = {
     new: 'Novo projeto',
   },
   sections: {
+    script: 'Guião',
     structure: 'Estrutura',
     levels: 'Níveis',
     manuscript: 'Manuscrito',
@@ -138,46 +145,9 @@ const projects = {
     missingHint: 'Pode ter sido removido, ou pertence a outra conta.',
   },
   schema: projectsSchema,
-  seasons: projectsSeasons,
-  sequences: {
-    leaveEpisode: 'Esta cena tem alterações por guardar. Sair sem as guardar?',
-    leave: 'Esta sequência tem alterações por guardar. Sair sem as guardar?',
-    title: 'Sequências',
-    lede: 'Os trechos em que este filme está dividido, e as cenas que os compõem.',
-    empty: 'Ainda não há sequências.',
-    emptyHint: 'Uma sequência agrupa cenas, como um ato ou uma cena de ação.',
-    add: 'Adicionar sequência',
-    delete: 'Eliminar sequência',
-    noEpisodes: 'Ainda não há cenas.',
-    episodeCount: {
-      one: '1 cena',
-      other: '{count} cenas',
-    },
-    addEpisode: 'Adicionar cena',
-    deleteEpisode: 'Eliminar cena',
-    moveToSeason: 'Mover para',
-  },
   script: projectsScript,
   levels: projectsLevels,
   structure: projectsStructure,
-  volumes: {
-    leaveEpisode: 'Este capítulo tem alterações por guardar. Sair sem as guardar?',
-    leave: 'Este volume tem alterações por guardar. Sair sem as guardar?',
-    title: 'Volumes',
-    lede: 'Os volumes em que esta banda desenhada é reunida, e os capítulos que os compõem.',
-    empty: 'Ainda não há volumes.',
-    emptyHint: 'Um volume reúne capítulos, como um livro ou um arco.',
-    add: 'Adicionar volume',
-    delete: 'Eliminar volume',
-    noEpisodes: 'Ainda não há capítulos.',
-    episodeCount: {
-      one: '1 capítulo',
-      other: '{count} capítulos',
-    },
-    addEpisode: 'Adicionar capítulo',
-    deleteEpisode: 'Eliminar capítulo',
-    moveToSeason: 'Mover para',
-  },
   pages: projectsPages,
   entities: {
     title: 'Entidades',

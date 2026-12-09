@@ -93,7 +93,7 @@ universe only.
 | A project's entries | `entities` | `list_project_entries`, `get_project_entry` | `ProjectEntry` |
 | A project entry's history | `entities/revisions` | `live-only` | `live-only` |
 | A project's own types | `entity-types` | `get_project_schema` | `ProjectType`, `ProjectField` |
-| A project's structure | `seasons`, `structure`, `structure/move`, `levels` | `get_project_structure` | `read-only-by-design` |
+| A project's structure | `structure`, `structure/move`, `levels` | `get_project_structure` | `read-only-by-design` |
 | A comic page's or panel's picture | `structure/image` | `media-bytes` | `media-bytes` |
 | A project's cover | `cover` | `media-bytes` | `media-bytes` |
 
@@ -145,7 +145,7 @@ A status is `implemented`, `in progress` (work open on a branch) or `missing`. N
 | `get_project_schema` | A project's own types and their fields. | implemented | |
 | `list_project_entries` | A project's entries, a page at a time. | implemented | |
 | `get_project_entry` | One project entry with its field values and the lore entry it stands for. | implemented | |
-| `get_project_structure` | How a project is laid out, in the author's order: seasons and episodes, sequences and scenes, or chapters, plus the project's configured `levels` (`[]` for a kind with no node structure); each node carries its own `canonStatus` and the lore entry it names, `canonEntityId` (#665). | implemented | |
+| `get_project_structure` | How a project is laid out, in the author's order: a film, series or comic as nodes (seasons and episodes, sequences and scenes, or chapters, pages and panels; a comic's volumes are Volumes), plus the project's configured `levels` (`[]` for a kind with no node structure); each node carries its own `canonStatus` and the lore entry it names, `canonEntityId` (#665). | implemented | |
 | `get_project_script` | One episode's, scene's or chapter's script, whole. | implemented | |
 | `list_world_logic_rules` | World rules and rule definitions, both kinds, a page at a time. | implemented | |
 | `get_world_logic_rule` | One rule with its condition, exceptions and dependencies. | implemented | |

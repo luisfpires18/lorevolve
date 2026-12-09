@@ -51,7 +51,6 @@ const deleteButtonWithWrongTone = (source: string) =>
 const PLAIN_NEW_BUTTONS = new Map<string, string>([
   ['src/components/lore/LoreContextMentioned.tsx', 'Add links an existing entry, nothing is made'],
   ['src/components/lore/MassCreatePaste.tsx', 'adds typed text to a list before anything is saved'],
-  ['src/components/CinemaSagas.tsx', 'puts an existing production in a phase'],
 ])
 
 const filesWhere = (check: (source: string) => boolean) =>

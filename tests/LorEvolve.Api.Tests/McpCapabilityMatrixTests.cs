@@ -175,7 +175,7 @@ public sealed class McpCapabilityMatrixTests(LorEvolveApiFactory factory) : ICla
         Mapped("A project's entries", ["entities"], ["list_project_entries", "get_project_entry"], ["ProjectEntry"]),
         Excepted("A project entry's history", ["entities/revisions"], Why.LiveOnly),
         Mapped("A project's own types", ["entity-types"], ["get_project_schema"], ["ProjectType", "ProjectField"]),
-        ReadOnly("A project's structure", ["seasons", "structure", "structure/move", "levels"], ["get_project_structure"]),
+        ReadOnly("A project's structure", ["structure", "structure/move", "levels"], ["get_project_structure"]),
         Excepted("A comic page's or panel's picture", ["structure/image"], Why.MediaBytes),
         Excepted("A project's cover", ["cover"], Why.MediaBytes),
     ];

@@ -42,13 +42,14 @@ public static class ProjectStructures
     };
 
     /// <summary>
-    /// A kind's default levels when the project has no format (#600, ADR 0074): a Film's sequences, a Series' the
-    /// tv-show list. Both start with the legacy season and sequence shape. The project keeps its null format.
+    /// A kind's default levels when the project has no format (#600, #666, ADR 0074): a Film's sequences, a Series' the
+    /// tv-show list, a Comic's chapters. All start with the legacy shape. The project keeps its null format.
     /// </summary>
     private static readonly Dictionary<ProjectKind, Level[]> DefaultsByKind = new()
     {
         [ProjectKind.Film] = [L("sequence"), L("scene"), L("beat")],
         [ProjectKind.Series] = DefaultsByFormat["tv-show"],
+        [ProjectKind.Comic] = [L("chapter"), L("page"), L("panel")],
     };
 
     private static readonly Dictionary<string, Rules> ByFormat = DefaultsByFormat.ToDictionary(

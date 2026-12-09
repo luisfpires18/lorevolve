@@ -1,15 +1,12 @@
 import { useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
 import { Drawer } from '../Drawer'
 import { Field } from '../Field'
 import { CanonStatusPicker } from '../CanonStatusPicker'
-import { ComicArt, ComicPageEditor } from '../ComicPageEditor'
-import { ScriptField } from './ScriptPartFields'
-import { PanelLore } from './PanelLore'
-import type { WorkspaceContext } from '../../pages/UniverseWorkspace'
-import { ART_LEVELS, PANEL_SCRIPT, type ProjectNodeSummary } from '../../projectEntities/structure'
+import { ComicPageEditor } from '../ComicPageEditor'
+import { ComicArt, PanelFields } from './ScriptPartFields'
+import { ART_LEVELS, type ProjectNodeSummary } from '../../projectEntities/structure'
 import { nodeChangedCode, useNodeEdit } from '../../projectEntities/useNodeEdit'
-import { capital, nameOf } from '../../projectEntities/levelWords'
+import { nameOf, type LevelName } from '../../projectEntities/levelWords'
 import { t } from '../../i18n'
 import { useUniverseAccess } from '../../universes/access'
 import { FormActions } from '../FormActions'
@@ -33,7 +30,7 @@ export function NodeEditor({
   nodeId: string
   panels: ProjectNodeSummary[]
   /** What each level is called, from the tree's levels. */
-  levelName: (key: string) => string
+  levelName: LevelName
   /** Where the node sits (a story node's Beat), shown above its fields; nothing when absent. */
   where?: string
   onClose: () => void
@@ -42,7 +39,6 @@ export function NodeEditor({
   const edit = useNodeEdit(projectId, nodeId, nodeChangedCode)
   const { node, draft, setDraft } = edit
   const canEdit = useUniverseAccess().editContent
-  const universeId = useOutletContext<WorkspaceContext | undefined>()?.universe.id
   // A page's panel cards save on their own; the drawer still guards and locks for them.
   const [panelsDirty, setPanelsDirty] = useState(false)
   const [panelsSaving, setPanelsSaving] = useState(false)
@@ -68,7 +64,7 @@ export function NodeEditor({
     <Drawer
       testId="project-node-editor"
       titleId="project-node-editor-title"
-      eyebrow={node ? capital(levelName(node.level)) : null}
+      eyebrow={node ? levelName(node.level, true) : null}
       title={node ? nameOf(node, levelName) : t('projects.common.loading')}
       isDirty={edit.isDirty || panelsDirty}
       leaveMessage={t('projects.structure.leave')}
@@ -120,56 +116,40 @@ export function NodeEditor({
             disabled={!canEdit}
             testId="project-node-canon"
           />
-          <Field
-            label={
-              node.level === 'panel'
-                ? t('projects.structure.panel.visualDescription')
-                : t('projects.structure.bodyLabel')
-            }
-            as="textarea"
-            rows={12}
-            readOnly={!canEdit}
-            value={draft.body}
-            onChange={(event) => setDraft({ ...draft, body: event.target.value })}
-            data-testid="project-node-body"
-          />
-          {node.level === 'panel'
-            ? PANEL_SCRIPT.map((part) => (
-                <ScriptField
-                  key={part}
-                  part={part}
-                  value={draft.script[part]}
-                  onChange={(value) =>
-                    setDraft({ ...draft, script: { ...draft.script, [part]: value } })
-                  }
-                  testId={`project-node-${part}`}
-                  readOnly={!canEdit}
-                />
-              ))
-            : null}
-          {node.level === 'panel' && universeId ? (
-            <PanelLore
-              universeId={universeId}
-              panelId={node.id}
-              chosen={draft.canonEntity}
-              busy={saving || !canEdit}
-              showChosen
-              onChange={(canonEntity) => setDraft({ ...draft, canonEntity })}
-            />
-          ) : null}
-          {ART_LEVELS.includes(node.level) ? (
-            <ComicArt
+          {node.level === 'panel' ? (
+            <PanelFields
               projectId={projectId}
-              nodeId={node.id}
-              label={
-                node.level === 'page'
-                  ? t('projects.structure.art.pageArt')
-                  : t('projects.structure.art.panelArt')
-              }
-              image={node.image}
-              onChanged={(image) => edit.setNode({ ...node, image })}
+              node={node}
+              draft={draft}
+              setDraft={setDraft}
+              saving={saving}
+              onImageChanged={(image) => edit.setNode({ ...node, image })}
+              testId={(part) => `project-node-${part === 'visual' ? 'body' : part}`}
+              rows={12}
             />
-          ) : null}
+          ) : (
+            <>
+              <Field
+                label={t('projects.structure.bodyLabel')}
+                as="textarea"
+                rows={12}
+                readOnly={!canEdit}
+                value={draft.body}
+                onChange={(event) => setDraft({ ...draft, body: event.target.value })}
+                data-testid="project-node-body"
+              />
+              {/* Only a page is left of the art levels: a panel's art is among its fields. */}
+              {ART_LEVELS.includes(node.level) ? (
+                <ComicArt
+                  projectId={projectId}
+                  nodeId={node.id}
+                  label={t('projects.structure.art.pageArt')}
+                  image={node.image}
+                  onChanged={(image) => edit.setNode({ ...node, image })}
+                />
+              ) : null}
+            </>
+          )}
           {node.level === 'page' ? (
             <ComicPageEditor
               projectId={projectId}

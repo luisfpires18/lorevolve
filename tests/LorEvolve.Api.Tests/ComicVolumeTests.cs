@@ -21,6 +21,26 @@ public sealed class ComicVolumeTests(LorEvolveApiFactory factory) : IClassFixtur
     private readonly LorEvolveApiFactory _factory = factory;
 
     [Fact]
+    public async Task A_volume_reads_its_own_comics_level_names()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "comicvolumelabels");
+        var u = universe.Id;
+        var manga = await Project(client, u, "Manga", ProjectKind.Comic, "manga");
+        var other = await Project(client, u, "Other", ProjectKind.Comic, "manga");
+        var one = await Node(client, manga.Id, "chapter", "One");
+        await Node(client, other.Id, "chapter", "Foreign");
+        var volume = await Volume(client, u, manga.Id, "Volume one");
+        await Ok(client.PostAsJsonAsync($"{Base(u)}/{volume}/entries", new ComicEntryRequest(one)));
+        await Rename(client, manga.Id, "chapter", "Instalment");
+
+        var listed = await Volumes(client, u, manga.Id);
+
+        Assert.Equal("Instalment", listed.Collections.Single().Entries.Single().LevelLabel);
+        Assert.Equal("Instalment", listed.Candidates.Single().LevelLabel);
+        Assert.Null((await Volumes(client, u, other.Id)).Candidates.Single().LevelLabel);
+    }
+
+    [Fact]
     public async Task A_volume_holds_its_own_comics_chapters_in_order_and_stays_out_of_the_arcs_list()
     {
         var (client, universe) = await SignedInWithUniverse(_factory, "comicvolume");
@@ -137,6 +157,23 @@ public sealed class ComicVolumeTests(LorEvolveApiFactory factory) : IClassFixtur
         var otherComic = Rewrite(archive, root =>
             Payload(root)["comicCollections"]![0]!["nodeIds"]!.AsArray().Add(JsonValue.Create(foreign)));
         Assert.Contains(BackupIssueCodes.InvalidValue, (await Refused(await Validate(client, otherComic))).IssueCodes);
+    }
+
+    [Fact]
+    public async Task A_webcomic_episode_sits_in_a_volume_and_is_not_offered_to_an_arc()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "comicvolumeepisode");
+        var u = universe.Id;
+        var webcomic = await Project(client, u, "Webcomic", ProjectKind.Comic, "webcomic");
+        var episode = await Node(client, webcomic.Id, "episode", "Pilot");
+        var volume = await Volume(client, u, webcomic.Id, "Volume one");
+
+        await Ok(client.PostAsJsonAsync($"{Base(u)}/{volume}/entries", new ComicEntryRequest(episode)));
+
+        var listed = await Volumes(client, u, webcomic.Id);
+        Assert.Equal([episode], listed.Candidates.Select(node => node.NodeId));
+        Assert.Equal([episode], listed.Collections.Single().Entries.Select(entry => entry.NodeId));
+        Assert.Empty((await List(client, u)).Candidates);
     }
 
     private static async Task<Guid> Volume(HttpClient client, Guid universeId, Guid projectId, string name)

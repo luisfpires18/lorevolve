@@ -71,7 +71,7 @@ public static class ComicCollectionKinds
     {
         [StoryArc] = ["issue", "chapter"],
         [Event] = ["issue", "chapter"],
-        [Volume] = ["issue", "chapter"],
+        [Volume] = ["issue", "chapter", "episode"],
     };
 
     public static bool Allows(string kind, string level) =>

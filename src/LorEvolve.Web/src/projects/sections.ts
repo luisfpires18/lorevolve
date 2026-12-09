@@ -67,10 +67,10 @@ const systems: ProjectSection = {
 }
 
 // Series episodes, Film scenes and Comic chapters all carry a script, and the app already calls it Script in both
-// languages (`projects.seasons.script`), so one section serves the three kinds.
+// languages (`projects.sections.script`), so one section serves the three kinds.
 const script: ProjectSection = {
   segment: 'script',
-  label: 'seasons.script',
+  label: 'sections.script',
   testId: 'project-script',
   icon: FileText,
 }

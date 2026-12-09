@@ -1,26 +1,29 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { t, useI18n } from '../i18n'
 import { useUniverseAccess } from '../universes/access'
 import {
   addComicEntry,
+  comicLevel,
+  comicName,
   createComicCollection,
+  deleteComicCollection,
   listComicCollections,
+  moveComicCollection,
+  moveComicEntry,
+  removeComicEntry,
   saveComicCollection,
   type ComicCollection,
   type ComicCollectionKind,
   type Editing,
 } from '../projects/comicCollections'
 import { WORDS } from '../projects/comicCollectionWords'
-import { ComicCollectionItem } from './projects/ComicCollectionItem'
-import { NameSummaryDrawer } from './NameSummaryDrawer'
-import { PickOneDrawer } from './PickOneDrawer'
-import { levelWord, nameOf } from '../projectEntities/levelWords'
+import { collectionRowIds } from '../projects/collectionRowIds'
+import { projectPath } from '../projects/sections'
+import { OrderedCollection } from './OrderedCollection'
+import { OrderedCollectionRow } from './OrderedCollectionRow'
 import { NewButton } from './NewButton'
-import { useLoadedList } from '../lib/useLoadedList'
-import { ReadGate } from './ReadGate'
 import { PageHeader } from './PageHeader'
 import { Section } from './Section'
-import { FormMessage } from './FormMessage'
 import { QuietNote } from './QuietNote'
 
 const ARCS_AND_EVENTS: ComicCollectionKind[] = ['story-arc', 'event']
@@ -39,127 +42,174 @@ export function ComicCollections({
 }) {
   useI18n()
   const canEdit = useUniverseAccess().editContent
-  const [editing, setEditing] = useState<Editing | null>(null)
-  const [adding, setAdding] = useState<ComicCollection | null>(null)
   const read = useCallback(
     (signal?: AbortSignal) => listComicCollections(universeId, signal, projectId),
     [universeId, projectId],
   )
-  const { data, failed, busy, refresh, run } = useLoadedList(read, t('projects.comics.failed'))
-
   const kinds: ComicCollectionKind[] = projectId ? ['volume'] : ARCS_AND_EVENTS
 
-  if (data === null) {
-    return (
-      <ReadGate
-        load={failed ? { kind: 'error', message: failed } : { kind: 'loading' }}
-        loading={{ text: t('projects.comics.loading') }}
-        error={{ onRetry: () => void refresh(), testId: 'comic-collections-failed' }}
-      >
-        {() => null}
-      </ReadGate>
-    )
-  }
-
   return (
-    <div data-testid="comic-collections">
-      {failed ? <FormMessage>{failed}</FormMessage> : null}
-
-      {kinds.map((kind) => {
-        const ofKind = data.collections.filter((collection) => collection.kind === kind)
-        return (
-          <Section key={kind} testId={`comic-collections-${kind}`}>
-            <PageHeader
-              level={2}
-              size="panel"
-              title={t(WORDS[kind].title)}
-              actions={
-                canEdit ? (
-                  <NewButton
-                    tone="secondary"
-                    size="sm"
-                    data-testid={`comic-collection-add-${kind}`}
-                    onClick={() => setEditing({ kind, collection: null })}
-                  >
-                    {t(WORDS[kind].add)}
-                  </NewButton>
-                ) : null
-              }
-            />
-
-            {ofKind.length === 0 ? (
-              <QuietNote spacing="flush">{t(WORDS[kind].none)}</QuietNote>
-            ) : (
-              <ul className="types__list">
-                {ofKind.map((collection, index) => (
-                  <ComicCollectionItem
-                    key={collection.id}
-                    universeId={universeId}
-                    canEdit={canEdit}
-                    busy={busy}
-                    setEditing={setEditing}
-                    setAdding={setAdding}
-                    refresh={refresh}
-                    run={run}
-                    kind={kind}
-                    ofKind={ofKind}
-                    collection={collection}
-                    index={index}
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
-        )
+    <OrderedCollection
+      testId="comic-collections"
+      failedTestId="comic-collections-failed"
+      read={read}
+      words={{
+        loading: t('projects.comics.loading'),
+        failed: t('projects.comics.failed'),
+        deleteMessage: t('projects.comics.deleteMessage'),
+      }}
+      editor={({ kind, collection }: Editing) => ({
+        testId: 'comic-collection-drawer',
+        eyebrow: t(WORDS[kind].eyebrow),
+        title: collection ? t('projects.comics.edit') : t(WORDS[kind].add),
+        initial: collection,
+        save: (input) =>
+          collection
+            ? saveComicCollection(universeId, collection.id, {
+                ...input,
+                expectedVersion: collection.version,
+              })
+            : createComicCollection(universeId, { ...input, kind, projectId }),
       })}
+      picker={(collection: ComicCollection, data) => ({
+        testId: 'comic-entry-drawer',
+        titleId: 'comic-entry-drawer-heading',
+        title: t('projects.comics.addTitle', { name: collection.name }),
+        label: t('projects.comics.part'),
+        choose: t('projects.comics.choosePart'),
+        options: data.candidates
+          .filter((node) => !collection.entries.some((entry) => entry.nodeId === node.nodeId))
+          .map((node) => ({
+            value: node.nodeId,
+            label: `${node.projectName} - ${comicLevel(node)} ${comicName(node)}`,
+          })),
+        emptyText: t('projects.comics.noCandidates'),
+        selectTestId: 'comic-entry-drawer-node',
+        submitTestId: 'comic-entry-drawer-save',
+        add: (nodeId) => addComicEntry(universeId, collection.id, nodeId),
+      })}
+    >
+      {({ data, busy, run, edit, add, confirmDelete }) =>
+        kinds.map((kind) => {
+          const ofKind = data.collections.filter((collection) => collection.kind === kind)
+          return (
+            <Section key={kind} testId={`comic-collections-${kind}`}>
+              <PageHeader
+                level={2}
+                size="panel"
+                title={t(WORDS[kind].title)}
+                actions={
+                  canEdit ? (
+                    <NewButton
+                      tone="secondary"
+                      size="sm"
+                      data-testid={`comic-collection-add-${kind}`}
+                      onClick={() => edit({ kind, collection: null })}
+                    >
+                      {t(WORDS[kind].add)}
+                    </NewButton>
+                  ) : null
+                }
+              />
 
-      {editing ? (
-        <NameSummaryDrawer
-          testId="comic-collection-drawer"
-          eyebrow={t(WORDS[editing.kind].eyebrow)}
-          title={editing.collection ? t('projects.comics.edit') : t(WORDS[editing.kind].add)}
-          initial={editing.collection}
-          words="projects.comics"
-          onClose={() => setEditing(null)}
-          onSave={(input) => {
-            const { kind, collection } = editing
-            const work = collection
-              ? saveComicCollection(universeId, collection.id, {
-                  ...input,
-                  expectedVersion: collection.version,
-                })
-              : createComicCollection(universeId, { ...input, kind, projectId })
-            return work.then(refresh).then(() => setEditing(null))
-          }}
-        />
-      ) : null}
-
-      {adding ? (
-        <PickOneDrawer
-          testId="comic-entry-drawer"
-          titleId="comic-entry-drawer-heading"
-          title={t('projects.comics.addTitle', { name: adding.name })}
-          label={t('projects.comics.part')}
-          choose={t('projects.comics.choosePart')}
-          options={data.candidates
-            .filter((node) => !adding.entries.some((entry) => entry.nodeId === node.nodeId))
-            .map((node) => ({
-              value: node.nodeId,
-              label: `${node.projectName} - ${levelWord(node.level)} ${nameOf(node)}`,
-            }))}
-          emptyText={t('projects.comics.noCandidates')}
-          submitLabel={t('projects.comics.add')}
-          failed={t('projects.comics.failed')}
-          selectTestId="comic-entry-drawer-node"
-          submitTestId="comic-entry-drawer-save"
-          onClose={() => setAdding(null)}
-          onAdd={(nodeId) =>
-            addComicEntry(universeId, adding.id, nodeId)
-              .then(refresh)
-              .then(() => setAdding(null))
-          }
-        />
-      ) : null}
-    </div>
+              {ofKind.length === 0 ? (
+                <QuietNote spacing="flush">{t(WORDS[kind].none)}</QuietNote>
+              ) : (
+                <ul className="types__list">
+                  {ofKind.map((collection, index) => (
+                    <OrderedCollectionRow
+                      key={collection.id}
+                      name={collection.name}
+                      // The heading reads as it always did, its number first: "1: Volume One".
+                      heading={{ level: 3, prefix: index + 1 }}
+                      count={t(WORDS[kind].eyebrow)}
+                      ids={{
+                        ...collectionRowIds('comic-collection', collection.id),
+                        add: `comic-collection-entry-new-${collection.id}`,
+                        toggle: `comic-collection-${collection.id}-toggle`,
+                      }}
+                      place={{ index, count: ofKind.length }}
+                      busy={busy}
+                      {...(canEdit && {
+                        onMove: (next: number) =>
+                          run(() => moveComicCollection(universeId, collection.id, next)),
+                        onAdd: () => add(collection),
+                        onEdit: () => edit({ kind, collection }),
+                        onDelete: () =>
+                          confirmDelete(
+                            t('projects.comics.deleteTitle', { name: collection.name }),
+                            t('projects.comics.delete'),
+                            () => deleteComicCollection(universeId, collection.id),
+                          ),
+                      })}
+                      words={{
+                        addChild: t('projects.comics.addEntry'),
+                        addChildLabel: t('projects.comics.addEntryLabel', {
+                          name: collection.name,
+                        }),
+                        edit: t('projects.comics.edit'),
+                        editLabel: t('projects.comics.editLabel', { name: collection.name }),
+                        deleteLabel: t('projects.comics.delete'),
+                        more: t('projects.common.more', { name: collection.name }),
+                      }}
+                      summary={collection.summary}
+                      summaryClass="types__description prose"
+                      emptyText={t('projects.comics.noEntries')}
+                    >
+                      {collection.entries.map((entry, entryIndex) => {
+                        const id = `${collection.id}-${entry.nodeId}`
+                        return (
+                          <OrderedCollectionRow
+                            key={entry.nodeId}
+                            name={
+                              entry.available ? comicName(entry) : t('projects.comics.unavailable')
+                            }
+                            to={
+                              entry.available
+                                ? `${projectPath(entry.projectId, 'structure', universeId)}?node=${entry.nodeId}`
+                                : undefined
+                            }
+                            linkTestId={`comic-entry-link-${id}`}
+                            heading={{ level: 4 }}
+                            lead={<span aria-hidden="true">{entryIndex + 1}</span>}
+                            count={
+                              entry.available ? (
+                                <>
+                                  <bdi>{entry.projectName}</bdi> · {comicLevel(entry)}
+                                </>
+                              ) : undefined
+                            }
+                            ids={collectionRowIds('comic-entry', id)}
+                            place={{ index: entryIndex, count: collection.entries.length }}
+                            busy={busy}
+                            {...(canEdit && {
+                              onMove: entry.available
+                                ? (next: number) =>
+                                    run(() =>
+                                      moveComicEntry(universeId, collection.id, entry.nodeId, next),
+                                    )
+                                : undefined,
+                              onRemove: () =>
+                                run(() =>
+                                  removeComicEntry(universeId, collection.id, entry.nodeId),
+                                ),
+                            })}
+                            words={{
+                              remove: t('projects.comics.remove'),
+                              more: t('projects.common.more', { name: comicName(entry) }),
+                              actionsName: comicName(entry),
+                            }}
+                          />
+                        )
+                      })}
+                    </OrderedCollectionRow>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          )
+        })
+      }
+    </OrderedCollection>
   )
 }

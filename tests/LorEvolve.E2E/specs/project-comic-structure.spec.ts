@@ -37,32 +37,46 @@ async function saveEditor(page: Page, title: string) {
   await expect(editor).toBeHidden()
 }
 
+async function newComic(page: Page, format: string | null) {
+  const world = (await (
+    await page.request.post('/api/universes', {
+      data: { name: unique('Comicworld '), description: null },
+    })
+  ).json()) as { id: string }
+  const created = await page.request.post('/api/projects', {
+    data: {
+      name: unique('Comic '),
+      kind: 4,
+      lifecycle: 0,
+      subtype: null,
+      summary: null,
+      universeId: world.id,
+      expectedVersion: null,
+      format,
+    },
+  })
+  expect(created.ok()).toBe(true)
+  return { worldId: world.id, id: ((await created.json()) as { id: string }).id }
+}
+
+/** Adds a node through its Add button and returns the new row's id. */
+async function addNode(page: Page, addTestId: string, title: string) {
+  const outline = page.getByTestId('project-outline')
+  await outline.getByTestId(addTestId).click()
+  await saveEditor(page, title)
+  const row = outline.locator('li', { hasText: title }).last()
+  await expect(row).toBeVisible()
+  return ((await row.getAttribute('data-testid')) ?? '').replace('project-node-', '')
+}
+
 for (const { format, root } of FORMATS) {
   test(`a ${format} outline adds ${root}, page and panel and keeps them after a reload`, async ({
     page,
   }) => {
     await signUp(page)
-    const world = (await (
-      await page.request.post('/api/universes', {
-        data: { name: unique('Comicworld '), description: null },
-      })
-    ).json()) as { id: string }
-    const created = await page.request.post('/api/projects', {
-      data: {
-        name: unique('Comic '),
-        kind: 4,
-        lifecycle: 0,
-        subtype: null,
-        summary: null,
-        universeId: world.id,
-        expectedVersion: null,
-        format,
-      },
-    })
-    expect(created.ok()).toBe(true)
-    const id = ((await created.json()) as { id: string }).id
+    const { worldId, id } = await newComic(page, format)
 
-    await page.goto(`/app/universes/${world.id}/projects/${id}/structure`)
+    await page.goto(`/app/universes/${worldId}/projects/${id}/structure`)
     const outline = page.getByTestId('project-outline')
     await expect(outline).toBeVisible()
     await expect(outline.getByTestId(`project-node-add-${root}`)).toBeVisible()
@@ -101,3 +115,64 @@ for (const { format, root } of FORMATS) {
     await expect(page.getByTestId('comic-collections-volume')).toBeVisible()
   })
 }
+
+test('a Comic takes a custom level and status, and a second Comic keeps its defaults', async ({
+  page,
+}) => {
+  await signUp(page)
+  const outline = page.getByTestId('project-outline')
+
+  // Without a format: the outline, and the way to its levels.
+  const plain = await newComic(page, null)
+  await page.goto(`/app/universes/${plain.worldId}/projects/${plain.id}/structure`)
+  await expect(outline.getByTestId('project-node-add-chapter')).toBeVisible()
+  await page.getByTestId('projecttab-levels').click()
+  await expect(page).toHaveURL(/\/levels$/)
+  await expect(page.getByTestId('projecttab-levels')).toHaveAttribute('aria-current', 'page')
+
+  // A custom level between Issue and Page, saved through the API so its key is known.
+  const comic = await newComic(page, 'western-comic')
+  const before = (await (await page.request.get(`/api/projects/${comic.id}/levels`)).json()) as {
+    version: string | null
+    levels: { id: string | null; key: string; label: string; isOptional: boolean }[]
+  }
+  const levels = before.levels.map(({ id, key, label, isOptional }) => ({
+    id,
+    key,
+    label,
+    isOptional,
+  }))
+  levels.splice(1, 0, { id: null, key: 'spread', label: 'Spread', isOptional: true })
+  const saved = await page.request.put(`/api/projects/${comic.id}/levels`, {
+    data: { expectedVersion: before.version, levels },
+  })
+  expect(saved.ok()).toBe(true)
+
+  await page.goto(`/app/universes/${comic.worldId}/projects/${comic.id}/structure`)
+  const issueId = await addNode(page, 'project-node-add-issue', 'Issue One')
+  const spreadId = await addNode(page, `project-node-add-spread-${issueId}`, 'Spread One')
+  const pageId = await addNode(page, `project-node-add-page-${issueId}`, 'Page One')
+
+  for (const nodeId of [pageId, spreadId]) {
+    await outline
+      .getByTestId(`project-node-${nodeId}`)
+      .getByRole('button', { name: 'Edit' })
+      .first()
+      .click()
+    const editor = page.getByTestId('project-node-editor')
+    await editor.getByTestId('project-node-canon-canon').click()
+    await editor.getByTestId('project-node-save').click()
+    await expect(editor).toBeHidden()
+  }
+
+  await page.reload()
+  await expect(outline.getByTestId(`project-node-canon-${pageId}`)).toHaveText('Canon')
+  await expect(outline.getByTestId(`project-node-canon-${spreadId}`)).toHaveText('Canon')
+  await expect(outline.getByTestId(`project-node-canon-${issueId}`)).toHaveText('Draft')
+
+  const second = await newComic(page, 'western-comic')
+  await page.goto(`/app/universes/${second.worldId}/projects/${second.id}/structure`)
+  const secondIssue = await addNode(page, 'project-node-add-issue', 'Other Issue')
+  await expect(outline.getByTestId(`project-node-add-page-${secondIssue}`)).toBeVisible()
+  await expect(outline.locator('[data-testid^="project-node-add-spread-"]')).toHaveCount(0)
+})

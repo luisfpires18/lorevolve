@@ -60,6 +60,22 @@ stable id, existing projects must open with the hierarchy they have today, and n
    returns `canonEntityName`, null once the entry is no longer live. The panel card and the panel drawer reuse
    `PanelLore`. MCP `get_project_structure` nodes show `canonEntityId`.
 
+   **Amended by #666.** A Comic without a format resolves `chapter, page, panel`. A Comic's legacy rows are converted
+   once into nodes with the same ids, order and dates, and its volumes into Volumes with the same ids, at startup
+   (`ComicLegacyBackfill`, one transaction per project) and inside a universe restore. A page's notes become its node's
+   text, because a node's `Notes` belong to a panel. `ComicLegacyLevels.Fit` widens a level list that cannot hold the
+   rows (inserted levels are optional), so no node is stranded; saved levels keep their id, key, label and order, and
+   a level saved without a name may stay so. The Comic page and panel routes are gone and the season routes refuse a
+   Comic; the legacy tables stay for older backups. A Volume also holds `episode` nodes. The save caps are not applied
+   to a conversion.
+
+   **Amended by #670.** A Film's or Series' legacy rows are converted once into nodes with the same ids, order and dates:
+   a season becomes a `season` (Series) or `sequence` (Film) root after the roots already there, an episode an `episode`
+   or `scene` child. `CinemaLegacyBackfill` runs it at startup and, after a restore has committed, for the restored
+   universe, so it never fails a restore. `CinemaLegacyLevels.Fit` widens the level list like the Comic one. A list that
+   holds the inner level above the outer, one that would pass 12 levels, or an episode that holds Comic pages keeps that
+   project's rows, logged at every start. The season routes are gone; the legacy tables stay for older backups.
+
 Universe backup format 60 carries saved levels; format 61 adds `storyLevels` and `storyNodes` (#616); format 63 adds each node's `canonStatus`, and an older file restores every node as Draft (#598); format 64 adds a project node's `canonEntityId`, written only when its lore entry is in the file, and an older file restores every node with none (#665); a node in a backup is checked against its project's saved levels when
 they are valid, else against its format's defaults.
 

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { EmptyState } from './EmptyState'
 import { addableLevels, childrenOf } from '../projectEntities/structure'
 import { t, useI18n } from '../i18n'
@@ -14,17 +13,15 @@ import { QuietNote } from './QuietNote'
 
 /**
  * A project's outline, shaped by the rules its format has (#290): nested types lists, an Add button per level the
- * rules allow, order moved one place at a time like the seasons list, and one node edited at a time in a drawer. Each
+ * rules allow, order moved one place at a time, and one node edited at a time in a drawer. Each
  * node is a TypeRow (#456), as a story's arcs, chapters and scenes are; a node that holds others folds them.
  *
- * A project whose format has no rules gets a 404 from the tree read, and `legacy` is drawn instead, unchanged. A
- * formatted project that still has legacy rows shows them below, under "Earlier structure".
+ * A project whose format has no rules (or that has no format) gets a 404 from the tree read and nothing is drawn.
  */
-export function ProjectOutline({ projectId, legacy }: { projectId: string; legacy: ReactNode }) {
+export function ProjectOutline({ projectId }: { projectId: string }) {
   useI18n()
   const {
     tree,
-    hasLegacy,
     failed,
     busy,
     editing,
@@ -37,7 +34,7 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
     remove,
   } = useProjectOutline({ projectId })
 
-  if (tree === 'none') return <>{legacy}</>
+  if (tree === 'none') return null
 
   if (tree === null) {
     return failed ? (
@@ -108,18 +105,6 @@ export function ProjectOutline({ projectId, legacy }: { projectId: string; legac
             void refresh().catch(failing)
           }}
         />
-      ) : null}
-
-      {hasLegacy ? (
-        <Section testId="project-outline-earlier">
-          <PageHeader
-            level={2}
-            size="panel"
-            title={t('projects.structure.earlier')}
-            lede={t('projects.structure.earlierHint')}
-          />
-          {legacy}
-        </Section>
       ) : null}
     </>
   )

@@ -15,7 +15,7 @@ namespace LorEvolve.Api.Features.ComicCollections;
 /// Comic Story Arcs and Events (#296): ordered references to issues and chapters across a universe's Comic projects.
 /// Every write here touches only collection and entry rows; a node or project is never moved, copied or changed.
 /// </summary>
-public static class ComicCollectionEndpoints
+public static partial class ComicCollectionEndpoints
 {
     public const string CollectionChangedCode = "comic_collection_changed";
 
@@ -38,86 +38,6 @@ public static class ComicCollectionEndpoints
         group.MapPost("/{collectionId:guid}/entries/{nodeId:guid}/move", MoveEntryAsync).WithName("MoveComicCollectionEntry");
 
         return endpoints;
-    }
-
-    /// <summary>Every collection in order with its entries, plus every node of the universe's Comic projects one can hold.</summary>
-    private static async Task<IResult> ListAsync(
-        Guid universeId,
-        Guid? projectId,
-        ClaimsPrincipal principal,
-        LorEvolveDbContext db,
-        CancellationToken cancellationToken)
-    {
-        if (await UniverseAccess.DenyAsync(db, universeId, principal, UniverseCapability.Read, cancellationToken) is { } denied)
-        {
-            return denied;
-        }
-
-        var collections = await db.ComicCollections.AsNoTracking()
-            .Where(collection => collection.UniverseId == universeId && collection.ProjectId == projectId)
-            .OrderBy(collection => collection.Kind)
-            .ThenBy(collection => collection.SortOrder)
-            .Select(collection => new
-            {
-                collection.Id,
-                collection.Kind,
-                collection.ProjectId,
-                collection.Name,
-                collection.Summary,
-                collection.SortOrder,
-                collection.Version,
-                Entries = collection.Entries
-                    .OrderBy(entry => entry.SortOrder)
-                    .Select(entry => new
-                    {
-                        entry.NodeId,
-                        ProjectId = entry.Node!.ProjectId!.Value,
-                        ProjectName = entry.Node.Project!.Name,
-                        ProjectKind = entry.Node.Project.Kind,
-                        ProjectUniverseId = entry.Node.Project.UniverseId,
-                        entry.Node.Level,
-                        entry.Node.Title,
-                    })
-                    .ToList(),
-            })
-            .ToListAsync(cancellationToken);
-
-        var levels = ComicCollectionKinds.Levels.Values.SelectMany(level => level).Distinct().ToArray();
-        var candidates = await db.ProjectNodes.AsNoTracking()
-            .Where(node => node.Project!.UniverseId == universeId
-                && node.Project.Kind == ProjectKind.Comic
-                && levels.Contains(node.Level)
-                && (projectId == null || node.ProjectId == projectId))
-            .OrderBy(node => node.Project!.Name)
-            .ThenBy(node => node.ProjectId)
-            .ThenBy(node => node.SortOrder)
-            .ThenBy(node => node.CreatedAt)
-            .Select(node => new ComicNodeResponse(node.Id, node.ProjectId!.Value, node.Project!.Name, node.Level, node.Title))
-            .ToListAsync(cancellationToken);
-
-        // Guard on read: an entry whose node no longer fits (project kind, level or universe changed) is flagged, not deleted.
-        var response = collections.Select(collection => new ComicCollectionResponse(
-                collection.Id,
-                collection.Kind,
-                collection.ProjectId,
-                collection.Name,
-                collection.Summary,
-                collection.SortOrder,
-                collection.Version,
-                collection.Entries.Select(entry => new ComicEntryResponse(
-                        entry.NodeId,
-                        entry.ProjectId,
-                        entry.ProjectName,
-                        entry.Level,
-                        entry.Title,
-                        entry.ProjectKind == ProjectKind.Comic
-                            && entry.ProjectUniverseId == universeId
-                            && (collection.ProjectId == null || collection.ProjectId == entry.ProjectId)
-                            && ComicCollectionKinds.Allows(collection.Kind, entry.Level)))
-                    .ToList()))
-            .ToList();
-
-        return Results.Ok(new ComicCollectionsResponse(response, candidates));
     }
 
     private static async Task<IResult> CreateAsync(
@@ -275,7 +195,7 @@ public static class ComicCollectionEndpoints
         await db.SaveChangesAsync(cancellationToken);
 
         var rest = await SameKind(db, universeId, collection.Kind, collection.ProjectId).ToListAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, rest, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -428,7 +348,7 @@ public static class ComicCollectionEndpoints
         db.ComicCollectionEntries.Remove(leaving);
         entries.Remove(leaving);
         await db.SaveChangesAsync(cancellationToken);
-        await SeriesEndpoints.PlaceAsync(db, entries, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
+        await SortPlaces.PlaceAsync(db, entries, item => item.SortOrder, (item, order) => item.SortOrder = order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return Results.NoContent();
@@ -504,7 +424,7 @@ public static class ComicCollectionEndpoints
 
         ordered.Remove(moving);
         ordered.Insert(Math.Clamp(place, 0, ordered.Count), moving);
-        await SeriesEndpoints.PlaceAsync(db, ordered, read, write, cancellationToken);
+        await SortPlaces.PlaceAsync(db, ordered, read, write, cancellationToken);
 
         return true;
     }

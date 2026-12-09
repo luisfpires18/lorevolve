@@ -3,7 +3,7 @@ import { blockingFindingsOf } from '../canon/blocked'
 import { isChangedElsewhere } from '../lib/editConflict'
 import type { CanonStatusValue } from './types'
 import { useEntrySource } from './entrySource'
-import { confirmAction } from '../lib/confirm'
+import { confirmOutcome } from '../lib/confirm'
 import { useOutletContext } from 'react-router-dom'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import { useUniverseAccess } from '../universes/access'
@@ -118,17 +118,17 @@ export function useEntryActions({
   async function moveToTrash() {
     if (isNew) return
     setImportOutcome(null)
-    const trashed = await confirmAction({
+    const isProject = entrySource.kind === 'project'
+    const outcome = await confirmOutcome({
       title: t('entity.page.trash.title'),
-      message: t('entity.page.trash.message'),
+      message: t(isProject ? 'entity.page.trash.projectMessage' : 'entity.page.trash.message'),
       confirmLabel: t('entity.page.trash.confirm'),
       busyLabel: t('entity.page.trash.busy'),
       failure: t('entity.page.trash.failed'),
       variant: 'warning',
       action: () => entrySource.remove(entityId),
-      // A project's entry has no erase wiring: only lore entries offer it.
       permanent: permanentOption({
-        can: canErase && entrySource.kind === 'lore',
+        can: canErase,
         universeId: universe.id,
         kind: TrashKind.Entry,
         id: entityId,
@@ -137,7 +137,11 @@ export function useEntryActions({
         accountId,
       }),
     })
-    if (trashed) await navigate(entrySource.href.afterRemove, { replace: true })
+    if (!outcome) return
+    // An erased project entry has nothing waiting in the Trash, so its author goes back to the project's list.
+    const next =
+      isProject && outcome === 'erased' ? entrySource.href.list() : entrySource.href.afterRemove
+    await navigate(next, { replace: true })
   }
 
   /**

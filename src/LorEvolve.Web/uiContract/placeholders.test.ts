@@ -43,7 +43,10 @@ const KEPT = new Map<string, [number, string]>([
   ],
   [
     'src/components/projectEntities/ScriptPartFields.tsx',
-    [1, 'the script writer: aria-label only; the text also says "Type @ to mention Lore"'],
+    [
+      2,
+      'the script writer: aria-label only; the text also says "Type @ to mention Lore". And not a field: the empty picture slot ComicArt hands to FieldImageInput',
+    ],
   ],
   [
     'src/components/stories/SceneFormFields.tsx',
@@ -57,10 +60,6 @@ const KEPT = new Map<string, [number, string]>([
   [
     'src/components/worldLogic/TypedValue.tsx',
     [3, 'guard slots: aria-label only, no visible label'],
-  ],
-  [
-    'src/components/ComicPageEditor.tsx',
-    [1, 'not a field: the empty picture slot handed to FieldImageInput'],
   ],
   [
     'src/components/FieldImageInput.tsx',

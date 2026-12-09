@@ -1,7 +1,6 @@
 import projectsComics from './projects/comics'
 import projectsSagas from './projects/sagas'
 import projectsSchema from './projects/schema'
-import projectsSeasons from './projects/seasons'
 import projectsScript from './projects/script'
 import projectsLevels from './projects/levels'
 import projectsStructure from './projects/structure'
@@ -42,6 +41,13 @@ const projects = {
     alreadyLast: 'Already last',
     addPicture: 'Add picture',
     changePicture: 'Change picture',
+    // The ordered collection drawers (#682), the same for sagas and comic collections.
+    name: 'Name',
+    summary: 'Summary',
+    save: 'Save',
+    saving: 'Saving…',
+    leave: 'Leave without saving?',
+    add: 'Add',
   },
   shelf: {
     moved: '“{name}” is now {n} of {total}.',
@@ -54,6 +60,7 @@ const projects = {
     new: 'New project',
   },
   sections: {
+    script: 'Script',
     structure: 'Structure',
     levels: 'Levels',
     manuscript: 'Manuscript',
@@ -139,46 +146,9 @@ const projects = {
     missingHint: 'It may have been removed, or it belongs to another account.',
   },
   schema: projectsSchema,
-  seasons: projectsSeasons,
-  sequences: {
-    leaveEpisode: 'This scene has unsaved changes. Leave without saving them?',
-    leave: 'This sequence has unsaved changes. Leave without saving them?',
-    title: 'Sequences',
-    lede: 'The stretches this film is cut into, and the scenes in them.',
-    empty: 'No sequences yet.',
-    emptyHint: 'A sequence groups scenes, such as an act or a set piece.',
-    add: 'Add sequence',
-    delete: 'Delete sequence',
-    noEpisodes: 'No scenes yet.',
-    episodeCount: {
-      one: '1 scene',
-      other: '{count} scenes',
-    },
-    addEpisode: 'Add scene',
-    deleteEpisode: 'Delete scene',
-    moveToSeason: 'Move to',
-  },
   script: projectsScript,
   levels: projectsLevels,
   structure: projectsStructure,
-  volumes: {
-    leaveEpisode: 'This chapter has unsaved changes. Leave without saving them?',
-    leave: 'This volume has unsaved changes. Leave without saving them?',
-    title: 'Volumes',
-    lede: 'The volumes this comic is collected in, and the chapters in them.',
-    empty: 'No volumes yet.',
-    emptyHint: 'A volume collects chapters, such as a book or an arc.',
-    add: 'Add volume',
-    delete: 'Delete volume',
-    noEpisodes: 'No chapters yet.',
-    episodeCount: {
-      one: '1 chapter',
-      other: '{count} chapters',
-    },
-    addEpisode: 'Add chapter',
-    deleteEpisode: 'Delete chapter',
-    moveToSeason: 'Move to',
-  },
   pages: projectsPages,
   entities: {
     title: 'Entities',

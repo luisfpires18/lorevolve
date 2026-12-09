@@ -104,7 +104,8 @@ internal static class ProjectLevelValidation
 
             var label = string.IsNullOrWhiteSpace(input.Label) ? null : input.Label.Trim();
 
-            if (label is null && !defaultKeys.Contains(key))
+            // A level already saved without a name stays so: the legacy conversion inserts one (#666).
+            if (label is null && !defaultKeys.Contains(key) && !(byId.TryGetValue(id, out var kept) && kept.Label is null))
             {
                 return (null, Problems.Field($"levels[{i}].label", "Give this level a name."));
             }

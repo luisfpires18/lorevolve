@@ -12,12 +12,11 @@ namespace LorEvolve.Api.Features.Mcp;
 public sealed partial class LorEvolveMcpProjectEntityTools
 {
     [McpServerTool(Name = StructureTool, Title = "Read a project's structure", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("How a project is laid out, in the author's order: a series' seasons and episodes, a film's sequences and "
-        + "scenes, or a comic's volumes and chapters with the pages and panels beneath them. Says whether an episode or scene "
-        + "has a script and how long it is, rather than sending the whole script: read one with get_project_script. A project "
-        + "of a kind with no such structure, a novel or a game, says so and lists nothing. A film or series, with or without a "
-        + "format, also lists its nodes (a film's sequences, scenes and beats, or a series' seasons, episodes, acts, scenes and "
-        + "beats), each naming its parent; read a node's text with get_project_script. levels lists the "
+    [Description("How a project is laid out, in the author's order. A film, series or comic is nodes, each naming its parent: "
+        + "a film's sequences, scenes and beats, a series' seasons, episodes, acts, scenes and beats, or a comic's chapters (or "
+        + "issues or episodes), pages and panels; its volumes are Volumes. Gives the length of each node's text rather than the text: "
+        + "read one with get_project_script. A project of a kind with no such structure, a novel or a game, says so and lists "
+        + "nothing. levels lists the "
         + "project's configured levels in order (id, key, label, isOptional, order); a node's level is a level key and a missing label "
         + "means the built-in word. levels is empty for a kind with no node structure.")]
     public async Task<CallToolResult> GetProjectStructureAsync(

@@ -109,4 +109,81 @@ public sealed class StoryLevelEndpointTests(LorEvolveApiFactory factory) : IClas
         await Conflict(await Restore(client, story, levels.Version), ProjectLevels.StructureConflictCode);
         AssertSame(levels, await Levels(client, story));
     }
+
+    [Fact]
+    public async Task A_rename_keeps_level_ids_and_the_nodes_at_a_renamed_custom_level()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "stlvrename");
+        var story = await CreateStory(client, universe.Id, "Rename Tale");
+        var levels = await SaveCustom(client, story, "speech");
+        var (_, beats) = await SceneWithBeats(client, universe.Id, story, "Hall", "Arrive");
+        var node = await Node(client, story, "speech", beats[0], title: "Hello");
+
+        var renamed = await Saved(await PutLevels(client, story, levels.Version,
+            [.. levels.Levels.Select(level => level.Key == "speech" ? Keep(level) with { Label = "Line" } : Keep(level))]));
+
+        Assert.Equal(levels.Levels.Select(level => (level.Id, level.Key)), renamed.Levels.Select(level => (level.Id, level.Key)));
+        Assert.Equal("Line", renamed.Levels[4].Label);
+        var kept = (await Tree(client, story)).Nodes.Single();
+        Assert.Equal((node.Id, "speech", (Guid?)beats[0]), (kept.Id, kept.Level, kept.BeatId));
+    }
+
+    [Fact]
+    public async Task Two_empty_custom_levels_swap_and_node_create_follows_the_new_order()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "stlvswap");
+        var story = await CreateStory(client, universe.Id, "Swap Tale");
+        await SaveCustom(client, story, "speech", "line");
+        var (_, beats) = await SceneWithBeats(client, universe.Id, story, "Hall", "Arrive");
+
+        var swapped = await SaveCustom(client, story, "line", "speech");
+
+        Assert.Equal(["arc", "chapter", "scene", "beat", "line", "speech"], swapped.Levels.Select(level => level.Key));
+        await AssertRefused(await PostNode(client, story, "speech", beats[0]), "level");
+        var line = await Node(client, story, "line", beats[0]);
+        await Node(client, story, "speech", parentId: line.Id);
+    }
+
+    [Fact]
+    public async Task Moving_a_populated_custom_level_is_refused_with_counts_and_a_refused_arc_removal_changes_nothing()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "stlvmove");
+        var u = universe.Id;
+        var story = await CreateStory(client, u, "Move Tale");
+        var levels = await SaveCustom(client, story, "speech", "line");
+        var (_, beats) = await SceneWithBeats(client, u, story, "Hall", "Arrive");
+        await Node(client, story, "speech", beats[0]);
+        await Node(client, story, "speech", beats[0]);
+        var kept = levels.Levels.Select(Keep).ToArray();
+
+        var moved = await Conflict(
+            await PutLevels(client, story, levels.Version, [.. kept[..4], kept[5], kept[4]]), ProjectLevels.StructureConflictCode);
+        Assert.Equal(2, moved.GetProperty("affectedNodes").GetInt32());
+        Assert.Equal("speech", moved.GetProperty("levels")[0].GetProperty("key").GetString());
+
+        var arc = await CreateArc(client, u, story, "Rise");
+        await Conflict(await PutLevels(client, story, levels.Version, [.. kept[1..]]), ProjectLevels.StructureConflictCode);
+
+        AssertSame(levels, await Levels(client, story));
+        Assert.Equal(arc.Id, (await Plot(client, u, story)).Single().Id);
+        Assert.Equal(2, (await Tree(client, story)).Nodes.Count);
+    }
+
+    [Fact]
+    public async Task A_custom_level_stays_in_its_story()
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, "stlviso");
+        var u = universe.Id;
+        var story = await CreateStory(client, u, "First Tale");
+        var other = await CreateStory(client, u, "Second Tale");
+        var saved = await SaveCustom(client, story, "speech");
+        var (_, beats) = await SceneWithBeats(client, u, other, "Hall", "Arrive");
+
+        var theirs = await Levels(client, other);
+
+        Assert.True(theirs.IsDefault);
+        await AssertRefused(await PostNode(client, other, "speech", beats[0]), "level");
+        await AssertRefused(await PutLevels(client, other, theirs.Version, [.. theirs.Levels.Select(Keep), Keep(saved.Levels[^1])]), "levels[4].id");
+        AssertSame(theirs, await Levels(client, other));
+    }
 }

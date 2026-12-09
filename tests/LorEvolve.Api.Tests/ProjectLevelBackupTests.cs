@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.ProjectEntities;
@@ -5,6 +6,7 @@ using LorEvolve.Api.Features.Projects;
 using LorEvolve.Api.Features.Restore;
 using Microsoft.EntityFrameworkCore;
 using static LorEvolve.Api.Tests.PlotTestClient;
+using static LorEvolve.Api.Tests.ProjectLevelEndpointTests;
 using static LorEvolve.Api.Tests.ProjectLevelTests;
 using static LorEvolve.Api.Tests.RestoreTestClient;
 
@@ -156,6 +158,44 @@ public sealed class ProjectLevelBackupTests(LorEvolveApiFactory factory) : IClas
         var refusal = await Refused(await Validate(client, Rewrite(archive, root =>
             Payload(root)["projectNodes"]![0]!["canonStatus"] = 7)));
         Assert.Contains(BackupIssueCodes.InvalidValue, refusal.IssueCodes);
+    }
+
+    [Theory]
+    [InlineData(ProjectKind.Series, "tv-show")]
+    [InlineData(ProjectKind.Comic, "manga")]
+    public async Task A_series_and_a_comic_keep_each_node_status_through_a_backup(ProjectKind kind, string format)
+    {
+        var (client, universe) = await SignedInWithUniverse(_factory, $"statusbackup{kind}".ToLowerInvariant());
+        var project = await NewProject(client, universe.Id, kind, format);
+        var levels = await Levels(client, project.Id);
+        await Saved(await PutLevels(client, project.Id, levels.Version,
+            [.. levels.Levels.Select(Keep), new ProjectLevelInput(null, "moment", "Moment", false)]));
+        var chain = new List<ProjectNodeDetail>();
+        foreach (var key in levels.Levels.Where(level => !level.IsOptional).Select(level => level.Key).Append("moment"))
+        {
+            chain.Add(await Add(client, project.Id, key, chain.LastOrDefault()?.Id));
+        }
+
+        foreach (var (node, status) in new[] { (chain[0], CanonStatus.Idea), (chain[^1], CanonStatus.Canon) })
+        {
+            var response = await client.PutAsJsonAsync(
+                $"/api/projects/{project.Id}/structure/{node.Id}",
+                new ProjectNodeUpdate(node.Title, node.Summary, node.Body, node.Version, CanonStatus: status));
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        }
+
+        var restored = await RestoreArchive(client, await RawArchive(client, universe.Id), $"{kind} statuses");
+
+        await WithDb(_factory, async db =>
+        {
+            var copy = await db.CreativeProjects.AsNoTracking().SingleAsync(each => each.UniverseId == restored.Id);
+            var statuses = await db.ProjectNodes.AsNoTracking()
+                .Where(node => node.ProjectId == copy.Id)
+                .ToDictionaryAsync(node => node.Level, node => node.CanonStatus);
+            Assert.Equal(CanonStatus.Idea, statuses[chain[0].Level]);
+            Assert.Equal(CanonStatus.Canon, statuses["moment"]);
+            Assert.Equal(chain.Count, statuses.Count);
+        });
     }
 
     private static void RemoveSpeech(JsonObject payload)
