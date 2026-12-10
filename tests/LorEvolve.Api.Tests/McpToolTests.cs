@@ -48,12 +48,12 @@ public sealed class McpToolTests(McpToolFixture fixture) : IClassFixture<McpTool
 {
     private static readonly string[] ToolNames =
     [
-        "browse_timeline", "evaluate_world_logic_rule", "get_arc", "get_lore_entry", "get_lore_image",
+        "browse_timeline", "evaluate_world_logic_rule", "get_arc", "get_entry_audio", "get_lore_entry", "get_lore_image",
         "get_lore_relationships", "get_map_location", "get_project",
         "get_project_entry", "get_project_schema", "get_project_script", "get_project_structure", "get_rule_impact",
         "get_scene", "get_story", "get_system_machine",
         "get_timeline_moment", "get_universe_overview", "get_world_logic_finding", "get_world_logic_rule",
-        "list_lore_images", "list_maps", "list_project_entries", "list_projects", "list_systems",
+        "list_entry_audio", "list_lore_images", "list_maps", "list_project_entries", "list_projects", "list_systems",
         "list_world_logic_findings", "list_world_logic_rules",
         "measure_map_distance", "read_scene_manuscript", "search_map_locations", "search_scene_manuscript", "search_universe",
     ];
@@ -307,6 +307,8 @@ public sealed class McpToolTests(McpToolFixture fixture) : IClassFixture<McpTool
                      ("get_timeline_moment", new() { ["momentId"] = Nonsense }),
                      ("list_lore_images", new() { ["lore"] = Nonsense }),
                      ("get_lore_image", new() { ["loreId"] = Nonsense, ["imageId"] = Nonsense }),
+                     ("list_entry_audio", new() { ["entry"] = Nonsense }),
+                     ("get_entry_audio", new() { ["entry"] = Nonsense, ["field"] = Nonsense }),
                      ("get_map_location", new() { ["lore"] = Nonsense }),
                      ("measure_map_distance", new() { ["fromPinId"] = Nonsense, ["toPinId"] = Nonsense }),
                      ("get_project", new() { ["projectId"] = Nonsense }),

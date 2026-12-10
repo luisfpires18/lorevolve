@@ -84,6 +84,7 @@ public sealed class McpCapabilityMatrixTests(LorEvolveApiFactory factory) : ICla
         Mapped("An entry's progression", ["entities/progression"], ["get_lore_entry"], ["Progression"]),
         Mapped("An entry's pictures", ["entities/image", "entities/appearances"], ["list_lore_images", "get_lore_image"], ["Media", "propose_entry_image"]),
         new("An entry's image field pictures", ["entities/field-images"], ["list_lore_images", "get_lore_image"], "", [], Why.MediaBytes),
+        new("An entry's audio field tracks", ["entities/field-audio"], ["list_entry_audio", "get_entry_audio"], "", [], Why.MediaBytes),
         Excepted("An entry's history", ["entities/revisions"], Why.LiveOnly),
         new("An entry's private note", ["entities/private-note"], [], Why.PersonOnly, ["add_private_note"], ""),
         ReadOnly("An entry's map pins", ["entities/map-pins"], ["get_map_location"]),

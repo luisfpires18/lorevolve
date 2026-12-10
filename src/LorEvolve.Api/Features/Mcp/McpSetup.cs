@@ -122,6 +122,9 @@ public static class McpLimits
 
     /// <summary>Appearance pictures named in one listing at most; more says the list was cut. List first, fetch on demand.</summary>
     public const int ImageListLimit = 100;
+
+    /// <summary>The largest Audio field track handed over inline, by the reasoning of <see cref="ImageOriginalBytes"/>.</summary>
+    public const long AudioInlineBytes = 4L * 1024 * 1024;
 }
 
 /// <summary>
@@ -299,6 +302,7 @@ public static class McpSetup
             .WithHttpTransport(transport => transport.SessionMode = ModelContextProtocol.AspNetCore.HttpServerSessionMode.Stateless)
             .WithTools<LorEvolveMcpTools>()
             .WithTools<LorEvolveMcpImageTools>()
+            .WithTools<LorEvolveMcpAudioTools>()
             .WithTools<LorEvolveMcpMapTools>()
             .WithTools<LorEvolveMcpProjectTools>()
             .WithTools<LorEvolveMcpProjectEntityTools>()

@@ -132,7 +132,9 @@ public static class UniverseReader
             cancellationToken);
 
         // An image field (Issue #238) reads as its name, the word image and the picture's size: never its bytes.
-        var pictureIds = (detail.FieldImages ?? []).Select(picture => picture.FieldId).ToList();
+        var pictureIds = (detail.FieldImages ?? []).Select(picture => picture.FieldId)
+            .Concat((detail.FieldAudios ?? []).Select(track => track.FieldId))
+            .ToList();
         var pictureNames = pictureIds.Count == 0
             ? []
             : await db.EntityFieldDefinitions.AsNoTracking()
@@ -157,6 +159,10 @@ public static class UniverseReader
                     .Concat((detail.FieldImages ?? [])
                         .Where(picture => pictureNames.ContainsKey(picture.FieldId))
                         .Select(picture => new FieldReading(pictureNames[picture.FieldId], $"image, {picture.Width} x {picture.Height} pixels", null)))
+                    // A track is named, never inlined: list_entry_audio and get_entry_audio read it.
+                    .Concat((detail.FieldAudios ?? [])
+                        .Where(track => pictureNames.ContainsKey(track.FieldId))
+                        .Select(track => new FieldReading(pictureNames[track.FieldId], $"audio (MP3), {track.FileName ?? "untitled"}", null)))
                     .Take(FieldLimit),
             ],
             ReadingText.Cut(LoreArticleText.Extract(article), ArticleLength),
