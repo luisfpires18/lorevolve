@@ -1,3 +1,4 @@
+using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.Progression;
 using Microsoft.EntityFrameworkCore;
 
