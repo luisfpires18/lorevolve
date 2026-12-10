@@ -59,7 +59,7 @@ public sealed class EntityTypeTombstoneMigrationTests : IDisposable
 
                 Assert.Empty(await Strings(db, "SELECT name AS Value FROM sqlite_master WHERE name = 'EntityTypeTombstones'"));
                 Assert.Equal(
-                    indexes.Where(name => !name.EndsWith(" on EntityTypeTombstones", StringComparison.Ordinal)),
+                    indexes.Where(name => !name.EndsWith(" on EntityTypeTombstones", StringComparison.Ordinal) && !name.EndsWith(" on EntityFieldAudios", StringComparison.Ordinal)),
                     await Strings(db, "SELECT name || ' on ' || tbl_name AS Value FROM sqlite_master WHERE type = 'index' AND name IS NOT NULL ORDER BY name"));
                 Assert.Equal(triggers, await Strings(db, "SELECT name AS Value FROM sqlite_master WHERE type = 'trigger' ORDER BY name"));
                 Assert.Equal(types, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM \"EntityTypes\"").SingleAsync());

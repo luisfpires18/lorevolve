@@ -148,6 +148,9 @@ public sealed partial class UniverseAccessMatrixTests(LorEvolveApiFactory factor
             new("upload field picture", Put, $"{e}/field-images/{any}", May.Edit, PngForm),
             new("recrop field picture", Put, $"{e}/field-images/{any}/crop", May.Edit, Json(new FieldImageCropRequest(any, null))),
             new("remove field picture", Delete, $"{e}/field-images/{any}", May.Edit),
+            new("track field audio", Get, $"{e}/field-audio/{any}/{any}", May.Read),
+            new("upload field audio", Put, $"{e}/field-audio/{any}", May.Edit, PngForm),
+            new("remove field audio", Delete, $"{e}/field-audio/{any}", May.Edit),
 
             new("article", Get, $"{e}/article", May.Read),
             new("save article", Put, $"{e}/article", May.Edit, Json(new EntityArticleRequest(ArticleTestClient.Doc("Changed."), null))),

@@ -42,14 +42,14 @@ public sealed class EntityFieldAudioTests(LorEvolveApiFactory factory) : IClassF
     public async Task A_game_entry_holds_two_tracks_streams_them_replaces_and_removes_them()
     {
         var (client, u, _) = await World("faudgame");
-        var (entry, menu, battle) = await GameEntryWithTwoAudioFields(client, u);
+        var (entry, menu, battle, project) = await GameEntryWithTwoAudioFields(client, u);
 
         var menuTrack = await Uploaded(client, u, entry, menu, Mp3(), "menu.mp3");
         var battleTrack = await Uploaded(client, u, entry, battle, Mp3(), "battle.mp3");
         Assert.Equal("menu.mp3", menuTrack.FileName);
         Assert.NotEqual(menuTrack.AssetId, battleTrack.AssetId);
 
-        var detail = (await client.GetFromJsonAsync<EntityDetail>($"/api/universes/{u}/entities/{entry}"))!;
+        var detail = (await client.GetFromJsonAsync<EntityDetail>($"/api/projects/{project}/entities/{entry}"))!;
         Assert.Equal(new[] { menu, battle }.Order(), detail.FieldAudios!.Select(track => track.FieldId).Order());
         Assert.True(_factory.Media.Contains(Key(u, entry, menuTrack)));
 
@@ -74,7 +74,7 @@ public sealed class EntityFieldAudioTests(LorEvolveApiFactory factory) : IClassF
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         Assert.False(_factory.Media.Contains(Key(u, entry, replaced)));
 
-        detail = (await client.GetFromJsonAsync<EntityDetail>($"/api/universes/{u}/entities/{entry}"))!;
+        detail = (await client.GetFromJsonAsync<EntityDetail>($"/api/projects/{project}/entities/{entry}"))!;
         Assert.Equal([battle], detail.FieldAudios!.Select(track => track.FieldId));
     }
 
@@ -82,7 +82,7 @@ public sealed class EntityFieldAudioTests(LorEvolveApiFactory factory) : IClassF
     public async Task A_file_that_is_not_an_MP3_is_refused_whatever_it_is_called()
     {
         var (client, u, _) = await World("faudbad");
-        var (entry, menu, _) = await GameEntryWithTwoAudioFields(client, u);
+        var (entry, menu, _, _) = await GameEntryWithTwoAudioFields(client, u);
 
         var response = await Upload(client, u, entry, menu, [0x89, (byte)'P', (byte)'N', (byte)'G', 0, 0], "theme.mp3");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -145,13 +145,13 @@ public sealed class EntityFieldAudioTests(LorEvolveApiFactory factory) : IClassF
     }
 
     /// <summary>A game with a type holding "Main Menu Theme" and "Battleground Theme", and one entry of it.</summary>
-    private static async Task<(Guid Entry, Guid Menu, Guid Battle)> GameEntryWithTwoAudioFields(HttpClient client, Guid u)
+    private static async Task<(Guid Entry, Guid Menu, Guid Battle, Guid Project)> GameEntryWithTwoAudioFields(HttpClient client, Guid u)
     {
         var project = await NewProject(client, u);
         var type = await NewProjectType(client, project);
         var menu = await AddField(client, project, type, new ProjectEntityFieldRequest("Main Menu Theme", EntityFieldKind.Audio));
         var battle = await AddField(client, project, type, new ProjectEntityFieldRequest("Battleground Theme", EntityFieldKind.Audio));
-        return (await NewEntry(client, project, type), menu, battle);
+        return (await NewEntry(client, project, type), menu, battle, project);
     }
 
     private static string Route(Guid u, Guid entry, Guid field) => $"/api/universes/{u}/entities/{entry}/field-audio/{field}";

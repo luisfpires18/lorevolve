@@ -29,7 +29,7 @@ public sealed class ProjectNodeLoreLinkBackupTests(LorEvolveApiFactory factory) 
         await Link(client, comic.Id, panel, lore);
 
         var archive = await RawArchive(client, universe.Id);
-        Assert.Equal(64, BackupOf(archive).FormatVersion);
+        Assert.Equal(65, BackupOf(archive).FormatVersion);
         Assert.Equal(lore, BackupOf(archive).Payload.ProjectNodes!.Single(node => node.Level == "panel").CanonEntityId);
 
         var restored = await RestoreArchive(client, archive, "Lore restored");
