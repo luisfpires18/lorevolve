@@ -490,7 +490,7 @@ public sealed partial class UniverseAccessMatrixTests(LorEvolveApiFactory factor
                 var response = await w.Client(who).SendAsync(call.Request(call.Path));
 
                 // A finding id is random: past the gate, a member is told it is not there - the same as the owner is.
-                var expected = call.Name is "type template" or "canon finding" or "world logic finding" or "semantic finding" or "ai change" or "map" or "map picture original" or "map picture display" or "field picture original" or "field picture crop" or "preview ai change picture" or "preview ai change original" or "ai change approval progress"
+                var expected = call.Name is "type template" or "canon finding" or "world logic finding" or "semantic finding" or "ai change" or "map" or "map picture original" or "map picture display" or "field picture original" or "field picture crop" or "track field audio" or "preview ai change picture" or "preview ai change original" or "ai change approval progress"
                     or "story cover original" or "story cover card"
                     ? HttpStatusCode.NotFound
                     : call.Name is "story cover" ? HttpStatusCode.NoContent : HttpStatusCode.OK;
