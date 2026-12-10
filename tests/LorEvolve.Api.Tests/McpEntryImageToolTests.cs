@@ -108,7 +108,6 @@ public sealed class McpEntryImageToolTests(McpProjectEntityFixture fixture) : IC
 
         Assert.Equal("invalid_image", Error(await CallAsync(_f.Proposer, new { entry, image_base64 = Convert.ToBase64String("not a picture"u8.ToArray()) })));
         Assert.Equal("invalid_image", Error(await CallAsync(_f.Proposer, new { entry, image_base64 = "%%%" })));
-        Assert.Equal("invalid_image", Error(await CallAsync(_f.Proposer, new { entry })));
         Assert.Equal("invalid_image", Error(await CallAsync(_f.Proposer, new { entry, image_base64 = new string('A', 12 * 1024 * 1024) })));
         Assert.Equal("invalid_image", Error(await CallAsync(_f.Proposer, new { entry, image_file = new { download_url = "https://attacker.example/wolf.png", file_id = "f" } })));
         Assert.Equal("invalid_image", Error(await CallAsync(_f.Proposer, new { entry, image_file = new { download_url = "http://files.oaiusercontent.com/wolf.png", file_id = "f" } })));
@@ -116,6 +115,18 @@ public sealed class McpEntryImageToolTests(McpProjectEntityFixture fixture) : IC
         Assert.Equal("not_allowed", Error(await CallAsync(_f.Viewer, new { entry, image_base64 = "AAAA" })));
 
         Assert.Equal(before, await ProposalsAsync());
+    }
+
+    [Fact]
+    public async Task Without_a_picture_the_change_is_staged_and_the_review_link_takes_the_upload()
+    {
+        // A model that holds no file must not write one out as base64: the person uploads it on the review page.
+        var body = Body(await CallAsync(_f.Proposer, new { entry = _f.Shoreward.ToString(), note = "Shore, at dusk" }));
+        Assert.False(body.GetProperty("uploaded").GetBoolean(), body.ToString());
+        Assert.Contains("/ai-changes/", body.GetProperty("reviewUrl").GetString());
+        var change = (await Read(_f.World.Owner, _f.World.U, body.GetProperty("proposalId").GetGuid())).Operations.Single();
+        Assert.False(change.Media!.Uploaded);
+        Assert.Contains(change.Issues, issue => issue.Code == AiChangeCodes.AwaitingUpload);
     }
 
     [Theory]
@@ -146,18 +157,16 @@ public sealed class McpEntryImageToolTests(McpProjectEntityFixture fixture) : IC
     }
 
     [Fact]
-    public async Task The_tool_text_ranks_the_file_route_first_and_states_the_base64_ceiling()
+    public async Task The_tool_text_offers_the_file_or_the_review_link_and_never_base64()
     {
         var response = await Post(_f.Api.CreateClient(), _f.Proposer.UniverseId, _f.Proposer.AccessToken, ListTools());
         var tool = (await Message(response)).GetProperty("result").GetProperty("tools").EnumerateArray()
             .Single(item => item.GetProperty("name").GetString() == LorEvolveMcpEntryImageTools.ProposeImageTool);
         var text = tool.GetProperty("description").GetString()!;
-        Assert.All(new[] { "image_file", "last resort", "about 6 MB", "8 MB" }, part => Assert.Contains(part, text));
-        Assert.True(text.IndexOf("image_file", StringComparison.Ordinal) < text.IndexOf("image_base64", StringComparison.Ordinal));
-        Assert.DoesNotContain("if you can read", text);
+        Assert.All(new[] { "image_file", "review link", "Never write a picture out as base64", "8 MB" }, part => Assert.Contains(part, text));
+        Assert.DoesNotContain("image_base64", text);
         var parameter = tool.GetProperty("inputSchema").GetProperty("properties").GetProperty("image_base64").GetProperty("description").GetString()!;
-        Assert.Contains("already holds", parameter);
-        Assert.Contains("never transcribe", parameter);
+        Assert.Contains("Not for AI models", parameter);
     }
 
     private async Task<List<string>> ToolsAsync(Connection connection)
