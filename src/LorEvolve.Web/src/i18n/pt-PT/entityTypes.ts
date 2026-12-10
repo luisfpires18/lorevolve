@@ -19,6 +19,7 @@ const entityTypes: Dictionary['entityTypes'] = {
     multiSelect: 'Escolha múltipla',
     entityReference: 'Ligação a uma entrada',
     image: 'Imagem',
+    audio: 'Áudio (MP3)',
   },
   imageShape: {
     free: 'Livre (a forma da própria imagem)',

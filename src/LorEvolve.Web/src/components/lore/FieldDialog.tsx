@@ -204,7 +204,7 @@ export function FieldDialog({
         type={type}
         field={field}
         isText={isText && !saveTo}
-        isImage={isImage}
+        isImage={isImage || kind === FieldKind.Audio}
         defaultValue={defaultValue}
         setDefaultValue={setDefaultValue}
         isRequired={isRequired}

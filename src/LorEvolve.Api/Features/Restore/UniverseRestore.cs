@@ -371,6 +371,7 @@ internal sealed partial class UniverseRestore(
             var images = await StoreImagesAsync(backup, opened, ids, universeId, now, attempted, cancellationToken);
             await StoreAppearanceImagesAsync(backup, opened, ids, universeId, now, attempted, cancellationToken);
             await StoreFieldImagesAsync(backup, opened, ids, universeId, now, attempted, cancellationToken);
+            await StoreFieldAudiosAsync(backup, opened, ids, universeId, now, attempted, cancellationToken);
             await StoreMapImagesAsync(backup, opened, ids, universeId, now, attempted, cancellationToken);
             var artwork = await StoreArtworkAsync(backup, opened, universeId, now, attempted, cancellationToken);
             return await WriteAsync(backup.Payload, ids, universeId, ownerId, name, now, images, artwork, hold, cancellationToken);
@@ -394,6 +395,53 @@ internal sealed partial class UniverseRestore(
 
     /// <summary>Image field pictures (Issue #238) written before the transaction, added after every entry and field.</summary>
     private readonly List<EntityFieldImage> _fieldImages = [];
+
+    /// <summary>Audio field tracks written before the transaction, added after every entry and field.</summary>
+    private readonly List<EntityFieldAudio> _fieldAudios = [];
+
+    /// <summary>Every audio field's track under the restored ids and a new key, byte for byte from the archive.</summary>
+    private async Task StoreFieldAudiosAsync(
+        RestorableBackup backup,
+        OpenedBackup opened,
+        RestoreIdentity ids,
+        Guid universeId,
+        DateTime now,
+        ConcurrentQueue<string> attempted,
+        CancellationToken cancellationToken)
+    {
+        var owners = backup.Payload.Entities.Select(entity => (entity.Id, entity.FieldAudios))
+            .Concat((backup.Payload.ProjectEntities ?? []).Select(entry => (entry.Id, entry.FieldAudios)));
+
+        foreach (var (sourceId, tracks) in owners)
+        {
+            foreach (var track in tracks ?? [])
+            {
+                var bytes = await opened.ReadMediaAsync(track.MediaPath, cancellationToken);
+                var entityId = ids.Map(sourceId);
+                var fieldId = ids.Map(track.FieldDefinitionId);
+                var assetId = Guid.NewGuid();
+                var key = EntityFieldAudioEndpoints.KeyFor(universeId, entityId, fieldId, assetId);
+
+                attempted.Enqueue(key);
+
+                using var content = new MemoryStream(bytes, writable: false);
+                await MediaObjectWrites.PutAllAsync(
+                    store, cancellationToken, new PendingMediaObject(key, content, EntityFieldAudioEndpoints.ContentType));
+
+                _fieldAudios.Add(new EntityFieldAudio
+                {
+                    EntityId = entityId,
+                    FieldDefinitionId = fieldId,
+                    AssetId = assetId,
+                    ObjectKey = key,
+                    ContentType = EntityFieldAudioEndpoints.ContentType,
+                    FileName = ImagePreparation.TrimFileName(track.FileName),
+                    ByteSize = bytes.Length,
+                    UploadedAt = now,
+                });
+            }
+        }
+    }
 
     /// <summary>
     /// Every image field's picture under the restored ids and new keys: the original from the archive and the crop validation
@@ -1047,6 +1095,7 @@ internal sealed partial class UniverseRestore(
             AddLore(payload, ids, universeId, ownerId, images);
             AddMaps();
             db.EntityFieldImages.AddRange(_fieldImages);
+            db.EntityFieldAudios.AddRange(_fieldAudios);
             AddStories(payload, ids, universeId);
             db.StoryCovers.AddRange(_storyCovers);
             AddIdeas(payload, ids, universeId, ownerId);

@@ -461,7 +461,8 @@ public static class EntityTypeEndpoints
                     && (field.Values.Any(value => moving.Contains(value.Entity!.EntityTypeId))
                         || db.EntityEraFieldValues.Any(value => value.FieldDefinitionId == field.Id && moving.Contains(value.EntityEra!.Entity!.EntityTypeId))
                         // An image field's picture is held the same way (Issue #238).
-                        || db.EntityFieldImages.Any(image => image.FieldDefinitionId == field.Id && moving.Contains(image.Entity!.EntityTypeId))))
+                        || db.EntityFieldImages.Any(image => image.FieldDefinitionId == field.Id && moving.Contains(image.Entity!.EntityTypeId))
+                        || db.EntityFieldAudios.Any(audio => audio.FieldDefinitionId == field.Id && moving.Contains(audio.Entity!.EntityTypeId))))
                 .Select(field => new { field.Name, TypeName = field.EntityType!.Name })
                 .ToListAsync(cancellationToken);
 
@@ -1059,7 +1060,8 @@ public static class EntityTypeEndpoints
         // An era's override is a value of the field too (Issue #41).
         var hasValues = await db.EntityFieldValues.AnyAsync(value => value.FieldDefinitionId == fieldId, cancellationToken)
             || await db.EntityEraFieldValues.AnyAsync(value => value.FieldDefinitionId == fieldId, cancellationToken)
-            || await db.EntityFieldImages.AnyAsync(image => image.FieldDefinitionId == fieldId, cancellationToken);
+            || await db.EntityFieldImages.AnyAsync(image => image.FieldDefinitionId == fieldId, cancellationToken)
+            || await db.EntityFieldAudios.AnyAsync(audio => audio.FieldDefinitionId == fieldId, cancellationToken);
 
         // Changing the kind would reinterpret every stored value, so it is refused while
         // any exist. Renaming and reordering stay safe. An older version's values count too: restoring

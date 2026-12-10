@@ -128,6 +128,8 @@ public class LorEvolveDbContext(DbContextOptions<LorEvolveDbContext> options)
 
     public DbSet<EntityFieldImage> EntityFieldImages => Set<EntityFieldImage>();
 
+    public DbSet<EntityFieldAudio> EntityFieldAudios => Set<EntityFieldAudio>();
+
     /// <summary>
     /// Object keys of field pictures this request's saves stopped naming (Issue #238), and of a profile picture an approved AI
     /// change replaced (#445), for the route to sweep once its commit is

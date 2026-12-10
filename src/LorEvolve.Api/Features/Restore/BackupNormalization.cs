@@ -93,6 +93,7 @@ internal static partial class BackupNormalization
             : [.. payload.ProjectEntities.Select(entry => entry is null ? null! : entry with
             {
                 FieldImages = version >= 48 ? entry.FieldImages : null,
+                FieldAudios = null,
                 Image = null,
             })],
         // Cinema sagas arrived at version 52 (#289): an older file has none, even when it carries some.
@@ -231,6 +232,8 @@ internal static partial class BackupNormalization
         ArticleRevisions = version >= 9 ? entity.ArticleRevisions : null,
         PrivateNote = version >= 32 ? entity.PrivateNote : null,
         FieldImages = version >= 48 ? entity.FieldImages : null,
+        // Audio fields arrived at version 65: an older file has no tracks, even when it carries some.
+        FieldAudios = version >= 65 ? entity.FieldAudios : null,
         Progression = version < 27 || entity.Progression is null
             ? null
             : version >= 30 ? entity.Progression

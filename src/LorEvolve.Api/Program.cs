@@ -162,6 +162,7 @@ app.MapEntityTypeGroupEndpoints();
 app.MapEntityEndpoints();
 app.MapEntityImageEndpoints();
 app.MapEntityFieldImageEndpoints();
+app.MapEntityFieldAudioEndpoints();
 app.MapEntityRevisionEndpoints();
 app.MapEntityArticleEndpoints();
 app.MapEntityPrivateNoteEndpoints();

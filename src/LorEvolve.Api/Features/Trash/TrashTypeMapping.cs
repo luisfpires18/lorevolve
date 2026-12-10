@@ -45,6 +45,12 @@ internal static class TrashTypeMapping
                 && (image.FieldDefinition!.ArchivedAt == null || !kept.Contains(image.FieldDefinition.EntityTypeId)))
             .Select(image => image.FieldDefinition!)
             .ToListAsync(cancellationToken);
+        // An audio field's track is mapped or dropped exactly as a picture is.
+        pictured.AddRange(await db.EntityFieldAudios.AsNoTracking()
+            .Where(audio => audio.EntityId == entityId
+                && (audio.FieldDefinition!.ArchivedAt == null || !kept.Contains(audio.FieldDefinition.EntityTypeId)))
+            .Select(audio => audio.FieldDefinition!)
+            .ToListAsync(cancellationToken));
 
         return
         [

@@ -742,6 +742,7 @@ internal static partial class AiChangeViews
         EntityFieldKind.Select => "One choice",
         EntityFieldKind.MultiSelect => "Choices",
         EntityFieldKind.Image => "Image",
+        EntityFieldKind.Audio => "Audio",
         _ => "Link to an entry",
     };
 

@@ -835,11 +835,11 @@ internal sealed partial class AiChangeChecker(LorEvolveDbContext db, Guid univer
             }
 
             // An image field holds a picture, never a value, and a change cannot carry one (Issue #238).
-            if (definition.Kind == EntityFieldKind.Image)
+            if (definition.Kind is EntityFieldKind.Image or EntityFieldKind.Audio)
             {
                 work.Problem(
                     AiChangeCodes.ImageField,
-                    $"{definition.Name} is an image field. Its picture is uploaded in LorEvolve; a change cannot set it.",
+                    $"{definition.Name} is an {(definition.Kind == EntityFieldKind.Image ? "image" : "audio")} field. Its file is uploaded in LorEvolve; a change cannot set it.",
                     $"fields.{value.FieldId}");
                 continue;
             }

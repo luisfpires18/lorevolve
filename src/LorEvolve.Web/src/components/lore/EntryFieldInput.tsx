@@ -68,6 +68,24 @@ export function EntryFieldInput({
           disabled: isSaving || typeChanged,
           disabledHint: typeChanged ? t('entity.fieldImage.saveTypeFirst') : undefined,
         }}
+        audio={{
+          entityId: isNew ? null : (entityId ?? null),
+          stored: detail?.fieldAudios?.find((one) => one.fieldId === definition.id) ?? null,
+          onChanged: (track) =>
+            setDetail((current) =>
+              current
+                ? {
+                    ...current,
+                    fieldAudios: [
+                      ...(current.fieldAudios ?? []).filter((one) => one.fieldId !== definition.id),
+                      ...(track ? [track] : []),
+                    ],
+                  }
+                : current,
+            ),
+          disabled: isSaving || typeChanged,
+          disabledHint: typeChanged ? t('entity.fieldImage.saveTypeFirst') : undefined,
+        }}
       />
     </div>
   )

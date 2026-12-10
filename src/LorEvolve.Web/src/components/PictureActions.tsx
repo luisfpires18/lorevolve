@@ -51,12 +51,13 @@ export function PictureActions({
   busy: boolean
   disabled?: boolean
   onFile: (file: File | undefined) => void
-  onReframe: () => void
+  /** Absent for a file with nothing to frame (an Audio field's track): no Reframe button. */
+  onReframe?: () => void
   onRemove: () => void
   canRemove?: boolean
   removeTone?: 'danger-quiet' | 'secondary'
-  labels: { add: string; replace: string; reframe: string; remove: string; removing: string }
-  testIds: { input: string; pick?: string; reframe: string; remove: string }
+  labels: { add: string; replace: string; reframe?: string; remove: string; removing: string }
+  testIds: { input: string; pick?: string; reframe?: string; remove: string }
 }) {
   const classes = CLASSES[variant]
   const locked = busy || disabled
@@ -84,7 +85,7 @@ export function PictureActions({
         {hasPicture ? labels.replace : labels.add}
       </label>
 
-      {hasPicture ? (
+      {hasPicture && onReframe ? (
         <Button
           tone="secondary"
           icon={Crop}

@@ -2,6 +2,7 @@ import { LoreOnMaps } from '../LoreOnMaps'
 import { EntityArticleSection } from '../EntityArticle'
 import { FieldSectionFold } from '../FieldSectionFold'
 import { fieldImageUrl } from '../../lore/images'
+import { fieldAudioUrl } from '../../lore/fieldAudio'
 import type { EntityDetail, FieldValue } from '../../lore/types'
 import type { FieldSection, EntityType } from '../../lore/typeDefinitions'
 import { renderFact } from '../../lore/facts'
@@ -88,6 +89,25 @@ export function EntryArticleView({
               >
                 <figcaption className="sectiontitle sectiontitle--label">{name}</figcaption>
                 <img src={fieldImageUrl(universe.id, detail!.id, picture, 'crop')} alt={name} />
+              </figure>
+            )
+          })}
+        </div>
+      ) : null}
+
+      {(detail?.fieldAudios?.length ?? 0) > 0 ? (
+        <div className="stack stack--2" data-testid="entry-field-audios">
+          {detail!.fieldAudios!.map((track) => {
+            const name = selectedType?.fields.find((one) => one.id === track.fieldId)?.name ?? ''
+            return (
+              <figure key={track.fieldId} data-testid={`entry-field-audio-${track.fieldId}`}>
+                <figcaption className="sectiontitle sectiontitle--label">{name}</figcaption>
+                <audio
+                  controls
+                  preload="none"
+                  src={fieldAudioUrl(universe.id, detail!.id, track)}
+                  aria-label={name}
+                />
               </figure>
             )
           })}

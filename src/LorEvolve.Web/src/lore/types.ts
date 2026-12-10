@@ -105,6 +105,14 @@ export interface FieldImageRef {
   fileName: string | null
 }
 
+/** The MP3 an Audio field holds on one entry. Names the track; `fieldAudioUrl` composes its address. */
+export interface FieldAudioRef {
+  fieldId: string
+  assetId: string
+  fileName: string | null
+  byteSize: number
+}
+
 /**
  * The square a thumbnail is cut from. Its own name here because it is what the lore API and a
  * backup call it, and the shape itself is shared - the cropper and the server's crop arithmetic
@@ -146,6 +154,8 @@ export interface EntitySummary {
 export interface EntityDetail extends EntitySummary {
   fields: FieldValue[]
   fieldImages: FieldImageRef[]
+  /** Absent from an older answer; read as none. */
+  fieldAudios?: FieldAudioRef[]
   createdAt: string
   /** A live family link touches it, so its tree stays reachable whatever its type (ADR 0040). */
   hasFamilyConnections: boolean
