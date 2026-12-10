@@ -814,7 +814,25 @@ internal static class AiChangeCommit
         bool attached;
         try
         {
-            attached = media.AppearanceId is { } appearanceId
+            attached = media.FieldId is { } fieldId
+                ? await EntityFieldAudioEndpoints.AttachStagedAsync(
+                    db,
+                    clock,
+                    universeId,
+                    new EntityFieldAudio
+                    {
+                        EntityId = media.EntityId,
+                        FieldDefinitionId = fieldId,
+                        AssetId = staged.AssetId,
+                        ObjectKey = staged.OriginalKey,
+                        ContentType = staged.ContentType,
+                        FileName = staged.FileName,
+                        ByteSize = staged.ByteSize,
+                        UploadedAt = staged.UploadedAt,
+                    },
+                    hold,
+                    cancellationToken)
+                : media.AppearanceId is { } appearanceId
                 ? await AppearanceImageEndpoints.AttachAsync(
                     db,
                     clock,
@@ -869,7 +887,9 @@ internal static class AiChangeCommit
             return (null, Refused(
                 AiChangeCodes.ChangedSince,
                 "Changed since the proposal",
-                media.AppearanceId is null
+                media.IsAudio
+                    ? "The entry was trashed or its Audio field removed since, so this MP3 wasn't attached."
+                    : media.AppearanceId is null
                     ? "The entry was trashed since, so this picture wasn't attached."
                     : "The appearance was removed or its gallery filled up since, so this picture wasn't attached."));
         }

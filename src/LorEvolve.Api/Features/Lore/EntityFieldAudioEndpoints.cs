@@ -71,6 +71,48 @@ public static partial class EntityFieldAudioEndpoints
         return [.. keys];
     }
 
+    /// <summary>True when the entry is live in this universe and the field is an unarchived Audio field of its type.</summary>
+    internal static async Task<bool> IsAudioFieldOfAsync(
+        LorEvolveDbContext db, Guid universeId, Guid entityId, Guid fieldId, CancellationToken cancellationToken) =>
+        await FindOwnerAsync(db, universeId, entityId, fieldId, cancellationToken) is not null;
+
+    /// <summary>
+    /// An MP3 whose object is already stored becomes the field's track inside the caller's transaction: an approved AI change's
+    /// held file. Under the writer lock the entry and field must still be live, the hold is consumed first, and a track already
+    /// there is replaced, its key noted for the route to sweep after its commit
+    /// (<see cref="EntityFieldImageEndpoints.SweepDroppedAsync"/>). False when the entry or the field is gone: nothing was written.
+    /// </summary>
+    internal static async Task<bool> AttachStagedAsync(
+        LorEvolveDbContext db,
+        TimeProvider clock,
+        Guid universeId,
+        EntityFieldAudio stored,
+        StorageHold? hold,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await JoinedTransaction.BeginAsync(db, cancellationToken);
+
+        if (await FindOwnerAsync(db, universeId, stored.EntityId, stored.FieldDefinitionId, cancellationToken) is null)
+        {
+            return false;
+        }
+
+        await AccountStorage.ConsumeAsync(db, clock, hold, cancellationToken);
+        var current = await db.EntityFieldAudios
+            .FirstOrDefaultAsync(audio => audio.EntityId == stored.EntityId && audio.FieldDefinitionId == stored.FieldDefinitionId, cancellationToken);
+        if (current is not null)
+        {
+            db.DroppedFieldImageKeys.Add(current.ObjectKey);
+            db.EntityFieldAudios.Remove(current);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        db.EntityFieldAudios.Add(stored);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     /// <summary>The owner of a live entry of this universe that has an unarchived Audio field applying to its type, or null.</summary>
     private static async Task<string?> FindOwnerAsync(
         LorEvolveDbContext db,

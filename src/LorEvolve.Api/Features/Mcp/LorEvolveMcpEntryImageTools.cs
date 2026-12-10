@@ -28,7 +28,7 @@ public sealed record McpFileInput(
 /// HTTPS, from an allowed host only, never following a redirect and never to a private address; the link is not kept.</para>
 /// </summary>
 [McpServerToolType]
-public sealed class LorEvolveMcpEntryImageTools(
+public sealed partial class LorEvolveMcpEntryImageTools(
     LorEvolveDbContext db,
     McpCaller caller,
     McpSite site,
@@ -47,7 +47,7 @@ public sealed class LorEvolveMcpEntryImageTools(
     /// <summary>Hosts a file link may point at, unless configuration names others. ChatGPT serves conversation files here.</summary>
     public static readonly string[] DefaultDownloadHosts = ["oaiusercontent.com"];
 
-    public static readonly string[] ProposeGated = [ProposeImageTool];
+    public static readonly string[] ProposeGated = [ProposeImageTool, ProposeAudioTool];
 
     [McpServerTool(Name = ProposeImageTool, Title = "Propose a picture for an entry", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [McpMeta("openai/fileParams", JsonValue = """["image_file"]""")]
@@ -287,8 +287,11 @@ public sealed class LorEvolveMcpEntryImageTools(
             : (null, "image_base64 isn't valid base64. Nothing was staged.");
     }
 
-    private async Task<(MemoryStream? Bytes, string? Problem)> DownloadAsync(McpFileInput file, CancellationToken cancellationToken)
+    /// <summary>Fetches a file link once; <paramref name="limit"/> and <paramref name="tooLarge"/> default to a picture's.</summary>
+    private async Task<(MemoryStream? Bytes, string? Problem)> DownloadAsync(
+        McpFileInput file, CancellationToken cancellationToken, long limit = ImagePreparation.MaxUploadBytes, string? tooLarge = null)
     {
+        tooLarge ??= TooLarge;
         if (!Uri.TryCreate(file.DownloadUrl, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps || !IsAllowedHost(url.Host))
         {
             return (null, "That file link isn't one LorEvolve may download from. Nothing was staged.");
@@ -302,9 +305,9 @@ public sealed class LorEvolveMcpEntryImageTools(
                 return (null, "The file link didn't give a file. It may have expired; try the file again. Nothing was staged.");
             }
 
-            if (response.Content.Headers.ContentLength > ImagePreparation.MaxUploadBytes)
+            if (response.Content.Headers.ContentLength > limit)
             {
-                return (null, TooLarge);
+                return (null, tooLarge);
             }
 
             await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -313,10 +316,10 @@ public sealed class LorEvolveMcpEntryImageTools(
             int read;
             while ((read = await body.ReadAsync(chunk, cancellationToken)) > 0)
             {
-                if (bytes.Length + read > ImagePreparation.MaxUploadBytes)
+                if (bytes.Length + read > limit)
                 {
                     await bytes.DisposeAsync();
-                    return (null, TooLarge);
+                    return (null, tooLarge);
                 }
 
                 bytes.Write(chunk, 0, read);

@@ -75,7 +75,7 @@ before proposing against them, which is the only read of them MCP offers.
 | Maps and their pins | `maps` | `list_maps`, `search_map_locations`, `get_map_location`, `measure_map_distance` | `read-only-by-design` |
 | A map's picture | `maps/image` | `media-bytes` | `media-bytes` |
 | An entry's image field pictures | `entities/field-images` | `list_lore_images`, `get_lore_image` | `media-bytes` |
-| An entry's audio field tracks | `entities/field-audio` | `list_entry_audio`, `get_entry_audio` | `media-bytes` |
+| An entry's audio field tracks | `entities/field-audio` | `list_entry_audio`, `get_entry_audio` | `Media`, `propose_entry_audio` |
 | Collaborators | `collaborators` | `person-only` | `person-only` |
 | Invitations | `invitations` | `person-only` | `person-only` |
 | Lore references | `lore-references` | `get_lore_entry` | `read-only-by-design` |
@@ -164,6 +164,7 @@ A status is `implemented`, `in progress` (work open on a branch) or `missing`. N
 | `get_change_options` | What the person's role may propose, and the universe's real ids to propose against. | implemented | |
 | `propose_changes` | Stages changes for a person to review in LorEvolve; never applies them. | implemented | |
 | `propose_entry_image` | Stages one picture change for a lore or project entry with the file itself, held on R2 until approved. | implemented | Since #441. Base64, or a ChatGPT file link fetched once from an allowed host over HTTPS. |
+| `propose_entry_audio` | Stages one MP3 for an entry's Audio field, with the file when the person uploaded it in the conversation, held on R2 until approved. | implemented | A `Media` change naming the field; without a file the person uploads the MP3 on the review page. |
 | `get_change_proposal` | Reads back a proposal this connection staged and what became of each change. | implemented | |
 | `propose_changes` `lore_entry` | Create, update or remove (to the Trash) a lore entry. | implemented | |
 | `propose_changes` `article` | Rewrite or add to an entry's article. | implemented | No remove: empty it instead. |

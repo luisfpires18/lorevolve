@@ -54,7 +54,18 @@ export function MediaChange({
 
   return (
     <div className="aichangeitem__media" data-testid="ai-change-media">
-      {media.uploaded && media.uploadedAt ? (
+      {media.isAudio && media.uploaded && media.uploadedAt ? (
+        <figure className="aichangeitem__picture">
+          <audio
+            controls
+            preload="none"
+            src={mediaPreviewPath(universeId, proposal.proposal.id, change.id, media.uploadedAt)}
+            aria-label={t('review.aiChange.media.audioAlt', { title: change.title })}
+            data-testid="ai-change-media-audio"
+          />
+          <figcaption>{media.fileName ?? t('review.aiChange.media.fallbackName')}</figcaption>
+        </figure>
+      ) : media.uploaded && media.uploadedAt ? (
         <figure className="aichangeitem__picture">
           <img
             src={mediaPreviewPath(universeId, proposal.proposal.id, change.id, media.uploadedAt)}
@@ -72,7 +83,7 @@ export function MediaChange({
         </figure>
       ) : (
         <QuietNote className="aichangeitem__deps" wrap>
-          {t('review.aiChange.media.none')}
+          {media.isAudio ? t('review.aiChange.media.noneAudio') : t('review.aiChange.media.none')}
         </QuietNote>
       )}
       {waiting ? (
@@ -87,7 +98,7 @@ export function MediaChange({
               id={control.id}
               className="field__input"
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept={media.isAudio ? 'audio/mpeg,.mp3' : 'image/png,image/jpeg,image/webp'}
               disabled={busy}
               onChange={(event) => void upload(event.target.files?.[0])}
               data-testid="ai-change-media-file"

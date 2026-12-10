@@ -134,6 +134,8 @@ export interface ChangeMedia {
   height: number | null
   byteSize: number | null
   uploadedAt: string | null
+  /** An MP3 for an Audio field rather than a picture. */
+  isAudio?: boolean
 }
 
 export interface Proposal {

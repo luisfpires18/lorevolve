@@ -152,10 +152,10 @@ internal static partial class AiChangeViews
                 resolvers.GetValueOrDefault(row.Id),
                 row.ResolvedAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null,
                 row.ResolutionNote,
-                work.Proposed is not MediaValues ? null
+                work.Proposed is not MediaValues proposedMedia ? null
                     : staged.TryGetValue(work.OperationId, out var file)
-                        ? new AiChangeMediaInfo(true, file.FileName, file.ContentType, file.Width, file.Height, file.ByteSize, DateTime.SpecifyKind(file.UploadedAt, DateTimeKind.Utc))
-                        : new AiChangeMediaInfo(false, null, null, null, null, null, null)));
+                        ? new AiChangeMediaInfo(true, file.FileName, file.ContentType, file.Width, file.Height, file.ByteSize, DateTime.SpecifyKind(file.UploadedAt, DateTimeKind.Utc), proposedMedia.IsAudio)
+                        : new AiChangeMediaInfo(false, null, null, null, null, null, null, proposedMedia.IsAudio)));
         }
 
         return new AiChangeProposalResponse(
@@ -425,10 +425,15 @@ internal static partial class AiChangeViews
             {
                 if (media.Note is { } note)
                 {
-                    lines.Add(new AiChangeLine("Picture of", null, note));
+                    lines.Add(new AiChangeLine(media.IsAudio ? "Track" : "Picture of", null, note));
                 }
 
                 var entry = names.Entry(media.EntryRef is { } entryRef ? new AiRef(null, entryRef) : AiRef.To(media.EntityId));
+                if (media.FieldId is { } field)
+                {
+                    return ($"Add an MP3 to {entry}'s {names.Field(field)}", lines);
+                }
+
                 return (media.AppearanceId is { } look
                     ? $"Add a picture to {entry}'s appearance {names.Appearance(look)}"
                     : $"Add a profile picture to {entry}", lines);
