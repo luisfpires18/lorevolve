@@ -129,6 +129,60 @@ public sealed class McpEntryImageToolTests(McpProjectEntityFixture fixture) : IC
         Assert.Contains(change.Issues, issue => issue.Code == AiChangeCodes.AwaitingUpload);
     }
 
+    [Fact]
+    public async Task An_MP3_change_is_staged_for_an_audio_field_uploaded_on_review_and_attached_on_approval()
+    {
+        var level = await McpProjectEntityFixture.PostJson<ProjectEntityTypeResponse>(
+            _f.World.Owner, $"/api/projects/{_f.Project}/entity-types", new ProjectEntityTypeRequest("Arena", null, null, null));
+        var theme = (await McpProjectEntityFixture.PostJson<ProjectEntityTypeResponse>(
+                _f.World.Owner, $"/api/projects/{_f.Project}/entity-types/{level.Id}/fields", new ProjectEntityFieldRequest("Battleground Theme", EntityFieldKind.Audio)))
+            .Fields.Single(field => field.Name == "Battleground Theme").Id;
+        var arena = (await McpProjectEntityFixture.PostJson<EntityDetail>(
+            _f.World.Owner, $"/api/projects/{_f.Project}/entities", new ProjectEntityRequest(level.Id, "Sand Pit", null))).Id;
+        Assert.Contains(LorEvolveMcpEntryImageTools.ProposeAudioTool, await ToolsAsync(_f.Proposer));
+        Assert.DoesNotContain(LorEvolveMcpEntryImageTools.ProposeAudioTool, await ToolsAsync(_f.Viewer));
+
+        var body = Body(await CallAsync(_f.Proposer, new { entry = arena.ToString(), field = theme.ToString(), note = "Drums" }, LorEvolveMcpEntryImageTools.ProposeAudioTool));
+        Assert.False(body.GetProperty("uploaded").GetBoolean(), body.ToString());
+        Assert.Contains("/ai-changes/", body.GetProperty("reviewUrl").GetString());
+        var proposalId = body.GetProperty("proposalId").GetGuid();
+        var change = (await Read(_f.World.Owner, _f.World.U, proposalId)).Operations.Single();
+        Assert.True(change.Media!.IsAudio);
+        Assert.Contains(change.Issues, issue => issue.Code == AiChangeCodes.AwaitingUpload);
+
+        using (var form = new MultipartFormDataContent())
+        {
+            var file = new ByteArrayContent([(byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0, 0, 0, 0xFF, 0xFB, 0x90, 0x00]);
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/mpeg");
+            form.Add(file, "file", "drums.mp3");
+            var uploaded = await _f.World.Owner.PutAsync($"{AiChangeTestClient.Path(_f.World.U, proposalId)}/operations/{change.Id}/media", form);
+            Assert.True(uploaded.IsSuccessStatusCode, await uploaded.Content.ReadAsStringAsync());
+        }
+
+        await ApproveAll(_f.World.Owner, _f.World.U, proposalId);
+        await WithDb(_f.Api, async db =>
+        {
+            var track = await db.EntityFieldAudios.AsNoTracking().SingleAsync(candidate => candidate.EntityId == arena && candidate.FieldDefinitionId == theme);
+            Assert.True(_f.Api.Media.Contains(track.ObjectKey));
+            Assert.False(await db.AiChangeMedia.AnyAsync(row => row.OperationId == change.Id));
+        });
+    }
+
+    [Fact]
+    public async Task An_MP3_for_a_field_that_is_not_audio_or_from_a_read_only_role_stages_nothing()
+    {
+        var entry = _f.Shoreward.ToString();
+        var before = await ProposalsAsync();
+        const string tool = LorEvolveMcpEntryImageTools.ProposeAudioTool;
+
+        Assert.Equal("not_found", Error(await CallAsync(_f.Proposer, new { entry, field = Guid.NewGuid().ToString() }, tool)));
+        Assert.Equal("not_found", Error(await CallAsync(_f.Proposer, new { entry = Guid.NewGuid().ToString(), field = Guid.NewGuid().ToString() }, tool)));
+        Assert.Equal("invalid_input", Error(await CallAsync(_f.Proposer, new { entry, field = "theme" }, tool)));
+        Assert.Equal("not_allowed", Error(await CallAsync(_f.Viewer, new { entry, field = Guid.NewGuid().ToString() }, tool)));
+
+        Assert.Equal(before, await ProposalsAsync());
+    }
+
     [Theory]
     [InlineData("Wolf", ".png", "wolf.png")]
     [InlineData("  Grey  Wolf, Alpha!  ", "webp", "grey-wolf-alpha.webp")]
