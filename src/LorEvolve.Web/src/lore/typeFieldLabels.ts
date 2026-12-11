@@ -36,9 +36,11 @@ export function typeFieldLabels({
       FIELD_KIND_LABELS[field.kind],
       field.kind === FieldKind.Image
         ? FIELD_IMAGE_SHAPE_LABELS[field.imageShape ?? FieldImageShape.Free]
-        : field.isRequired
-          ? t('entityTypes.fields.required')
-          : t('entityTypes.fields.optional'),
+        : field.kind === FieldKind.Audio
+          ? t('entityTypes.fields.optional')
+          : field.isRequired
+            ? t('entityTypes.fields.required')
+            : t('entityTypes.fields.optional'),
     ]
     if (field.kind === FieldKind.EntityReference) {
       parts.push(t('entityTypes.fields.linksTo', { target: targetLabel(field) }))

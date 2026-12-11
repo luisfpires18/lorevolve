@@ -11,6 +11,7 @@ export const FieldKind = {
   MultiSelect: 6,
   EntityReference: 7,
   Image: 8,
+  Audio: 9,
 } as const
 
 export type FieldKindValue = (typeof FieldKind)[keyof typeof FieldKind]
@@ -42,6 +43,9 @@ export const FIELD_KIND_LABELS: Record<FieldKindValue, string> = {
   },
   get [FieldKind.Image]() {
     return t('entityTypes.kind.image')
+  },
+  get [FieldKind.Audio]() {
+    return t('entityTypes.kind.audio')
   },
 }
 

@@ -438,6 +438,7 @@ internal static class AiChangeCatalog
         EntityFieldKind.Select => "one_choice (optionIds, one)",
         EntityFieldKind.MultiSelect => "choices (optionIds)",
         EntityFieldKind.Image => "image (read only: uploaded in LorEvolve, never set by a change)",
+        EntityFieldKind.Audio => "audio (read only: an MP3 uploaded in LorEvolve, never set by a change)",
         _ => "link (entry)",
     };
 

@@ -1,3 +1,4 @@
+using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.Progression;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,9 +41,21 @@ internal sealed partial class AiChangeChecker
         }
 
         var alongside = works.Where(other => other != work && other.IsPending && other.Proposed is MediaValues same
-            && same.EntityId == media.EntityId && same.AppearanceId == media.AppearanceId && other.Sequence < work.Sequence);
+            && same.EntityId == media.EntityId && same.AppearanceId == media.AppearanceId && same.FieldId == media.FieldId && other.Sequence < work.Sequence);
 
-        if (media.AppearanceId is not { } appearanceId)
+        if (media.FieldId is { } fieldId)
+        {
+            // An MP3 replaces the field's track on approval, as an upload replaces it.
+            if (!await EntityFieldAudioEndpoints.IsAudioFieldOfAsync(db, universeId, media.EntityId, fieldId, cancellationToken))
+            {
+                work.Problem(AiChangeCodes.NotFound, "That field isn't an Audio field of this entry's type.", "field");
+            }
+            else if (alongside.Any())
+            {
+                work.Problem(AiChangeCodes.Duplicate, "Another change in this proposal already gives this field its MP3.", "field");
+            }
+        }
+        else if (media.AppearanceId is not { } appearanceId)
         {
             // A profile picture already there is replaced on approval (#445), as a manual upload replaces it.
             if (alongside.Any())
@@ -73,7 +86,12 @@ internal sealed partial class AiChangeChecker
     {
         if (work.OperationId == Guid.Empty || !await db.AiChangeMedia.AsNoTracking().AnyAsync(row => row.OperationId == work.OperationId, cancellationToken))
         {
-            work.Problem(AiChangeCodes.AwaitingUpload, "Waiting for the picture: upload it here, in LorEvolve, before approving.", "file");
+            work.Problem(
+                AiChangeCodes.AwaitingUpload,
+                work.Proposed is MediaValues { IsAudio: true }
+                    ? "Waiting for the MP3: upload it here, in LorEvolve, before approving."
+                    : "Waiting for the picture: upload it here, in LorEvolve, before approving.",
+                "file");
         }
     }
 }

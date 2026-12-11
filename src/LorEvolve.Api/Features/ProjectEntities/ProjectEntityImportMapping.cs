@@ -51,14 +51,14 @@ internal static class ProjectEntityImportMapping
             var from = first.FieldDefinition!;
 
             // A picture is never a value (Issue #238); it has its own upload and is not imported.
-            var target = from.Kind == EntityFieldKind.Image
+            var target = from.Kind is EntityFieldKind.Image or EntityFieldKind.Audio
                 ? null
                 : targets.FirstOrDefault(candidate => candidate.Kind == from.Kind
                     && string.Equals(candidate.Name, from.Name, StringComparison.OrdinalIgnoreCase));
 
             if (target is null)
             {
-                if (from.Kind != EntityFieldKind.Image)
+                if (from.Kind is not (EntityFieldKind.Image or EntityFieldKind.Audio))
                 {
                     skipped.Add(from.Name);
                 }

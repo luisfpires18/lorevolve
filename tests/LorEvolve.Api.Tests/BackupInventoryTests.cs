@@ -34,6 +34,7 @@ public sealed class BackupInventoryTests
         "EntityArticleRevisions",
         "EntityImages",
         "EntityFieldImages",
+        "EntityFieldAudios",
         "EntityPrivateNotes",
         "EntityRevisions",
         "EntityRevisionAliases",

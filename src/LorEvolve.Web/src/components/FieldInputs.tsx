@@ -7,6 +7,7 @@ import { FieldKind, isYearMeaning } from '../lore/fieldKinds'
 import type { FieldDefinition } from '../lore/typeDefinitions'
 import { Field } from './Field'
 import { FieldImageInput, type PendingFieldImage } from './FieldImageInput'
+import { FieldAudioInput, type FieldAudioBinding } from './FieldAudioInput'
 import { EntityPicker, type EntityChoice, type QuickCreateOptions } from './EntityPicker'
 
 /** What an Image field needs beyond a value: the entry it belongs to, and its picture, stored or held until the entry exists. */
@@ -47,6 +48,9 @@ interface FieldInputProps {
   /** Where an Image field keeps its picture. An Image field is not offered without it. */
   image?: FieldImageBinding
 
+  /** Where an Audio field keeps its track. An Audio field is not offered without it. */
+  audio?: FieldAudioBinding
+
   /** What the API refused about this field, drawn under its control and named by it. */
   error?: string
 }
@@ -65,6 +69,7 @@ export function FieldInput({
   onChange,
   quickCreate = null,
   image,
+  audio,
   error,
 }: FieldInputProps) {
   const { t } = useI18n()
@@ -113,6 +118,18 @@ export function FieldInput({
         onChanged={image.onChanged}
         disabled={image.disabled ?? false}
         disabledHint={image.disabledHint}
+      />
+    ) : null
+  }
+
+  // A track, like a picture, is its own write.
+  if (definition.kind === FieldKind.Audio) {
+    return audio ? (
+      <FieldAudioInput
+        universeId={universeId}
+        fieldId={definition.id}
+        name={definition.name}
+        {...audio}
       />
     ) : null
   }

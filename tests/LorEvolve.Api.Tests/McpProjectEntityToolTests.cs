@@ -182,6 +182,51 @@ public sealed class McpProjectEntityToolTests(McpProjectEntityFixture fixture) :
         Assert.Equal("Sketch", sketchFetched.GetProperty("field").GetProperty("name").GetString());
     }
 
+    [Fact]
+    public async Task A_game_entry_lists_its_audio_tracks_and_get_entry_audio_hands_one_over_as_audio()
+    {
+        var project = await McpProjectEntityFixture.NewProjectAsync(W.Owner, "Scored levels", kind: 1, universeId: W.U);
+        var level = await McpProjectEntityFixture.PostJson<ProjectEntityTypeResponse>(W.Owner, $"/api/projects/{project}/entity-types", new ProjectEntityTypeRequest("Level", null, null, null));
+        var theme = (await McpProjectEntityFixture.PostJson<ProjectEntityTypeResponse>(
+                W.Owner,
+                $"/api/projects/{project}/entity-types/{level.Id}/fields",
+                new ProjectEntityFieldRequest("Main Menu Theme", EntityFieldKind.Audio)))
+            .Fields.Single(field => field.Name == "Main Menu Theme").Id;
+        var entry = await McpProjectEntityFixture.PostJson<EntityDetail>(W.Owner, $"/api/projects/{project}/entities", new ProjectEntityRequest(level.Id, "Overworld", null));
+        byte[] mp3 = [(byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0, 0, 0, 0xFF, 0xFB, 0x90, 0x00];
+
+        using (var form = new MultipartFormDataContent())
+        {
+            var file = new ByteArrayContent(mp3);
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/mpeg");
+            form.Add(file, "file", "menu.mp3");
+            var put = await W.Owner.PutAsync($"/api/universes/{W.U}/entities/{entry.Id}/field-audio/{theme}", form);
+            Assert.True(put.IsSuccessStatusCode, await put.Content.ReadAsStringAsync());
+        }
+
+        await using var client = await SdkClient(Api, W.U, fixture.Viewer.AccessToken);
+
+        var listed = await Call(client, LorEvolveMcpAudioTools.ListTool, new() { ["entry"] = entry.Id.ToString() });
+        var track = Assert.Single(listed.GetProperty("tracks").EnumerateArray());
+        Assert.Equal("Main Menu Theme", track.GetProperty("field").GetString());
+        Assert.Equal("menu.mp3", track.GetProperty("fileName").GetString());
+
+        var result = await client.CallToolAsync(
+            LorEvolveMcpAudioTools.GetTool,
+            new Dictionary<string, object?> { ["entry"] = entry.Id.ToString(), ["field"] = theme.ToString() });
+        Assert.False(result.IsError ?? false, Text(result));
+        var audio = Assert.Single(result.Content.OfType<AudioContentBlock>());
+        Assert.Equal("audio/mpeg", audio.MimeType);
+        Assert.Equal(mp3, audio.DecodedData.ToArray());
+
+        // A field the entry holds no track in is not found.
+        Assert.Equal("not_found", (await Failing(client, LorEvolveMcpAudioTools.GetTool, new()
+        {
+            ["entry"] = entry.Id.ToString(),
+            ["field"] = Guid.NewGuid().ToString(),
+        })).GetProperty("error").GetString());
+    }
+
     /// <summary>get_lore_image's answer: the picture as an image block, and its metadata read back.</summary>
     private static async Task<JsonElement> Fetch(McpClient client, Guid entry, Guid image)
     {

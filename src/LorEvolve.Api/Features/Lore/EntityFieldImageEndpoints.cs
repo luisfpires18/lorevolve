@@ -81,13 +81,21 @@ public static partial class EntityFieldImageEndpoints
             .Where(image => image.EntityId == entityId && !lineage.Contains(image.FieldDefinition!.EntityTypeId));
 
         var keys = await gone.Select(image => new { image.OriginalKey, image.CropKey }).ToListAsync(cancellationToken);
-        if (keys.Count == 0)
+        if (keys.Count > 0)
         {
-            return;
+            await gone.ExecuteDeleteAsync(cancellationToken);
+            db.DroppedFieldImageKeys.AddRange(keys.SelectMany(key => new[] { key.OriginalKey, key.CropKey }));
         }
 
-        await gone.ExecuteDeleteAsync(cancellationToken);
-        db.DroppedFieldImageKeys.AddRange(keys.SelectMany(key => new[] { key.OriginalKey, key.CropKey }));
+        // Audio fields' tracks go the same way, swept by the same list.
+        var goneTracks = db.EntityFieldAudios
+            .Where(audio => audio.EntityId == entityId && !lineage.Contains(audio.FieldDefinition!.EntityTypeId));
+        var trackKeys = await goneTracks.Select(audio => audio.ObjectKey).ToListAsync(cancellationToken);
+        if (trackKeys.Count > 0)
+        {
+            await goneTracks.ExecuteDeleteAsync(cancellationToken);
+            db.DroppedFieldImageKeys.AddRange(trackKeys);
+        }
     }
 
     /// <summary>
@@ -124,6 +132,11 @@ public static partial class EntityFieldImageEndpoints
             .SelectMany(key => new[] { key.OriginalKey, key.ThumbnailKey, key.DisplayKey })
             .OfType<string>());
 
+        named.UnionWith(await db.EntityFieldAudios.AsNoTracking()
+            .Where(audio => dropped.Contains(audio.ObjectKey))
+            .Select(audio => audio.ObjectKey)
+            .ToListAsync(cancellationToken));
+
         await MediaObjectWrites.SweepAsync(
             store,
             loggerFactory.CreateLogger(LoggerName),
@@ -133,15 +146,18 @@ public static partial class EntityFieldImageEndpoints
     /// <summary>Deletes every picture of a field that is being deleted and answers their keys, to sweep after the commit.</summary>
     internal static async Task<string[]> DropFieldAsync(LorEvolveDbContext db, Guid fieldId, CancellationToken cancellationToken)
     {
+        // An audio field's tracks too: every field-file a deleted field held.
+        var tracks = await EntityFieldAudioEndpoints.DropFieldAsync(db, fieldId, cancellationToken);
+
         var pictures = db.EntityFieldImages.Where(image => image.FieldDefinitionId == fieldId);
         var keys = await pictures.Select(image => new { image.OriginalKey, image.CropKey }).ToListAsync(cancellationToken);
         if (keys.Count == 0)
         {
-            return [];
+            return tracks;
         }
 
         await pictures.ExecuteDeleteAsync(cancellationToken);
-        return [.. keys.SelectMany(key => new[] { key.OriginalKey, key.CropKey })];
+        return [.. keys.SelectMany(key => new[] { key.OriginalKey, key.CropKey }), .. tracks];
     }
 
     /// <summary>A live entry of this universe (Lore or project) and an unarchived Image field that applies to its type.</summary>

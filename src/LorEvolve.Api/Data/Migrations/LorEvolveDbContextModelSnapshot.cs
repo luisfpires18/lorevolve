@@ -1272,6 +1272,44 @@ namespace LorEvolve.Api.Data.Migrations
                     b.ToTable("EntityArticleRevisions", (string)null);
                 });
 
+            modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityFieldAudio", b =>
+                {
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FieldDefinitionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ByteSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("EntityId", "FieldDefinitionId");
+
+                    b.HasIndex("FieldDefinitionId");
+
+                    b.ToTable("EntityFieldAudios", (string)null);
+                });
+
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityFieldDefinition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5714,6 +5752,25 @@ namespace LorEvolve.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Entity");
+                });
+
+            modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityFieldAudio", b =>
+                {
+                    b.HasOne("LorEvolve.Api.Features.Lore.LoreEntity", "Entity")
+                        .WithMany()
+                        .HasForeignKey("EntityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LorEvolve.Api.Features.Lore.EntityFieldDefinition", "FieldDefinition")
+                        .WithMany()
+                        .HasForeignKey("FieldDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Entity");
+
+                    b.Navigation("FieldDefinition");
                 });
 
             modelBuilder.Entity("LorEvolve.Api.Features.Lore.EntityFieldDefinition", b =>

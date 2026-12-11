@@ -199,7 +199,11 @@ public static partial class AccountStorage
     private static IQueryable<long> FieldImageBytes(LorEvolveDbContext db, string ownerId) =>
         db.EntityFieldImages.IgnoreQueryFilters()
             .Where(image => image.Entity!.Universe!.OwnerId == ownerId)
-            .Select(image => image.ByteSize);
+            .Select(image => image.ByteSize)
+            // An audio field's tracks count in the same category.
+            .Concat(db.EntityFieldAudios.IgnoreQueryFilters()
+                .Where(audio => audio.Entity!.Universe!.OwnerId == ownerId)
+                .Select(audio => audio.ByteSize));
 
     /// <summary>The originals of every comic page's and panel's picture in those universes (#295).</summary>
     internal static IQueryable<long> NodeImageBytes(LorEvolveDbContext db, string ownerId) =>

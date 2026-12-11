@@ -144,6 +144,9 @@ internal static class TrashTypeRestore
         var dropped = db.EntityFieldImages.Where(image => image.EntityId == entityId && plan.DropPictures.Contains(image.FieldDefinitionId));
         db.DroppedFieldImageKeys.AddRange((await dropped.Select(image => new[] { image.OriginalKey, image.CropKey }).ToListAsync(cancellationToken)).SelectMany(keys => keys));
         await dropped.ExecuteDeleteAsync(cancellationToken);
+        var droppedTracks = db.EntityFieldAudios.Where(audio => audio.EntityId == entityId && plan.DropPictures.Contains(audio.FieldDefinitionId));
+        db.DroppedFieldImageKeys.AddRange(await droppedTracks.Select(audio => audio.ObjectKey).ToListAsync(cancellationToken));
+        await droppedTracks.ExecuteDeleteAsync(cancellationToken);
 
         if (plan.Repoint.Count == 0)
         {
@@ -159,9 +162,19 @@ internal static class TrashTypeRestore
             return copy;
         }).ToList();
 
+        var movingTracks = await db.EntityFieldAudios.Where(audio => audio.EntityId == entityId && from.Contains(audio.FieldDefinitionId)).ToListAsync(cancellationToken);
+        var trackCopies = movingTracks.Select(audio =>
+        {
+            var copy = (EntityFieldAudio)db.Entry(audio).CurrentValues.ToObject();
+            copy.FieldDefinitionId = plan.Repoint.Single(pair => pair.From == audio.FieldDefinitionId).To;
+            return copy;
+        }).ToList();
+
         db.EntityFieldImages.RemoveRange(moving);
+        db.EntityFieldAudios.RemoveRange(movingTracks);
         await db.SaveChangesAsync(cancellationToken);
         db.EntityFieldImages.AddRange(copies);
+        db.EntityFieldAudios.AddRange(trackCopies);
         await db.SaveChangesAsync(cancellationToken);
     }
 

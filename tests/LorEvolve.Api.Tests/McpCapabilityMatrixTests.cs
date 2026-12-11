@@ -84,6 +84,7 @@ public sealed class McpCapabilityMatrixTests(LorEvolveApiFactory factory) : ICla
         Mapped("An entry's progression", ["entities/progression"], ["get_lore_entry"], ["Progression"]),
         Mapped("An entry's pictures", ["entities/image", "entities/appearances"], ["list_lore_images", "get_lore_image"], ["Media", "propose_entry_image"]),
         new("An entry's image field pictures", ["entities/field-images"], ["list_lore_images", "get_lore_image"], "", [], Why.MediaBytes),
+        Mapped("An entry's audio field tracks", ["entities/field-audio"], ["list_entry_audio", "get_entry_audio"], ["Media", "propose_entry_audio"]),
         Excepted("An entry's history", ["entities/revisions"], Why.LiveOnly),
         new("An entry's private note", ["entities/private-note"], [], Why.PersonOnly, ["add_private_note"], ""),
         ReadOnly("An entry's map pins", ["entities/map-pins"], ["get_map_location"]),
@@ -236,7 +237,7 @@ public sealed class McpCapabilityMatrixTests(LorEvolveApiFactory factory) : ICla
 
         Nothing("Tools the server offers that the matrix does not map", [.. offered.Except(mapped).Order(StringComparer.Ordinal)]);
         Nothing("Names the matrix maps that the server does not offer", [.. mapped.Except(offered).Order(StringComparer.Ordinal)]);
-        Assert.Equal(39, offered.Count);
+        Assert.Equal(42, offered.Count);
     }
 
     [Fact]

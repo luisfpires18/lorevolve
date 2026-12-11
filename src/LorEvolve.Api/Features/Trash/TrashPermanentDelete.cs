@@ -386,6 +386,12 @@ internal static class TrashPermanentDelete
                     .ToListAsync(cancellationToken))
                 .SelectMany(image => new[] { image.OriginalKey, image.CropKey })];
 
+            // An audio field's tracks too.
+            objectKeys = [.. objectKeys, .. (await db.EntityFieldAudios
+                .Where(audio => entries.Contains(audio.EntityId))
+                .Select(audio => audio.ObjectKey)
+                .ToListAsync(cancellationToken))];
+
             var relationshipIds = await db.Relationships
                 .Where(relationship => entries.Contains(relationship.SourceEntityId) || entries.Contains(relationship.TargetEntityId))
                 .Select(relationship => relationship.Id)

@@ -18,7 +18,8 @@ public sealed record AiImageInput(
     [property: Description("The entry's id, for an entry that exists. Give this or entryRef.")] Guid? Entry = null,
     [property: Description("An appearance of that entry, by id from get_change_options with loreId. Leave it out for the entry's profile picture. Not with entryRef.")] Guid? Appearance = null,
     [property: Description("What picture the person should upload, in a short line, such as \"Bilbo at Bag End\".")] string? Note = null,
-    [property: Description("For an entry this proposal creates: the id of its lore_entry or project_entry create change. The entry and its profile picture are approved together.")] string? EntryRef = null);
+    [property: Description("For an entry this proposal creates: the id of its lore_entry or project_entry create change. The entry and its profile picture are approved together.")] string? EntryRef = null,
+    [property: Description("An Audio field of that entry, by id: the change is then an MP3 for that field, such as a game level's \"Main Menu Theme\", not a picture. Not with appearance or entryRef.")] Guid? Field = null);
 
 /// <summary>
 /// Where a staged picture goes once approved: the entry's profile picture, or a picture of one of its appearances.
@@ -26,13 +27,17 @@ public sealed record AiImageInput(
 /// <paramref name="EntityId"/> that change's operation id, which is the id the entry is created with, so the held picture's
 /// keys are under the entry's own prefix before the entry exists.
 /// </summary>
-public sealed record MediaValues(Guid EntityId, Guid? AppearanceId, string? Note, string? EntryRef = null);
+public sealed record MediaValues(Guid EntityId, Guid? AppearanceId, string? Note, string? EntryRef = null, Guid? FieldId = null)
+{
+    /// <summary>An MP3 for one Audio field rather than a picture: held and attached by <see cref="EntityFieldAudioEndpoints"/>' rules.</summary>
+    public bool IsAudio => FieldId is not null;
+}
 
 /// <summary>
 /// A media change's file, as the review shows it: not uploaded yet, or uploaded - with its preview, read through LorEvolve's own
 /// route behind the session, never a storage URL.
 /// </summary>
-public sealed record AiChangeMediaInfo(bool Uploaded, string? FileName, string? ContentType, int? Width, int? Height, long? ByteSize, DateTime? UploadedAt);
+public sealed record AiChangeMediaInfo(bool Uploaded, string? FileName, string? ContentType, int? Width, int? Height, long? ByteSize, DateTime? UploadedAt, bool IsAudio = false);
 
 /// <summary>Why a picture was not held: the HTTP answer for the review page, and the same reason in words for MCP.</summary>
 internal sealed record MediaHoldRefusal(IResult Http, string Message);
@@ -123,7 +128,8 @@ public static partial class AiChangeMediaEndpoints
 
     public const string LoggerName = "LorEvolve.AiChangeMedia";
 
-    private const long RequestBodyCeiling = ImagePreparation.MaxUploadBytes * 2;
+    // An Audio field's MP3 is the larger file a media change may hold.
+    private const long RequestBodyCeiling = EntityFieldAudioEndpoints.MaxUploadBytes + 1024 * 1024;
 
     private const int InMemoryBodyThreshold = (int)ImagePreparation.MaxUploadBytes + 64 * 1024;
 
@@ -179,7 +185,12 @@ public static partial class AiChangeMediaEndpoints
 
         if (file is null || file.Length == 0)
         {
-            return Problems.Field(ImagePreparation.FileField, "Choose an image to upload.");
+            return Problems.Field(ImagePreparation.FileField, media.IsAudio ? "Choose an MP3 to upload." : "Choose an image to upload.");
+        }
+
+        if (media.IsAudio && file.Length > EntityFieldAudioEndpoints.MaxUploadBytes)
+        {
+            return Problems.Field(ImagePreparation.FileField, $"Audio must be {EntityFieldAudioEndpoints.MaxUploadBytes / (1024 * 1024)} MB or smaller.");
         }
 
         await using var upload = file.OpenReadStream();
@@ -187,10 +198,21 @@ public static partial class AiChangeMediaEndpoints
         await upload.CopyToAsync(bytes, cancellationToken);
         bytes.Position = 0;
 
-        var (prepared, rejection) = await ImagePreparation.PrepareAsync(bytes, bytes.Length, null, cancellationToken);
-        if (prepared is null)
+        PreparedImage? prepared = null;
+        if (media.IsAudio)
         {
-            return Problems.Field(rejection!.Field, rejection.Message);
+            if (!EntityFieldAudioEndpoints.LooksLikeMp3(bytes.GetBuffer().AsSpan(0, (int)Math.Min(bytes.Length, 4))))
+            {
+                return Problems.Field(ImagePreparation.FileField, "That file is not an MP3.");
+            }
+        }
+        else
+        {
+            (prepared, var rejection) = await ImagePreparation.PrepareAsync(bytes, bytes.Length, null, cancellationToken);
+            if (prepared is null)
+            {
+                return Problems.Field(rejection!.Field, rejection.Message);
+            }
         }
 
         var refusal = await HoldAsync(
@@ -208,6 +230,8 @@ public static partial class AiChangeMediaEndpoints
     /// Quarantines a checked picture for a pending media change: written to the store under its future keys with no
     /// transaction open, then recorded - replacing an earlier upload for the same change, whose objects are swept after
     /// the commit. Shared by the review page's upload and the MCP tool that hands a picture over (#441). Null when held.
+    /// An MP3 for an Audio field (<see cref="MediaValues.IsAudio"/>) has no <paramref name="prepared"/>: one object, under the
+    /// key its track will have, recorded with no size or crop; its thumbnail key is that same key.
     /// </summary>
     internal static async Task<MediaHoldRefusal?> HoldAsync(
         LorEvolveDbContext db,
@@ -221,7 +245,7 @@ public static partial class AiChangeMediaEndpoints
         UniverseRole role,
         MediaValues media,
         MemoryStream bytes,
-        PreparedImage prepared,
+        PreparedImage? prepared,
         string? fileName,
         CancellationToken cancellationToken)
     {
@@ -234,19 +258,28 @@ public static partial class AiChangeMediaEndpoints
 
         var assetId = Guid.NewGuid();
         var thumbnailId = Guid.NewGuid();
-        var (originalKey, thumbnailKey) = media.AppearanceId is { } appearanceId
-            ? (AppearanceImageKeys.Original(universeId, media.EntityId, appearanceId, assetId, prepared.Extension), AppearanceImageKeys.Thumbnail(universeId, media.EntityId, appearanceId, assetId))
-            : (EntityImageKeys.Original(universeId, media.EntityId, assetId, prepared.Extension), EntityImageKeys.Thumbnail(universeId, media.EntityId, assetId, thumbnailId));
+        var (originalKey, thumbnailKey) = media.FieldId is { } fieldId
+            ? (EntityFieldAudioEndpoints.KeyFor(universeId, media.EntityId, fieldId, assetId), EntityFieldAudioEndpoints.KeyFor(universeId, media.EntityId, fieldId, assetId))
+            : media.AppearanceId is { } appearanceId
+                ? (AppearanceImageKeys.Original(universeId, media.EntityId, appearanceId, assetId, prepared!.Extension), AppearanceImageKeys.Thumbnail(universeId, media.EntityId, appearanceId, assetId))
+                : (EntityImageKeys.Original(universeId, media.EntityId, assetId, prepared!.Extension), EntityImageKeys.Thumbnail(universeId, media.EntityId, assetId, thumbnailId));
 
         try
         {
             bytes.Position = 0;
-            using var thumbnail = new MemoryStream(prepared.Thumbnail, writable: false);
-            await MediaObjectWrites.PutAllAsync(
-                store,
-                cancellationToken,
-                new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                new PendingMediaObject(thumbnailKey, thumbnail, "image/webp"));
+            if (prepared is null)
+            {
+                await MediaObjectWrites.PutAllAsync(store, cancellationToken, new PendingMediaObject(originalKey, bytes, EntityFieldAudioEndpoints.ContentType));
+            }
+            else
+            {
+                using var thumbnail = new MemoryStream(prepared.Thumbnail, writable: false);
+                await MediaObjectWrites.PutAllAsync(
+                    store,
+                    cancellationToken,
+                    new PendingMediaObject(originalKey, bytes, prepared.ContentType),
+                    new PendingMediaObject(thumbnailKey, thumbnail, "image/webp"));
+            }
         }
         catch (MediaStorageUnavailableException exception)
         {
@@ -294,15 +327,15 @@ public static partial class AiChangeMediaEndpoints
                 ThumbnailId = thumbnailId,
                 OriginalKey = originalKey,
                 ThumbnailKey = thumbnailKey,
-                ContentType = prepared.ContentType,
+                ContentType = prepared?.ContentType ?? EntityFieldAudioEndpoints.ContentType,
                 FileName = fileName,
-                Width = prepared.Width,
-                Height = prepared.Height,
+                Width = prepared?.Width ?? 0,
+                Height = prepared?.Height ?? 0,
                 ByteSize = bytes.Length,
-                CropX = prepared.Crop.X,
-                CropY = prepared.Crop.Y,
-                CropWidth = prepared.Crop.Width,
-                CropHeight = prepared.Crop.Height,
+                CropX = prepared?.Crop.X ?? 0,
+                CropY = prepared?.Crop.Y ?? 0,
+                CropWidth = prepared?.Crop.Width ?? 0,
+                CropHeight = prepared?.Crop.Height ?? 0,
                 UploadedByUserId = userId,
                 UploadedAt = clock.GetUtcNow().UtcDateTime,
             });
@@ -369,7 +402,9 @@ public static partial class AiChangeMediaEndpoints
 
             context.Response.Headers.CacheControl = "private, no-store";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.Stream(stored.Content, thumbnail ? "image/webp" : media.ContentType);
+            // A held MP3 has no thumbnail: both routes serve the track itself.
+            var audio = media.ContentType.StartsWith("audio/", StringComparison.Ordinal);
+            return Results.Stream(stored.Content, thumbnail && !audio ? "image/webp" : media.ContentType);
         }
         catch (MediaStorageException exception)
         {

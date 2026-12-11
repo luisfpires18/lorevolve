@@ -243,7 +243,9 @@ public static partial class BackupRestoreEndpoints
                 var imageBytes = restorable.Images.Values.Sum(image => image.ByteSize)
                     + (restorable.AppearanceImages?.Values.Sum(image => image.ByteSize) ?? 0)
                     + (restorable.MapImages?.Values.Sum(image => image.ByteSize) ?? 0)
-                    + (restorable.FieldImages?.Values.Sum(image => image.ByteSize) ?? 0);
+                    + (restorable.FieldImages?.Values.Sum(image => image.ByteSize) ?? 0)
+                    + restorable.Payload.Entities.Sum(entity => entity.FieldAudios?.Sum(track => track.ByteSize) ?? 0)
+                    + (restorable.Payload.ProjectEntities ?? []).Sum(entry => entry.FieldAudios?.Sum(track => track.ByteSize) ?? 0);
                 StorageHold? hold = null;
 
                 if (imageBytes > 0)

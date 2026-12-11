@@ -87,7 +87,7 @@ test.describe('Types: Templates', () => {
     const add = row.locator('[data-testid^="template-field-add-"]')
     const dialog = page.getByTestId('field-dialog')
     await add.click()
-    await expect(dialog.getByTestId('field-kind').locator('option')).toHaveCount(8)
+    await expect(dialog.getByTestId('field-kind').locator('option')).toHaveCount(9)
     await expect(
       dialog.getByTestId('field-kind').locator('option', { hasText: 'Link to an entity' }),
     ).toHaveCount(0)

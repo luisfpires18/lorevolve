@@ -30,7 +30,7 @@ public sealed partial class WorldLogicBackupTests(LorEvolveApiFactory factory) :
     [Fact]
     public async Task The_format_is_at_the_world_logic_version()
     {
-        Assert.Equal(64, UniverseBackup.CurrentVersion);
+        Assert.Equal(65, UniverseBackup.CurrentVersion);
         Assert.Equal(UniverseBackup.CurrentVersion, LorEvolve.Api.Features.Restore.BackupFormatSupport.MaxVersion);
     }
 
@@ -65,7 +65,7 @@ public sealed partial class WorldLogicBackupTests(LorEvolveApiFactory factory) :
         var backup = await Backup(client, universe.Id);
         var payload = backup.Payload;
 
-        Assert.Equal(64, backup.FormatVersion);
+        Assert.Equal(65, backup.FormatVersion);
 
         var carriedSystem = Assert.Single(payload.LoreSystems!);
         Assert.Equal("Runeforging", carriedSystem.Name);

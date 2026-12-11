@@ -530,6 +530,11 @@ internal static class LaterSchema
     [
         "sqlite_autoindex_EntityFieldImages_1",
         "IX_EntityFieldImages_FieldDefinitionId",
+
+        // Audio fields (AddEntityFieldAudio, 2026-12-10): the same shape, a table of its own. Every helper that names the
+        // image fields comes after them too, so they are listed here.
+        "sqlite_autoindex_EntityFieldAudios_1",
+        "IX_EntityFieldAudios_FieldDefinitionId",
     ];
 
     /// <summary>

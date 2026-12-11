@@ -69,6 +69,11 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
                 .Where(image => image.Entity!.UniverseId == universeId)
                 .ToListAsync(cancellationToken))
             .ToLookup(image => image.EntityId);
+        // Every audio field's track, Lore and project entries alike.
+        var fieldAudios = (await db.EntityFieldAudios.AsNoTracking().IgnoreQueryFilters()
+                .Where(audio => audio.Entity!.UniverseId == universeId)
+                .ToListAsync(cancellationToken))
+            .ToLookup(audio => audio.EntityId);
         // Every comic page's and panel's picture (#295), originals only.
         var nodeImages = await db.ProjectNodeImages.AsNoTracking()
             .Where(image => image.Node!.Project!.UniverseId == universeId)
@@ -129,7 +134,7 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
             await EntityTypesAsync(universeId, cancellationToken),
             await TagsAsync(universeId, cancellationToken),
             [.. (await EntitiesAsync(universeId, images, revisions, cancellationToken))
-                .Select(entity => entity with { FieldImages = FieldImagesOf(entity.Id, fieldImages) })],
+                .Select(entity => entity with { FieldImages = FieldImagesOf(entity.Id, fieldImages), FieldAudios = FieldAudiosOf(entity.Id, fieldAudios) })],
             await RelationshipTypesAsync(universeId, cancellationToken),
             await RelationshipsAsync(universeId, cancellationToken),
             await TimelineAsync(universeId, cancellationToken),
@@ -147,7 +152,7 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
             [.. (await CreativeProjectsAsync(universeId, cancellationToken))
                 .Select(project => project with { Cover = CoverOf(projectCovers, project.Id, BackupArchive.ProjectCoverMediaPathFor) })],
             [.. (await ProjectEntriesAsync(universeId, revisions, cancellationToken))
-                .Select(entry => entry with { FieldImages = FieldImagesOf(entry.Id, fieldImages), Image = Image(images, entry.Id) })],
+                .Select(entry => entry with { FieldImages = FieldImagesOf(entry.Id, fieldImages), FieldAudios = FieldAudiosOf(entry.Id, fieldAudios), Image = Image(images, entry.Id) })],
             await ProjectSeasonsAsync(universeId, cancellationToken),
             await LoreSystemsAsync(universeId, cancellationToken),
             await SystemRulesAsync(universeId, cancellationToken),
@@ -184,6 +189,11 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
                         BackupArchive.FieldImageMediaPathFor(image.EntityId, image.FieldDefinitionId, image.ContentType),
                         image.OriginalKey,
                         image.ContentType)))
+                    .Concat(fieldAudios.SelectMany(held => held).Select(audio => new BackupMediaObject(
+                        audio.EntityId,
+                        BackupArchive.FieldAudioMediaPathFor(audio.EntityId, audio.FieldDefinitionId),
+                        audio.ObjectKey,
+                        audio.ContentType)))
                     .Concat(nodeImages.Values.Select(image => new BackupMediaObject(
                         null,
                         BackupArchive.NodeImageMediaPathFor(image.NodeId, image.ContentType),
@@ -243,6 +253,18 @@ public sealed partial class UniverseBackupBuilder(LorEvolveDbContext db)
                     image.ByteSize,
                     BackupArchive.FieldImageMediaPathFor(image.EntityId, image.FieldDefinitionId, image.ContentType),
                     new BackupImageCrop(image.CropX, image.CropY, image.CropWidth, image.CropHeight)))]
+            : null;
+
+    /// <summary>An entry's tracks in its audio fields, by field id, or null when it has none.</summary>
+    private static IReadOnlyList<BackupFieldAudio>? FieldAudiosOf(Guid entityId, ILookup<Guid, EntityFieldAudio> fieldAudios) =>
+        fieldAudios.Contains(entityId)
+            ? [.. fieldAudios[entityId]
+                .OrderBy(audio => audio.FieldDefinitionId)
+                .Select(audio => new BackupFieldAudio(
+                    audio.FieldDefinitionId,
+                    audio.FileName,
+                    audio.ByteSize,
+                    BackupArchive.FieldAudioMediaPathFor(audio.EntityId, audio.FieldDefinitionId)))]
             : null;
 
     /// <summary>

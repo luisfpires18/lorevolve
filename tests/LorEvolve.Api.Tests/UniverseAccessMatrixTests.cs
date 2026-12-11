@@ -148,6 +148,9 @@ public sealed partial class UniverseAccessMatrixTests(LorEvolveApiFactory factor
             new("upload field picture", Put, $"{e}/field-images/{any}", May.Edit, PngForm),
             new("recrop field picture", Put, $"{e}/field-images/{any}/crop", May.Edit, Json(new FieldImageCropRequest(any, null))),
             new("remove field picture", Delete, $"{e}/field-images/{any}", May.Edit),
+            new("track field audio", Get, $"{e}/field-audio/{any}/{any}", May.Read),
+            new("upload field audio", Put, $"{e}/field-audio/{any}", May.Edit, PngForm),
+            new("remove field audio", Delete, $"{e}/field-audio/{any}", May.Edit),
 
             new("article", Get, $"{e}/article", May.Read),
             new("save article", Put, $"{e}/article", May.Edit, Json(new EntityArticleRequest(ArticleTestClient.Doc("Changed."), null))),
@@ -487,7 +490,7 @@ public sealed partial class UniverseAccessMatrixTests(LorEvolveApiFactory factor
                 var response = await w.Client(who).SendAsync(call.Request(call.Path));
 
                 // A finding id is random: past the gate, a member is told it is not there - the same as the owner is.
-                var expected = call.Name is "type template" or "canon finding" or "world logic finding" or "semantic finding" or "ai change" or "map" or "map picture original" or "map picture display" or "field picture original" or "field picture crop" or "preview ai change picture" or "preview ai change original" or "ai change approval progress"
+                var expected = call.Name is "type template" or "canon finding" or "world logic finding" or "semantic finding" or "ai change" or "map" or "map picture original" or "map picture display" or "field picture original" or "field picture crop" or "track field audio" or "preview ai change picture" or "preview ai change original" or "ai change approval progress"
                     or "story cover original" or "story cover card"
                     ? HttpStatusCode.NotFound
                     : call.Name is "story cover" ? HttpStatusCode.NoContent : HttpStatusCode.OK;

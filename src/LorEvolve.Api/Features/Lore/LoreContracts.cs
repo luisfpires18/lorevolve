@@ -407,6 +407,13 @@ public sealed record FieldImageRef(
         image.FileName);
 }
 
+/// <summary>The MP3 an entry holds in one audio field: enough to build its stream URL and name it.</summary>
+public sealed record FieldAudioRef(Guid FieldId, Guid AssetId, string? FileName, long ByteSize)
+{
+    public static FieldAudioRef Of(EntityFieldAudio audio) =>
+        new(audio.FieldDefinitionId, audio.AssetId, audio.FileName, audio.ByteSize);
+}
+
 /// <summary>A new framing for an image field's picture; <paramref name="AssetId"/> as in <see cref="EntityThumbnailRequest"/>.</summary>
 public sealed record FieldImageCropRequest(Guid AssetId, EntityImageCrop? Crop);
 
@@ -463,7 +470,8 @@ public sealed record EntityDetail(
     bool HasProgression = false,
     IReadOnlyList<FieldImageRef>? FieldImages = null,
     // A project entry's link to its lore entry (#287), so an edit can send it back; always null for a lore entry.
-    Guid? CanonEntityId = null);
+    Guid? CanonEntityId = null,
+    IReadOnlyList<FieldAudioRef>? FieldAudios = null);
 
 public sealed record EntityPage(
     IReadOnlyList<EntitySummary> Items,

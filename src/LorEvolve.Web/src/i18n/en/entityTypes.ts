@@ -18,6 +18,7 @@ const entityTypes = {
     multiSelect: 'Choose several',
     entityReference: 'Link to an entity',
     image: 'Image',
+    audio: 'Audio (MP3)',
   },
   imageShape: {
     free: 'Free (keeps the picture shape)',
