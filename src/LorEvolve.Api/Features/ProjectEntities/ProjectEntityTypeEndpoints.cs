@@ -471,9 +471,12 @@ public static class ProjectEntityTypeEndpoints
             var moving = EntityTypeHierarchy.Branch(graph, typeId).ToList();
 
             if (lost.Count > 0
-                && await db.EntityFieldImages.IgnoreQueryFilters().AnyAsync(
+                && (await db.EntityFieldImages.IgnoreQueryFilters().AnyAsync(
                     image => lost.Contains(image.FieldDefinition!.EntityTypeId) && moving.Contains(image.Entity!.EntityTypeId),
-                    cancellationToken))
+                    cancellationToken)
+                || await db.EntityFieldAudios.IgnoreQueryFilters().AnyAsync(
+                    audio => lost.Contains(audio.FieldDefinition!.EntityTypeId) && moving.Contains(audio.Entity!.EntityTypeId),
+                    cancellationToken)))
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status409Conflict,
@@ -707,7 +710,8 @@ public static class ProjectEntityTypeEndpoints
         // The kind is locked once the field holds a value: reinterpreting a stored number as a date would not convert
         // the data, it would change what it means.
         var held = await db.EntityFieldValues.CountAsync(value => value.FieldDefinitionId == fieldId, cancellationToken)
-            + await db.EntityFieldImages.CountAsync(image => image.FieldDefinitionId == fieldId, cancellationToken);
+            + await db.EntityFieldImages.CountAsync(image => image.FieldDefinitionId == fieldId, cancellationToken)
+            + await db.EntityFieldAudios.CountAsync(audio => audio.FieldDefinitionId == fieldId, cancellationToken);
 
         if (held > 0 && field.Kind != request.Kind)
         {

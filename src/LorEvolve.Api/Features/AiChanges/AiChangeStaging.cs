@@ -442,6 +442,12 @@ internal static partial class AiChangeStaging
                 return null;
             }
 
+            if (image.Field is not null && (image.Appearance is not null || !string.IsNullOrEmpty(entryRef)))
+            {
+                Fail(AiChangeCodes.Unsupported, "An MP3 goes into an Audio field of an entry that exists: give image.entry and image.field, without appearance or entryRef.", "image.field");
+                return null;
+            }
+
             var note = image.Note?.Trim();
             if (note is { Length: > AiChangeLimits.SummaryMaxLength })
             {
@@ -451,7 +457,7 @@ internal static partial class AiChangeStaging
 
             // A new entry's id is its create change's operation id, given when the proposal is saved (#466).
             var work = Work(null, null, new MediaValues(
-                image.Entry ?? Guid.Empty, image.Appearance, string.IsNullOrEmpty(note) ? null : note, string.IsNullOrEmpty(entryRef) ? null : entryRef));
+                image.Entry ?? Guid.Empty, image.Appearance, string.IsNullOrEmpty(note) ? null : note, string.IsNullOrEmpty(entryRef) ? null : entryRef, image.Field));
             if (work is not null && image.Entry is { } entityId)
             {
                 // Named on the change, so the review links to the entry the picture is for.

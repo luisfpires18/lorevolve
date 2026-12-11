@@ -124,6 +124,21 @@ const entity = {
       usePicture: 'Use this picture',
     },
   },
+  fieldAudio: {
+    confirm: {
+      title: 'Remove this MP3?',
+      message: 'It is deleted for good. You can upload another one at any time.',
+      confirm: 'Remove MP3',
+    },
+    add: 'Upload MP3',
+    replace: 'Replace MP3',
+    remove: 'Remove',
+    rules: 'An MP3, up to 20 MB.',
+    saveFirst: 'Save the entry first, then upload its MP3.',
+    tooLarge: 'Audio must be 20 MB or smaller.',
+    uploadFailed: 'The MP3 for "{name}" could not be saved.',
+    removeFailed: 'The MP3 could not be removed.',
+  },
   fieldImage: {
     saveTypeFirst: 'Save the new entry type before adding or changing pictures.',
     reframe: 'Edit crop',

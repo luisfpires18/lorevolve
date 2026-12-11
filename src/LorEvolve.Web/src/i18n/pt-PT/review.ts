@@ -152,6 +152,8 @@ const review: Dictionary['review'] = {
       edit: 'Editar antes de aprovar',
     },
     media: {
+      audioAlt: 'O MP3 carregado para: {title}',
+      noneAudio: 'Ainda sem MP3. Carrega-o aqui.',
       alt: 'A imagem carregada para: {title}',
       fallbackName: 'Imagem',
       none: 'Ainda sem imagem. A IA não envia ficheiros: carrega-a aqui.',

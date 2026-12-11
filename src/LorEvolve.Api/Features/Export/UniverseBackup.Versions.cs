@@ -175,6 +175,11 @@ public sealed partial record UniverseBackup
     /// 64 - A project structure node may name a lore entry of its universe (#665, ADR 0074):
     /// <see cref="BackupProjectNode.CanonEntityId"/>, written only when that entry is in the file. Not ignorable: a
     /// version 63 reader would drop the link. A file at version 63 or earlier restores every node with none.
+    ///
+    /// 65 - An entry may hold an MP3 in an audio field (<see cref="EntityFieldKind.Audio"/>):
+    /// <see cref="BackupEntity.FieldAudios"/> and <see cref="BackupProjectEntity.FieldAudios"/>, each track in the archive at
+    /// <see cref="BackupArchive.FieldAudioMediaPathFor"/>. Not ignorable: a version 64 reader would drop the tracks and know no
+    /// Audio kind. A file at version 64 or earlier has none.
     /// </summary>
-    public const int CurrentVersion = 64;
+    public const int CurrentVersion = 65;
 }

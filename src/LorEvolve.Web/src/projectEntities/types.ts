@@ -1,4 +1,10 @@
-import type { EntityImageRef, FieldImageRef, FieldValue, FieldValueInput } from '../lore/types'
+import type {
+  EntityImageRef,
+  FieldAudioRef,
+  FieldImageRef,
+  FieldValue,
+  FieldValueInput,
+} from '../lore/types'
 import type { FieldImageShapeValue } from '../lore/fieldKinds'
 
 export type { FieldValue, FieldValueInput } from '../lore/types'
@@ -19,6 +25,7 @@ export const FieldKind = {
   MultiSelect: 6,
   EntityReference: 7,
   Image: 8,
+  Audio: 9,
 } as const
 
 export type FieldKindValue = (typeof FieldKind)[keyof typeof FieldKind]
@@ -124,6 +131,7 @@ export type ProjectEntityDetail = {
   updatedAt: string
   fields: FieldValue[]
   fieldImages: FieldImageRef[]
+  fieldAudios?: FieldAudioRef[]
   /** The entry's own picture, through Lore's entry image routes (#286). */
   image: EntityImageRef | null
   version: number

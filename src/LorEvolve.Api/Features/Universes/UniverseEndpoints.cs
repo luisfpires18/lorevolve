@@ -393,6 +393,10 @@ public static partial class UniverseEndpoints
                     .Select(image => new { image.OriginalKey, image.CropKey })
                     .ToListAsync(cancellationToken))
                 .SelectMany(image => new[] { image.OriginalKey, image.CropKey }))
+            .Concat(await db.EntityFieldAudios.IgnoreQueryFilters()
+                .Where(audio => audio.Entity!.UniverseId == universe.Id)
+                .Select(audio => audio.ObjectKey)
+                .ToListAsync(cancellationToken))
             // A comic page's or panel's picture (#295), going with its project in the cascade.
             .Concat((await db.ProjectNodeImages
                     .Where(image => image.Node!.Project!.UniverseId == universe.Id)

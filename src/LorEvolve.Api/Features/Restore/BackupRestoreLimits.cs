@@ -28,8 +28,13 @@ public static class BackupRestoreLimits
     /// <summary><c>backup.json</c> decompressed. It is parsed whole, so this is also the parser's memory bound.</summary>
     public const long MaxDocumentBytes = 128L * 1024 * 1024;
 
-    /// <summary>One picture. The same ceiling the picture was uploaded under.</summary>
-    public const long MaxMediaBytes = ImagePreparation.MaxUploadBytes;
+    /// <summary>
+    /// One media file: the largest ceiling any file was uploaded under, an audio field's track. A picture is still held to
+    /// its own upload ceiling by the image check.
+    /// </summary>
+    public const long MaxMediaBytes = Lore.EntityFieldAudioEndpoints.MaxUploadBytes > ImagePreparation.MaxUploadBytes
+        ? Lore.EntityFieldAudioEndpoints.MaxUploadBytes
+        : ImagePreparation.MaxUploadBytes;
 
     /// <summary>The document and at most this many pictures, counted before the archive is opened.</summary>
     public const int MaxArchiveEntries = 5_001;

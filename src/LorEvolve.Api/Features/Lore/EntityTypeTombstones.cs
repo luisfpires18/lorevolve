@@ -105,6 +105,8 @@ public static class EntityTypeTombstones
                     && (db.EntityFieldValues.Any(value => value.EntityId == entity.Id && value.FieldDefinition!.ArchivedAt != null)
                         || db.EntityFieldImages.Any(image => image.EntityId == entity.Id
                             && db.EntityFieldDefinitions.Any(field => field.Id == image.FieldDefinitionId && field.ArchivedAt != null))
+                        || db.EntityFieldAudios.Any(audio => audio.EntityId == entity.Id
+                            && db.EntityFieldDefinitions.Any(field => field.Id == audio.FieldDefinitionId && field.ArchivedAt != null))
                         || db.EntityEraFieldValues.Any(value => value.EntityEra!.EntityId == entity.Id)),
                 cancellationToken);
 
@@ -170,6 +172,7 @@ public static class EntityTypeTombstones
             .Where(id => !db.EntityFieldValues.Any(value => value.FieldDefinition!.EntityTypeId == id))
             .Where(id => !db.EntityEraFieldValues.Any(value => value.FieldDefinition!.EntityTypeId == id))
             .Where(id => !db.EntityFieldImages.Any(image => image.FieldDefinition!.EntityTypeId == id))
+            .Where(id => !db.EntityFieldAudios.Any(audio => audio.FieldDefinition!.EntityTypeId == id))
             .ToListAsync(cancellationToken);
 
         if (unused.Count == 0)

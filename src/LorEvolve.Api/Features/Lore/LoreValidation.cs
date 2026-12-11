@@ -130,6 +130,11 @@ public static partial class LoreValidation
         {
             errors["isRequired"] = ["An image field cannot be required: its picture is added once the entry exists."];
         }
+
+        if (kind == EntityFieldKind.Audio && isRequired)
+        {
+            errors["isRequired"] = ["An audio field cannot be required: its track is added once the entry exists."];
+        }
     }
 
     /// <summary>

@@ -125,6 +125,21 @@ const entity: Dictionary['entity'] = {
       usePicture: 'Usar esta imagem',
     },
   },
+  fieldAudio: {
+    confirm: {
+      title: 'Remover este MP3?',
+      message: 'É apagado definitivamente. Pode carregar outro a qualquer momento.',
+      confirm: 'Remover MP3',
+    },
+    add: 'Carregar MP3',
+    replace: 'Substituir MP3',
+    remove: 'Remover',
+    rules: 'Um MP3, até 20 MB.',
+    saveFirst: 'Guarde primeiro a entrada e depois carregue o MP3.',
+    tooLarge: 'O áudio tem de ter 20 MB ou menos.',
+    uploadFailed: 'Não foi possível guardar o MP3 de "{name}".',
+    removeFailed: 'Não foi possível remover o MP3.',
+  },
   fieldImage: {
     saveTypeFirst: 'Guarda o novo tipo de entrada antes de acrescentar ou alterar imagens.',
     reframe: 'Editar recorte',

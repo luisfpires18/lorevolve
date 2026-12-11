@@ -12,6 +12,7 @@ export const KIND_ORDER: FieldKindValue[] = [
   FieldKind.MultiSelect,
   FieldKind.EntityReference,
   FieldKind.Image,
+  FieldKind.Audio,
 ]
 
 /** A link field's allowed target as one select value. `null` is a new field's "not chosen yet". */

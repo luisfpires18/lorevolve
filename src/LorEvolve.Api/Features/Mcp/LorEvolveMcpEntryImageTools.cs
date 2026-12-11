@@ -28,7 +28,7 @@ public sealed record McpFileInput(
 /// HTTPS, from an allowed host only, never following a redirect and never to a private address; the link is not kept.</para>
 /// </summary>
 [McpServerToolType]
-public sealed class LorEvolveMcpEntryImageTools(
+public sealed partial class LorEvolveMcpEntryImageTools(
     LorEvolveDbContext db,
     McpCaller caller,
     McpSite site,
@@ -47,22 +47,23 @@ public sealed class LorEvolveMcpEntryImageTools(
     /// <summary>Hosts a file link may point at, unless configuration names others. ChatGPT serves conversation files here.</summary>
     public static readonly string[] DefaultDownloadHosts = ["oaiusercontent.com"];
 
-    public static readonly string[] ProposeGated = [ProposeImageTool];
+    public static readonly string[] ProposeGated = [ProposeImageTool, ProposeAudioTool];
 
     [McpServerTool(Name = ProposeImageTool, Title = "Propose a picture for an entry", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [McpMeta("openai/fileParams", JsonValue = """["image_file"]""")]
     [Description("Send a picture for one entry - a lore entry, or a project's entry such as a game's unit - for the person to review in LorEvolve. "
         + "Only when the person asked for it. It becomes the entry's profile picture, replacing the current one once approved, or one more picture in an appearance "
-        + "(appearance ids from get_change_options with loreId). Send the picture as image_file; image_base64 is a last resort for a client that already holds the bytes and cannot send a file. "
+        + "(appearance ids from get_change_options with loreId). Send image_file only for a file the person uploaded in this conversation. "
+        + "Otherwise send no picture: the change is staged and the result gives a review link where the person uploads it. Never write a picture out as base64. "
         + "For an entry you are creating, don't wait for it to be approved: in propose_changes, add an image change with entryRef set to the entry's change id, "
         + "then call this with proposal and change (that image change's id) instead of entry, and one approval creates the entry with its picture. "
-        + "PNG, JPEG or WebP, up to 8 MB as a file, about 6 MB as base64. LorEvolve names the file after the entry, such as wolf.png. Nothing changes until the person approves it.")]
+        + "PNG, JPEG or WebP, up to 8 MB. LorEvolve names the file after the entry, such as wolf.png. Nothing changes until the person approves it.")]
     public async Task<CallToolResult> ProposeEntryImageAsync(
         [Description("The entry's id, for an entry that exists. Leave it out when you give proposal and change.")] string? entry = null,
         [Description("Optional: an appearance of that entry, by id. Leave it out for the profile picture.")] string? appearance = null,
         [Description("Optional: one short line for the reviewer, such as \"Wolf, front view\".")] string? note = null,
-        [Description("The picture, as a file.")] McpFileInput? image_file = null,
-        [Description("Last resort, only for a client that already holds the bytes and cannot send a file; never transcribe or write out the bytes of a picture you can only see. Up to about 6 MB.")] string? image_base64 = null,
+        [Description("Optional: the picture, as a file the person uploaded in this conversation. Leave it out otherwise.")] McpFileInput? image_file = null,
+        [Description("Not for AI models: leave it out. Only for a script that already holds the file's bytes.")] string? image_base64 = null,
         [Description("Optional: a pending proposal's id, from propose_changes, that holds an image change for this picture.")] string? proposal = null,
         [Description("With proposal: the image change's own id, as you gave it in propose_changes.")] string? change = null,
         CancellationToken cancellationToken = default)
@@ -103,10 +104,15 @@ public sealed class LorEvolveMcpEntryImageTools(
             return Error("not_found", "That entry isn't in this universe, or it is in the Trash. Nothing was staged.");
         }
 
-        var (bytes, prepared, problem) = await ReadPictureAsync(image_file, image_base64, cancellationToken);
-        if (problem is not null)
+        MemoryStream? bytes = null;
+        PreparedImage? prepared = null;
+        if (HasPicture(image_file, image_base64))
         {
-            return problem;
+            (bytes, prepared, var problem) = await ReadPictureAsync(image_file, image_base64, cancellationToken);
+            if (problem is not null)
+            {
+                return problem;
+            }
         }
 
         using var _ = bytes;
@@ -125,7 +131,9 @@ public sealed class LorEvolveMcpEntryImageTools(
             return Error("invalid_proposal", "Nothing was staged: " + string.Join(" ", staged.Issues.Select(issue => issue.Message)));
         }
 
-        return await HoldAsync(role, made.Id, made.Operations.Single().Id, new MediaValues(entityId, appearanceId, note), name, bytes!, prepared!, cancellationToken);
+        return bytes is null
+            ? UploadThere(made.Id)
+            : await HoldAsync(role, made.Id, made.Operations.Single().Id, new MediaValues(entityId, appearanceId, note), name, bytes, prepared!, cancellationToken);
     }
 
     /// <summary>
@@ -165,6 +173,11 @@ public sealed class LorEvolveMcpEntryImageTools(
             })
             ?? string.Empty;
 
+        if (!HasPicture(file, base64))
+        {
+            return UploadThere(proposalId);
+        }
+
         var (bytes, prepared, problem) = await ReadPictureAsync(file, base64, cancellationToken);
         if (problem is not null)
         {
@@ -194,10 +207,24 @@ public sealed class LorEvolveMcpEntryImageTools(
         return (bytes, prepared, null);
     }
 
+    private static bool HasPicture(McpFileInput? file, string? base64) => file is not null || !string.IsNullOrWhiteSpace(base64);
+
+    private string ReviewUrl(Guid proposalId) => $"{site.Base}/app/universes/{caller.UniverseId:D}/ai-changes/{proposalId:D}";
+
+    /// <summary>No picture came with the call: the change waits on the review page, where the person uploads the file.</summary>
+    private CallToolResult UploadThere(Guid proposalId) => Result(new
+    {
+        proposalId,
+        status = "waiting_for_review",
+        reviewUrl = ReviewUrl(proposalId),
+        uploaded = false,
+        message = "Staged for review without the picture. Give the person the review link: they upload the picture there and approve it. Don't say the picture was added.",
+    });
+
     private async Task<CallToolResult> HoldAsync(
         UniverseRole role, Guid proposalId, Guid operationId, MediaValues media, string name, MemoryStream bytes, PreparedImage prepared, CancellationToken cancellationToken)
     {
-        var reviewUrl = $"{site.Base}/app/universes/{caller.UniverseId:D}/ai-changes/{proposalId:D}";
+        var reviewUrl = ReviewUrl(proposalId);
         var refusal = await AiChangeMediaEndpoints.HoldAsync(
             db, store, clock, loggerFactory.CreateLogger(AiChangeMediaEndpoints.LoggerName), caller.UniverseId, proposalId, operationId,
             caller.UserId, role, media, bytes, prepared, FileName(name, prepared.Extension), cancellationToken);
@@ -260,8 +287,11 @@ public sealed class LorEvolveMcpEntryImageTools(
             : (null, "image_base64 isn't valid base64. Nothing was staged.");
     }
 
-    private async Task<(MemoryStream? Bytes, string? Problem)> DownloadAsync(McpFileInput file, CancellationToken cancellationToken)
+    /// <summary>Fetches a file link once; <paramref name="limit"/> and <paramref name="tooLarge"/> default to a picture's.</summary>
+    private async Task<(MemoryStream? Bytes, string? Problem)> DownloadAsync(
+        McpFileInput file, CancellationToken cancellationToken, long limit = ImagePreparation.MaxUploadBytes, string? tooLarge = null)
     {
+        tooLarge ??= TooLarge;
         if (!Uri.TryCreate(file.DownloadUrl, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps || !IsAllowedHost(url.Host))
         {
             return (null, "That file link isn't one LorEvolve may download from. Nothing was staged.");
@@ -275,9 +305,9 @@ public sealed class LorEvolveMcpEntryImageTools(
                 return (null, "The file link didn't give a file. It may have expired; try the file again. Nothing was staged.");
             }
 
-            if (response.Content.Headers.ContentLength > ImagePreparation.MaxUploadBytes)
+            if (response.Content.Headers.ContentLength > limit)
             {
-                return (null, TooLarge);
+                return (null, tooLarge);
             }
 
             await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -286,10 +316,10 @@ public sealed class LorEvolveMcpEntryImageTools(
             int read;
             while ((read = await body.ReadAsync(chunk, cancellationToken)) > 0)
             {
-                if (bytes.Length + read > ImagePreparation.MaxUploadBytes)
+                if (bytes.Length + read > limit)
                 {
                     await bytes.DisposeAsync();
-                    return (null, TooLarge);
+                    return (null, tooLarge);
                 }
 
                 bytes.Write(chunk, 0, read);

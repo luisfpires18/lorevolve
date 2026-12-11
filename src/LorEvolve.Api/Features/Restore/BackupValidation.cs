@@ -120,6 +120,7 @@ internal static partial class BackupValidation
         var artwork = await CheckArtworkAsync(payload.Universe, opened, issues, cancellationToken);
         var mapImages = await CheckMapImagesAsync(payload, opened, issues, cancellationToken);
         var fieldImages = await CheckFieldImagesAsync(payload, opened, issues, cancellationToken);
+        await CheckFieldAudiosAsync(payload, opened, issues, cancellationToken);
         issues.ThrowIfAny();
 
         return new RestorableBackup(
@@ -346,6 +347,27 @@ internal static partial class BackupValidation
         return results;
     }
 
+    /// <summary>Every audio field's track (since version 65) read in full and checked to start as an MP3, as an upload is.</summary>
+    private static async Task CheckFieldAudiosAsync(
+        UniverseBackupPayload payload,
+        OpenedBackup opened,
+        BackupIssueList issues,
+        CancellationToken cancellationToken)
+    {
+        var tracks = payload.Entities.Select(entity => (Name: Entry(entity), entity.FieldAudios))
+            .Concat((payload.ProjectEntities ?? []).Select(entry => (Name: $"the project entry {Quote(entry.Name)}", entry.FieldAudios)))
+            .SelectMany(owner => (owner.FieldAudios ?? []).Select(track => (owner.Name, Track: track)));
+
+        foreach (var (name, track) in tracks)
+        {
+            var bytes = await opened.ReadMediaAsync(track.MediaPath, cancellationToken);
+            if (!EntityFieldAudioEndpoints.LooksLikeMp3(bytes))
+            {
+                issues.Add(BackupIssueCodes.InvalidImage, $"An audio track of {name} is not an MP3.");
+            }
+        }
+    }
+
     /// <summary>
     /// Every image field's picture (since version 48, Issue #238), decoded in full and cut to its field's shape with the crop
     /// the backup recorded, by the same gate an upload goes through. Keyed by (entry, field) in the file.
@@ -538,7 +560,7 @@ internal static partial class BackupValidation
         foreach (var entity in payload.Entities)
         {
             count += 2 + entity.Aliases.Count + entity.TagIds.Count + entity.FieldValues.Count + (entity.Image is null ? 0 : 1)
-                + entity.ArticleRevisions!.Count + (entity.FieldImages?.Count ?? 0);
+                + entity.ArticleRevisions!.Count + (entity.FieldImages?.Count ?? 0) + (entity.FieldAudios?.Count ?? 0);
 
             if (entity.Progression is { } progression)
             {
@@ -582,7 +604,7 @@ internal static partial class BackupValidation
                 continue;
             }
 
-            count += 1 + (entry.FieldValues?.Count ?? 0) + (entry.FieldImages?.Count ?? 0) + (entry.Image is null ? 0 : 1);
+            count += 1 + (entry.FieldValues?.Count ?? 0) + (entry.FieldImages?.Count ?? 0) + (entry.FieldAudios?.Count ?? 0) + (entry.Image is null ? 0 : 1);
 
             foreach (var revision in entry.Revisions ?? [])
             {
@@ -725,6 +747,7 @@ internal static partial class BackupValidation
         private readonly Dictionary<Guid, ValidationTermKind> _terms = [];
         private readonly HashSet<string> _referencedMedia = new(StringComparer.Ordinal);
         private readonly Dictionary<Guid, FieldImageShape?> _imageFields = [];
+        private readonly HashSet<Guid> _audioFields = [];
 
         public void Run()
         {
@@ -1770,6 +1793,7 @@ internal static partial class BackupValidation
                 }
 
                 CheckFieldImages(entry.Id, entry.EntityTypeId, entry.FieldImages, what);
+                CheckFieldAudios(entry.Id, entry.EntityTypeId, entry.FieldAudios, what);
 
                 if (entry.Image is { } image)
                 {
@@ -1959,6 +1983,7 @@ internal static partial class BackupValidation
             }
 
             CheckFieldImages(entity.Id, entity.EntityTypeId, entity.FieldImages, what);
+            CheckFieldAudios(entity.Id, entity.EntityTypeId, entity.FieldAudios, what);
 
             CheckRevisions(entity, what);
             CheckArticleRevisions(entity, what);
@@ -2146,6 +2171,16 @@ internal static partial class BackupValidation
                 _imageFields[field.Id] = field.ImageShape;
             }
 
+            if (field.Kind == EntityFieldKind.Audio)
+            {
+                if (version < 65)
+                {
+                    Add(BackupIssueCodes.InvalidValue, $"{fieldWhat} is an audio field, which a backup of this version cannot hold.");
+                }
+
+                _audioFields.Add(field.Id);
+            }
+
             if (field.ImageShape is { } shape && (field.Kind != EntityFieldKind.Image || !Enum.IsDefined(shape)))
             {
                 Add(BackupIssueCodes.InvalidValue, $"{fieldWhat} has a crop shape LorEvolve cannot use.");
@@ -2189,6 +2224,62 @@ internal static partial class BackupValidation
                     BackupArchive.FieldImageMediaPathFor(entityId, image.FieldDefinitionId, image.ContentType),
                     EntityFieldImageEndpoints.FrameFor(shape),
                     what);
+            }
+        }
+
+        /// <summary>
+        /// An entry's tracks in its audio fields (version 65): each in an Audio field of the entry's own type or a type above
+        /// it, one per field, at the path LorEvolve would have built, in the archive at the size the backup says. The bytes
+        /// are checked to be an MP3 by <see cref="CheckFieldAudiosAsync"/>.
+        /// </summary>
+        private void CheckFieldAudios(Guid entityId, Guid typeId, IReadOnlyList<BackupFieldAudio>? tracks, string what)
+        {
+            var seen = new HashSet<Guid>();
+
+            foreach (var track in tracks ?? [])
+            {
+                if (track is null)
+                {
+                    Missing($"an audio track of {what}");
+                    continue;
+                }
+
+                _typeParents ??= _types.ToDictionary(type => type.Key, type => type.Value.ParentId);
+                if (!_audioFields.Contains(track.FieldDefinitionId)
+                    || !_fieldOwner.TryGetValue(track.FieldDefinitionId, out var owner)
+                    || !EntityTypeHierarchy.IsWithin(_typeParents, typeId, owner))
+                {
+                    Add(BackupIssueCodes.MissingReference, $"{what} has a track for a field that is not an audio field of its type.");
+                    continue;
+                }
+
+                if (!seen.Add(track.FieldDefinitionId))
+                {
+                    Add(BackupIssueCodes.Duplicate, $"{what} has two tracks for the same field.");
+                    continue;
+                }
+
+                var expected = BackupArchive.FieldAudioMediaPathFor(entityId, track.FieldDefinitionId);
+                if (!string.Equals(track.MediaPath, expected, StringComparison.Ordinal))
+                {
+                    Add(BackupIssueCodes.InvalidImage, $"{what} names an audio track at a place LorEvolve would not have put it.");
+                    continue;
+                }
+
+                _referencedMedia.Add(expected);
+
+                if (opened.MediaLength(expected) is not { } length)
+                {
+                    Add(BackupIssueCodes.MissingMedia, $"An audio track of {what} is missing from the archive.");
+                    continue;
+                }
+
+                if (length != track.ByteSize || track.ByteSize <= 0 || track.ByteSize > EntityFieldAudioEndpoints.MaxUploadBytes)
+                {
+                    Add(BackupIssueCodes.InvalidImage, $"An audio track of {what} is not the size the backup says it is.");
+                }
+
+                Text(track.FileName, StoredImageLimits.FileNameMaxLength, $"The file name of an audio track of {what}");
             }
         }
 

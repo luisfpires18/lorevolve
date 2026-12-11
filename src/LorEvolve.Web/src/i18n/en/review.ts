@@ -150,6 +150,8 @@ const review = {
       edit: 'Edit before approving',
     },
     media: {
+      audioAlt: 'The MP3 uploaded for: {title}',
+      noneAudio: 'No MP3 yet. Upload it here.',
       alt: 'The picture uploaded for: {title}',
       fallbackName: 'Picture',
       none: 'No picture yet. The AI sends no file: upload it here.',

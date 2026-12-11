@@ -111,7 +111,7 @@ export function fieldDialogActions({
       name: name.trim(),
       kind,
       // A picture is optional by nature: the API refuses a required Image field.
-      isRequired: isImage ? false : isRequired,
+      isRequired: isImage || kind === FieldKind.Audio ? false : isRequired,
       // A new field goes last, and an edit keeps its place: the order is the Sections drawer's (Issue #26).
       displayOrder: null,
       defaultValue: isText ? defaultValue.trim() || null : null,

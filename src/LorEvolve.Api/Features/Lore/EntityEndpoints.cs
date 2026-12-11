@@ -1501,6 +1501,16 @@ public static class EntityEndpoints
 
                 break;
 
+            // Likewise a track: set through its upload, never a value.
+            case EntityFieldKind.Audio:
+                if (!string.IsNullOrWhiteSpace(input.Text) || input.Number is not null || input.Boolean is not null
+                    || input.Date is not null || input.OptionIds is { Count: > 0 } || input.ReferencedEntityId is not null)
+                {
+                    errors[definition.Id.ToString()] = [$"{definition.Name} is an audio track and is set through its upload."];
+                }
+
+                break;
+
             default:
                 break;
         }
@@ -1650,7 +1660,12 @@ public static class EntityEndpoints
                         new EntityImageCrop(image.CropX, image.CropY, image.CropWidth, image.CropHeight),
                         image.FileName))
                     .ToList(),
-                HasProgression = db.EntityEras.Any(era => era.EntityId == candidate.Id)
+                FieldAudios = db.EntityFieldAudios
+                    .Where(audio => audio.EntityId == candidate.Id && audio.FieldDefinition!.ArchivedAt == null)
+                    .OrderBy(audio => audio.FieldDefinition!.DisplayOrder)
+                    .Select(audio => new FieldAudioRef(audio.FieldDefinitionId, audio.AssetId, audio.FileName, audio.ByteSize))
+                    .ToList(),
+                HasProgression =db.EntityEras.Any(era => era.EntityId == candidate.Id)
                     || db.EntityForms.Any(form => form.EntityId == candidate.Id)
                     || db.EntityAbilities.Any(ability => ability.EntityId == candidate.Id)
                     || db.EntityAppearances.Any(appearance => appearance.EntityId == candidate.Id),
@@ -1704,6 +1719,7 @@ public static class EntityEndpoints
             entity.Version,
             entity.HasProgression,
             entity.FieldImages,
-            entity.CanonEntityId);
+            entity.CanonEntityId,
+            entity.FieldAudios);
     }
 }

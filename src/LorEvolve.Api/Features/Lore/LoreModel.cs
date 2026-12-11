@@ -25,6 +25,9 @@ public enum EntityFieldKind
 
     /// <summary>One picture, framed to the field's <see cref="FieldImageShape"/> (Issue #238). Never an <see cref="EntityFieldValue"/>: its <see cref="EntityFieldImage"/> row is the value.</summary>
     Image = 8,
+
+    /// <summary>One MP3 track. Never an <see cref="EntityFieldValue"/>: its <see cref="EntityFieldAudio"/> row is the value.</summary>
+    Audio = 9,
 }
 
 /// <summary>The shape an <see cref="EntityFieldKind.Image"/> field's picture is cropped to. Free keeps the author's own ratio.</summary>

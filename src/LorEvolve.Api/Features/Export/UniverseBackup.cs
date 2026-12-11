@@ -435,7 +435,18 @@ public sealed record BackupEntity(
     IReadOnlyList<BackupArticleRevision>? ArticleRevisions,
     BackupProgression? Progression = null,
     BackupPrivateNote? PrivateNote = null,
-    IReadOnlyList<BackupFieldImage>? FieldImages = null);
+    IReadOnlyList<BackupFieldImage>? FieldImages = null,
+    IReadOnlyList<BackupFieldAudio>? FieldAudios = null);
+
+/// <summary>
+/// The MP3 an entry holds in one audio field (since version 65): its facts and where it sits in the archive. Stored again
+/// byte for byte on restore.
+/// </summary>
+public sealed record BackupFieldAudio(
+    Guid FieldDefinitionId,
+    string? FileName,
+    long ByteSize,
+    string MediaPath);
 
 /// <summary>
 /// The picture an entry holds in one image field (since version 48, Issue #238), as <see cref="BackupEntityImage"/> describes
@@ -747,7 +758,9 @@ public sealed record BackupProjectEntity(
     /// <summary>The entry's pictures in its image fields (since version 48, Issue #238), as <see cref="BackupEntity.FieldImages"/>.</summary>
     IReadOnlyList<BackupFieldImage>? FieldImages = null,
     /// <summary>The entry's profile picture (since version 56, Issue #286), as <see cref="BackupEntity.Image"/>.</summary>
-    BackupEntityImage? Image = null);
+    BackupEntityImage? Image = null,
+    /// <summary>The entry's tracks in its audio fields (since version 65), as <see cref="BackupEntity.FieldAudios"/>.</summary>
+    IReadOnlyList<BackupFieldAudio>? FieldAudios = null);
 
 public sealed record BackupFieldValue(
     Guid FieldDefinitionId,
