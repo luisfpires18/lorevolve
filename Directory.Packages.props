@@ -3,7 +3,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
     <EfCoreVersion>10.0.15</EfCoreVersion>
   </PropertyGroup>
 
