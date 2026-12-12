@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Options;
 
 namespace LorEvolve.Api.Features.Email;
 
@@ -16,18 +17,18 @@ public sealed record AppEmailMessage(string To, string Subject, string Html, str
 /// <para><b>Says nothing it should not.</b> A failure is logged by status code only: never the address, the subject,
 /// the body or the key.</para>
 /// </summary>
-public sealed partial class AppEmail(IHttpClientFactory clients, IConfiguration configuration, ILogger<AppEmail> logger)
+public sealed partial class AppEmail(IHttpClientFactory clients, IOptionsMonitor<EmailOptions> options, ILogger<AppEmail> logger)
 {
     public const string SectionName = "Email";
 
     public const string HttpClientName = "Resend";
 
-    private string? ApiKey => configuration[$"{SectionName}:ApiKey"]?.Trim() is { Length: > 0 } key ? key : null;
+    private string? ApiKey => options.CurrentValue.ApiKey?.Trim() is { Length: > 0 } key ? key : null;
 
-    private string? From => configuration[$"{SectionName}:From"]?.Trim() is { Length: > 0 } from ? from : null;
+    private string? From => options.CurrentValue.From?.Trim() is { Length: > 0 } from ? from : null;
 
     /// <summary>Where a reply goes, since <c>Email:From</c> only sends: <c>Email:ReplyTo</c>, else the support inbox.</summary>
-    private string ReplyTo => configuration[$"{SectionName}:ReplyTo"]?.Trim() is { Length: > 0 } replyTo ? replyTo : DefaultReplyTo;
+    private string ReplyTo => options.CurrentValue.ReplyTo?.Trim() is { Length: > 0 } replyTo ? replyTo : DefaultReplyTo;
 
     public const string DefaultReplyTo = "support@lorevolve.com";
 
@@ -85,6 +86,7 @@ public sealed partial class AppEmail(IHttpClientFactory clients, IConfiguration 
             client.BaseAddress = new Uri("https://api.resend.com/");
             client.Timeout = TimeSpan.FromSeconds(15);
         });
+        services.AddOptions<EmailOptions>().BindConfiguration(SectionName);
         services.AddSingleton<AppEmail>();
         return services;
     }

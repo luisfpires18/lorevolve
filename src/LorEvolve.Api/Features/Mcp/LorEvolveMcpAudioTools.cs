@@ -141,7 +141,7 @@ public sealed partial class LorEvolveMcpAudioTools(
                 LogStorageFailure(logger, entryId, exception);
             }
 
-            return Error("storage_unavailable", exception.Message);
+            return Error("storage_unavailable", MediaProblem.UnavailableDetail);
         }
 
         var about = new

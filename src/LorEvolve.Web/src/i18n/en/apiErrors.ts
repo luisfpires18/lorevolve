@@ -78,10 +78,8 @@ const apiErrors = {
     'One of the entries this relationship connects is in the Trash. Restore that entry first.',
 
   // ---------- Pictures ----------
-  // The detail is the MediaStorageException's own sentence, which is LorEvolve's and never the provider's: either
-  // "Image storage is not configured." or what a failed call said. This is the one code whose detail varies and is
-  // still translated, because it varies only between LorEvolve's own words. ApiErrorCodeContractTests names it.
-  image_storage_unavailable: 'Image storage is unavailable.',
+  // The server sends one fixed sentence (MediaProblem.UnavailableDetail), so the English says it word for word.
+  image_storage_unavailable: 'Image storage could not complete the request. Try again later.',
   artwork_changed:
     "This universe's artwork was replaced somewhere else. Open it again to choose the framing.",
   artwork_original_unavailable:

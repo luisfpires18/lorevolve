@@ -1,6 +1,6 @@
 import { blockingFindingsOf } from '../canon/blocked'
 import { useI18n } from '../i18n'
-import { ApiError } from '../lib/api'
+import { ApiError, messageFromError } from '../lib/api'
 import { useLeaveGuard } from '../lib/leaveGuard'
 import { bulkCreateEntities } from './api'
 import { fieldOfKey } from './massCreate'
@@ -105,7 +105,7 @@ export function useMassCreate({
       } else {
         setFailure(
           t('lore.massCreate.nothingCreatedKept', {
-            reason: error instanceof ApiError ? error.message : t('lore.massCreate.tryAgain'),
+            reason: messageFromError(error, t('lore.massCreate.tryAgain')),
           }),
         )
       }

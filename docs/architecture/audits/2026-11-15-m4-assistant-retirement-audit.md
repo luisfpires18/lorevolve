@@ -233,7 +233,7 @@ its line. It is obsolete once the feature goes. `docs/deployment/azure-dev.md:22
 #160's.
 
 ADR 0045 must be marked superseded rather than deleted (`docs/architecture/decisions/README.md` indexes it), and ADR
-0047's two entry points become one. Audits and history under `docs/architecture/audits/` and `docs/history/` are records
+0047's two entry points become one. Audits under `docs/architecture/audits/` are records
 of what was true at the time and are not edited.
 
 ## 5. Conflicting in-flight work
@@ -247,7 +247,7 @@ Checked on 2026-11-15 against every open PR and every remote branch.
   `dev` before each merge. #159 adds no migration (section 2.2), which removes that risk entirely for the one task
   where it would have mattered.
 - `feat/ai-help-off-by-default` (local only, one commit `3f32588`, "New universes start with AI help off", listed in
-  `.ai/STATE.md` under "Committed, not on dev"): this is the one real conflict. It changes the default of the flag M4
+  the project state notes under "Committed, not on dev"): this is the one real conflict. It changes the default of the flag M4
   keeps. It is the owner's to merge or drop, and M4 neither merges nor deletes it. If it is ever merged after M4, its
   wording will need the same rewrite as `aiHelpHint`.
 - `feat/desktop-edition` (PR #76) is large but assistant-free.
@@ -351,7 +351,7 @@ build output). Nothing was deleted for matching a search. These are the matches 
 | `aiChanges/api.ts`, `words.ts` | the `AiChangeSource` map and the label chosen from it | The web side of the same two rows |
 | `src/LorEvolve.Web/src/pages/UniverseWorkspace.tsx`, `styles.css` | a line each saying the assistant's button stood here until M4 | Explains a layout that was built around it |
 | `docs/architecture/decisions/0045-universe-assistant.md` and its row in `README.md` | the decision, now marked retired, with what it decided that is kept | A decision record is not rewritten; ADR 0047, 0048, 0061 and 0062 name the assistant the same way, as the record of what was decided then |
-| `docs/architecture/audits/*`, `docs/history/*` | dated records, including this file and the 2026-10 and 2026-11 audits | Records of what was true when written |
+| `docs/architecture/audits/*` | dated records, including this file and the 2026-10 and 2026-11 audits | Records of what was true when written |
 | `docs/testing/maps-checklist.md`, `docs/testing/mcp-only-ai-checklist.md` | one line each saying the built-in assistant is gone, so the check is through a connected app | Tells whoever runs the checklist why it changed |
 | `tests/LorEvolve.Api.Tests/AiChangeTestClient.cs` and the suites using it | staging with `AiChangeSource.Assistant` | Exercises the kept value on every run |
 | `tests/LorEvolve.Api.Tests/RetiredAssistantRoutesTests.cs`, `AssistantRetirementPersistenceTests.cs` | the retirement's own tests | They are the proof it happened |
@@ -362,6 +362,6 @@ build output). Nothing was deleted for matching a search. These are the matches 
 Removed in this task: the `Assistant` block in `appsettings.json`, `Assistant:Provider` in
 `appsettings.Development.json`, `docs/deployment/assistant-limits-and-cost.md` whole, the `Assistant__*` paragraph in
 `docs/deployment/azure-dev.md` and the row in `docs/deployment/azure-prod.md`, 20 rows of `SYSTEMS.md` and the assistant
-clauses in 13 more, two pointers in `.ai/STATE.md`, the assistant step in the maps checklist and the drawer in the PWA
+clauses in 13 more, two pointers in the project state notes, the assistant step in the maps checklist and the drawer in the PWA
 checklist's "how to read `display-mode`", and the alpha page's promise of a built-in assistant. No `Assistant__*`
 setting is needed to boot: `appsettings.json` names none.

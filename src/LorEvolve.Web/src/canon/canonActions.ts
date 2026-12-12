@@ -1,6 +1,6 @@
 import { dismissCanonConflict, evaluateCanonIntegrity, reopenCanonConflict } from './api'
 import type { CanonConflictPage } from './types'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { t } from '../i18n'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import type { useCanonConflicts } from './useCanonConflicts'
@@ -28,7 +28,7 @@ export function canonActions({
       setPage(1)
       reload()
     } catch (error: unknown) {
-      setMessage(error instanceof ApiError ? error.message : t('canon.page.evaluateFailed'))
+      setMessage(messageFromError(error, t('canon.page.evaluateFailed')))
     } finally {
       setIsEvaluating(false)
     }
@@ -53,7 +53,7 @@ export function canonActions({
         reload()
       }
     } catch (error: unknown) {
-      setMessage(error instanceof ApiError ? error.message : t('canon.page.changeFailed'))
+      setMessage(messageFromError(error, t('canon.page.changeFailed')))
     } finally {
       setBusyId(null)
     }

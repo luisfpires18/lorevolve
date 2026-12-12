@@ -1,4 +1,4 @@
-import { ApiError } from '../lib/api'
+import { apiErrorFromResponse } from '../lib/api'
 import { t } from '../i18n'
 
 /**
@@ -6,8 +6,8 @@ import { t } from '../i18n'
  *
  * `apiFetch` cannot be reused here: it parses the body, and the body is the artefact. So this
  * makes the same same-origin, cookie-carrying request by hand and reads the response as a blob
- * instead. A failure still arrives as ProblemDetails and is still raised as an `ApiError`, so
- * the page handles it exactly as it handles any other refusal.
+ * instead. A failure still arrives as ProblemDetails and is raised as an `ApiError` by the shared
+ * `apiErrorFromResponse`, so the page handles it exactly as it handles any other refusal.
  *
  * The artefact is a ZIP: the backup document plus every entry's original picture beside it. The
  * client neither opens it nor knows what is inside - it asks, and it saves what comes back.
@@ -64,12 +64,7 @@ async function download(path: string, fallbackMessage: string): Promise<string> 
     headers: { Accept: 'application/zip, application/json' },
   })
 
-  if (!response.ok) {
-    const isJson = response.headers.get('content-type')?.includes('json') ?? false
-    const problem = isJson ? ((await response.json()) as { detail?: string; title?: string }) : null
-
-    throw new ApiError(response.status, problem?.detail ?? problem?.title ?? fallbackMessage)
-  }
+  if (!response.ok) throw await apiErrorFromResponse(response, fallbackMessage)
 
   const fileName = fileNameFrom(response.headers.get('content-disposition'))
   // Read as an ArrayBuffer and wrapped, never `response.blob()`: Chrome fails `blob()` with "Failed to fetch" on an

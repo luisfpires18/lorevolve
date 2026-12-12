@@ -3,7 +3,7 @@
 How LorEvolve's own words are written: the demo page, the app's labels, empty states, errors and emails.
 What an author writes inside a universe is theirs and is never touched by these rules.
 
-The visual contract is `LOREVOLVE_VISUAL_REFACTOR.md`. This file covers copy, which that document left out.
+The visual contract is `ui-components.md`. This file covers copy, which that document left out.
 
 ## Who is speaking
 

@@ -31,7 +31,8 @@ public sealed record CanonEvaluationSummary(
 public sealed partial class CanonIntegrityEvaluator(
     LorEvolveDbContext db,
     IEnumerable<ICanonIntegrityRule> rules,
-    ILogger<CanonIntegrityEvaluator> logger)
+    ILogger<CanonIntegrityEvaluator> logger,
+    TimeProvider clock)
 {
     /// <summary>
     /// A sweep or a reconciliation this long is logged as a warning (issue 55, W3). A gated write runs two sweeps and one
@@ -78,7 +79,7 @@ public sealed partial class CanonIntegrityEvaluator(
                 .ToListAsync(cancellationToken);
 
         var stored = existing.ToDictionary(conflict => conflict.Fingerprint, StringComparer.Ordinal);
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
 
         int created = 0, reopened = 0, persisted = 0, resolved = 0;
 

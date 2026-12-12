@@ -104,6 +104,7 @@ public static class CinemaSagaEndpoints
         [FromBody] CinemaGroupRequest request,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (await WriteDeniedAsync(db, universeId, principal, cancellationToken) is { } denied)
@@ -125,7 +126,7 @@ public static class CinemaSagaEndpoints
             return Problems.Field("name", $"A universe can have at most {CinemaSagaLimits.MaxSagasPerUniverse} sagas.");
         }
 
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var saga = new CinemaSaga
         {
             Id = Guid.NewGuid(),
@@ -152,6 +153,7 @@ public static class CinemaSagaEndpoints
         [FromBody] CinemaGroupRequest request,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (await WriteDeniedAsync(db, universeId, principal, cancellationToken) is { } denied)
@@ -185,7 +187,7 @@ public static class CinemaSagaEndpoints
 
         saga.Name = request.Name!.Trim();
         saga.Summary = LoreValidation.Normalize(request.Summary);
-        saga.UpdatedAt = DateTime.UtcNow;
+        saga.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         saga.Version++;
 
         await db.SaveChangesAsync(cancellationToken);
@@ -263,6 +265,7 @@ public static class CinemaSagaEndpoints
         [FromBody] CinemaGroupRequest request,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (await WriteDeniedAsync(db, universeId, principal, cancellationToken) is { } denied)
@@ -289,7 +292,7 @@ public static class CinemaSagaEndpoints
             return Problems.Field("name", $"A saga can have at most {CinemaSagaLimits.MaxPhasesPerSaga} phases.");
         }
 
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var phase = new CinemaPhase
         {
             Id = Guid.NewGuid(),
@@ -317,6 +320,7 @@ public static class CinemaSagaEndpoints
         [FromBody] CinemaGroupRequest request,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (await WriteDeniedAsync(db, universeId, principal, cancellationToken) is { } denied)
@@ -349,7 +353,7 @@ public static class CinemaSagaEndpoints
 
         phase.Name = request.Name!.Trim();
         phase.Summary = LoreValidation.Normalize(request.Summary);
-        phase.UpdatedAt = DateTime.UtcNow;
+        phase.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         phase.Version++;
 
         await db.SaveChangesAsync(cancellationToken);

@@ -18,16 +18,10 @@
     ]
   },
   "enabledPlugins": {
-    "frontend-design@claude-plugins-official": true,
     "caveman@caveman": true,
     "humanizer@humanizer": true,
     "ponytail@ponytail": true,
     "context-mode@context-mode": true,
-    "unreal@awesome-gamedev-agent-skills": false,
-    "unreal-engine-skills@anthropic-plugin-directory": false,
-    "taste-skill@taste-skill": true,
-    "impeccable@impeccable": true,
-    "frontend-skills@lp-skill-packs": true,
     "microsoft-docs@claude-plugins-official": true,
     "context7@context7-marketplace": true
   },

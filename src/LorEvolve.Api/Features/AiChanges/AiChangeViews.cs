@@ -239,6 +239,9 @@ internal static partial class AiChangeViews
                 return ($"Reorder {container}", lines);
             }
 
+            case var _ when AiChangeKinds.Find(work.Resource) is { } kind:
+                return (kind.Describe(work, Line), lines);
+
             case (ArticleValues article, _):
                 lines.Add(new AiChangeLine("Entry", null, names.Entry(article.Entry)));
                 return (article.Append
@@ -411,14 +414,6 @@ internal static partial class AiChangeViews
                 Line("Date periods", Periods(old?.Eras), Periods(reckoning.Eras));
                 Line("Calendar", old is null ? null : Year(old.Months), Year(reckoning.Months));
                 return ("Change the date periods and calendar", lines);
-            }
-
-            case (TermValues term, var before):
-            {
-                var old = before as TermValues;
-                var noun = term.Kind == RuleValidation.ValidationTermKind.EventKind ? "event kind" : "method";
-                Line("Name", old?.Name, term.Name);
-                return (work.Action == AiChangeAction.Create ? $"New {noun}: {term.Name}" : $"Rename {noun} {old?.Name ?? term.Name}", lines);
             }
 
             case (MediaValues media, _):

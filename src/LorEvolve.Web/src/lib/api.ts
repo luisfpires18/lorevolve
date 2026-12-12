@@ -41,6 +41,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The API's own message when the failure is an `ApiError`, else the caller's fallback. */
+export function messageFromError(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.message : fallback
+}
+
 function flattenFieldErrors(errors: Record<string, string[]> | undefined) {
   const flattened: Record<string, string> = {}
   for (const [field, messages] of Object.entries(errors ?? {})) {
@@ -58,7 +63,11 @@ function flattenFieldErrors(errors: Record<string, string[]> | undefined) {
  * `fetch` - it is the only way to see byte progress - and a failure there has to become exactly
  * the `ApiError` every caller already handles.
  */
-export function apiErrorFrom(status: number, payload: unknown) {
+export function apiErrorFrom(
+  status: number,
+  payload: unknown,
+  fallbackMessage: string = t('shell.api.fallbackError'),
+) {
   const problem = (payload ?? {}) as ProblemDetails
   const fieldErrors = flattenFieldErrors(problem.errors)
   // A refusal LorEvolve has words for is said in the reader's language; anything else keeps the server's own
@@ -69,9 +78,15 @@ export function apiErrorFrom(status: number, payload: unknown) {
     problem.detail ??
     Object.values(fieldErrors)[0] ??
     problem.title ??
-    t('shell.api.fallbackError')
+    fallbackMessage
 
   return new ApiError(status, message, fieldErrors, problem.code ?? null, payload)
+}
+
+/** A failed `fetch` response (body read as ProblemDetails when it is JSON) as the `ApiError` every caller handles. */
+export async function apiErrorFromResponse(response: Response, fallbackMessage?: string) {
+  const isJson = response.headers.get('content-type')?.includes('json') ?? false
+  return apiErrorFrom(response.status, isJson ? await response.json() : null, fallbackMessage)
 }
 
 /**

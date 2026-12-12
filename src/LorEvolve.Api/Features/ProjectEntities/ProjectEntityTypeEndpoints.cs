@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using LorEvolve.Api.Data;
+using LorEvolve.Api.Features.EntityFields;
 using LorEvolve.Api.Features.CanonIntegrity;
 using LorEvolve.Api.Features.Lore;
 using LorEvolve.Api.Features.Media;
@@ -961,23 +962,7 @@ public static class ProjectEntityTypeEndpoints
     }
 
     /// <summary>The choices a save stores: trimmed, blanks dropped, each once ignoring case, first spelling kept.</summary>
-    internal static List<string> Options(ProjectEntityFieldRequest request)
-    {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var kept = new List<string>();
-
-        foreach (var raw in request.Options ?? [])
-        {
-            var value = raw?.Trim();
-
-            if (!string.IsNullOrWhiteSpace(value) && seen.Add(value))
-            {
-                kept.Add(value);
-            }
-        }
-
-        return kept;
-    }
+    internal static List<string> Options(ProjectEntityFieldRequest request) => FieldRules.CleanOptions(request.Options);
 
     internal static Dictionary<string, string[]>? Validate(ProjectEntityTypeRequest request)
     {

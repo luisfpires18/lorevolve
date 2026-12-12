@@ -24,17 +24,12 @@ namespace LorEvolve.Api.Tests;
 /// </summary>
 public sealed class CanonSweepBenchmark(LorEvolveApiFactory factory, ITestOutputHelper output) : IClassFixture<LorEvolveApiFactory>
 {
-    [Theory]
+    [BenchTheory]
     [InlineData(200, 500)]
     [InlineData(2_000, 5_000)]
     [InlineData(5_000, 12_500)]
     public async Task A_universe_of_this_size_sweeps_in(int entries, int relationships)
     {
-        if (Environment.GetEnvironmentVariable("LOREVOLVE_BENCH") != "1")
-        {
-            return;
-        }
-
         var logs = new SweepLogs();
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging => logging
             .AddProvider(logs)

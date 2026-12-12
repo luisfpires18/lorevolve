@@ -162,8 +162,8 @@ public static partial class AppearanceImageEndpoints
                     store,
                     cancellationToken,
                     new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                    new PendingMediaObject(thumbnailKey, thumbnail, "image/webp"),
-                    new PendingMediaObject(displayKey, display, "image/webp"));
+                    new PendingMediaObject(thumbnailKey, thumbnail, ImageContentTypes.Webp),
+                    new PendingMediaObject(displayKey, display, ImageContentTypes.Webp));
             }
             catch (MediaStorageUnavailableException exception)
             {
@@ -448,7 +448,7 @@ public static partial class AppearanceImageEndpoints
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
 
-        return Results.Stream(stored.Content, variant == ImageVariant.Original ? image.ContentType : "image/webp", enableRangeProcessing: false);
+        return ImageResults.Stream(stored.Content, image.ContentType, derived: variant != ImageVariant.Original);
     }
 
     // ---------- Shared ----------

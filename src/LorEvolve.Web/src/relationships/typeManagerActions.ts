@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import {
   createRelationshipType,
@@ -100,7 +100,7 @@ export function typeManagerActions({
       await refresh()
     } catch (error: unknown) {
       // 409 carries the count of relations still using the kind, which is the useful part.
-      setMessage(error instanceof ApiError ? error.message : t('relationships.types.deleteFailed'))
+      setMessage(messageFromError(error, t('relationships.types.deleteFailed')))
     }
   }
 

@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import type { ImageCrop } from '../lib/imageCrop'
 import {
   artworkStore,
@@ -111,8 +111,7 @@ export function UniverseArtworkField({
               stored: true,
               run: () => removePicture(store),
               done: () => onChanged(null),
-              failed: (problem) =>
-                problem instanceof ApiError ? problem.message : t(`${w}.removeFailed`),
+              failed: (problem) => messageFromError(problem, t(`${w}.removeFailed`)),
             })
           }
           canRemove={!isPublic}

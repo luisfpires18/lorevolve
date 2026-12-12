@@ -131,7 +131,7 @@ LorEvolve demo world, and the nonfantasy file contains no fantasy term at all.
 ## Addendum 2026-11-15: proposed through review
 
 A rule definition and a System can now be staged by an AI through `propose_changes` and approved in LorEvolve like
-every other AI change (ADR 0047). Plan: `docs/architecture/audits/2026-11-15-systems-and-rules-through-review-plan.md`.
+every other AI change (ADR 0047).
 
 - Two resources: `system_rule` (alias `world_logic_rule`) and `system`. Create and update only. Neither is removed by
   an AI: a rule definition has no Trash and a System delete is permanent, and `remove` means the Trash.

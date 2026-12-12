@@ -375,7 +375,7 @@ internal static class AiChangeCommit
                     AiChangeResource.Idea => await IdeaEndpoints.DeleteCoreAsync(db, approverId, target!.Value, cancellationToken),
 
                     // A field is archived, never deleted: it keeps every value and comes back with a restore (Issue #39).
-                    AiChangeResource.LoreField => await EntityTypeEndpoints.ArchiveFieldCoreAsync(
+                    AiChangeResource.LoreField => await EntityTypeFields.ArchiveFieldCoreAsync(
                         db, universeId, ((FieldValues)work.Before!).Type.Id!.Value, target!.Value, cancellationToken),
                     _ => throw new InvalidOperationException($"A {work.Resource} change is never a removal."),
                 };
@@ -383,6 +383,9 @@ internal static class AiChangeCommit
 
             case OrderValues order:
                 return Done(await ReorderAsync(db, universeId, work.Resource, order, Id, cancellationToken), order.Story.Id);
+
+            case var _ when AiChangeKinds.Find(work.Resource) is { } kind:
+                return await kind.CommitAsync(db, universeId, work, cancellationToken);
 
             case ArticleValues article:
                 var entityId = Id(article.Entry);
@@ -630,9 +633,9 @@ internal static class AiChangeCommit
                     work.BaseVersion);
                 return work.Action == AiChangeAction.Create
                     ? Made<EntityTypeResponse>(
-                        await EntityTypeEndpoints.AddFieldCoreAsync(db, universeId, ofType, defined, cancellationToken),
+                        await EntityTypeFields.AddFieldCoreAsync(db, universeId, ofType, defined, cancellationToken),
                         detail => detail.Fields.Single(added => added.Name == field.Name).Id)
-                    : Done(await EntityTypeEndpoints.UpdateFieldCoreAsync(universeId, ofType, target!.Value, defined, db, cancellationToken), target);
+                    : Done(await EntityTypeFields.UpdateFieldCoreAsync(universeId, ofType, target!.Value, defined, db, cancellationToken), target);
 
             case GroupValues group:
                 return work.Action == AiChangeAction.Create
@@ -674,11 +677,6 @@ internal static class AiChangeCommit
                 }
 
                 return (universeId, null);
-
-            case TermValues term:
-                return work.Action == AiChangeAction.Create
-                    ? Made<ValidationTermResponse>(await ValidationTermEndpoints.CreateCoreAsync(db, universeId, new ValidationTermRequest(term.Kind, term.Name), cancellationToken), detail => detail.Id)
-                    : Done(await ValidationTermEndpoints.RenameCoreAsync(db, universeId, target!.Value, new ValidationTermRenameRequest(term.Name), cancellationToken), target);
 
             case MediaValues media:
                 return await AttachAsync(db, clock, universeId, approverId, work, media, holds.GetValueOrDefault(work.OperationId), cancellationToken);
@@ -962,9 +960,9 @@ internal static class AiChangeCommit
         return null;
     }
 
-    private static (Guid? Id, IResult? Problem) Done(IResult result, Guid? id) => Succeeded(result) ? (id, null) : (null, result);
+    internal static (Guid? Id, IResult? Problem) Done(IResult result, Guid? id) => Succeeded(result) ? (id, null) : (null, result);
 
-    private static (Guid? Id, IResult? Problem) Made<T>(IResult result, Func<T, Guid> id) =>
+    internal static (Guid? Id, IResult? Problem) Made<T>(IResult result, Func<T, Guid> id) =>
         Succeeded(result) && result is IValueHttpResult { Value: T made } ? (id(made), null) : (null, result);
 
     private static bool Succeeded(IResult result) =>
