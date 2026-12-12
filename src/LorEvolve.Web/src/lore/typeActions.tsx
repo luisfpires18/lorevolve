@@ -1,5 +1,5 @@
 import type { useI18n } from '../i18n'
-import { ApiError } from '../lib/api'
+import { ApiError, messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { deleteEntityType, listEntityTypeGroups, moveEntityType } from './typesApi'
 import type { EntityType } from './typeDefinitions'
@@ -38,7 +38,7 @@ export function typeActions({
   Pick<ReturnType<typeof typeSiblings>, 'siblingsOf'> &
   Pick<ReturnType<typeof useI18n>, 't' | 'tn' | 'tx'>) {
   function report(error: unknown, fallback: string) {
-    setMessage(error instanceof ApiError ? error.message : fallback)
+    setMessage(messageFromError(error, fallback))
   }
 
   function refresh() {

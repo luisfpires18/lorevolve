@@ -1,4 +1,4 @@
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import type { EntityDetail } from '../lore/types'
 import {
@@ -113,9 +113,7 @@ export function progressionItemActions({
         }),
       )
     } catch (error: unknown) {
-      setMessage(
-        error instanceof ApiError ? error.message : t('progression.view.removeAppearance.failed'),
-      )
+      setMessage(messageFromError(error, t('progression.view.removeAppearance.failed')))
       void load()
     } finally {
       setBusy(false)

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { useI18n } from '../i18n'
-import { ApiError } from '../lib/api'
+import { ApiError, messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { FIELD_REQUIRED_MISSING_CODE, archiveField, deleteField, restoreField } from './fieldsApi'
 import { FIELD_SEMANTIC_LABELS, FieldKind } from './fieldKinds'
@@ -38,7 +38,7 @@ export function typeFieldActions({
   }
 
   function report(error: unknown, fallback: string) {
-    setMessage(error instanceof ApiError ? error.message : fallback)
+    setMessage(messageFromError(error, fallback))
   }
 
   async function archive(field: FieldDefinition) {

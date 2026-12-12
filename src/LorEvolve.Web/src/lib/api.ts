@@ -41,6 +41,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The API's own message when the failure is an `ApiError`, else the caller's fallback. */
+export function messageFromError(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.message : fallback
+}
+
 function flattenFieldErrors(errors: Record<string, string[]> | undefined) {
   const flattened: Record<string, string> = {}
   for (const [field, messages] of Object.entries(errors ?? {})) {

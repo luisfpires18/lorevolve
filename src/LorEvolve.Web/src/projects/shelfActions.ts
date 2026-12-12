@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { reorderProjects } from './api'
 import type { ProjectDetail, ProjectKindValue } from './types'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
@@ -78,7 +78,7 @@ export function shelfActions({
       )
     } catch (error: unknown) {
       setState({ kind: 'ready', value: before })
-      setMoveError(error instanceof ApiError ? error.message : t('projects.shelf.moveFailed'))
+      setMoveError(messageFromError(error, t('projects.shelf.moveFailed')))
     } finally {
       isMoving.current = false
     }

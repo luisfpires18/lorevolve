@@ -1,4 +1,4 @@
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { moveScene, reorderScenes, updateScene } from './api'
 import { scenesIn } from './structure'
 import type { Scene, StoryDetail } from './types'
@@ -63,7 +63,7 @@ export function storySceneMoves({
       setAnnouncement(t('stories.page.loreReordered', { title: scene.title }))
     } catch (error: unknown) {
       patchScene(scene.id, { entities: scene.entities })
-      setMessage(error instanceof ApiError ? error.message : t('stories.page.orderFailed'))
+      setMessage(messageFromError(error, t('stories.page.orderFailed')))
       reload()
     }
   }
@@ -111,7 +111,7 @@ export function storySceneMoves({
       )
     } catch (error: unknown) {
       showStory(story)
-      setMessage(error instanceof ApiError ? error.message : t('stories.page.orderFailed'))
+      setMessage(messageFromError(error, t('stories.page.orderFailed')))
     } finally {
       isMoving.current = false
     }
@@ -139,7 +139,7 @@ export function storySceneMoves({
         }),
       )
     } catch (error: unknown) {
-      setMessage(error instanceof ApiError ? error.message : t('stories.page.sceneMoveFailed'))
+      setMessage(messageFromError(error, t('stories.page.sceneMoveFailed')))
       document.querySelector<HTMLElement>(sceneMenu(scene.id))?.focus()
     } finally {
       isMoving.current = false
