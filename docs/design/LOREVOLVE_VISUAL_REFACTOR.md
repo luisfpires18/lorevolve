@@ -1076,7 +1076,7 @@ Delete in the header's ⋯. World rules follow the same editor, with the check s
 - Validation: web checks (`typecheck`, `lint`, `format:check`, `build`); the full Playwright suite
   on a fresh `LOREVOLVE_E2E_DB`; screenshots of touched screens at 1440, 1024, 820 and 390 in light and
   dark against a seeded world like §0's; a keyboard walk; the Impeccable detector on touched files;
-  STATE.md trimmed, SYSTEMS.md updated for new files.
+  roadmap issues updated, SYSTEMS.md updated for new files.
 
 ### 002 - App shell and shared foundation
 
