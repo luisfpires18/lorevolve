@@ -1,5 +1,6 @@
 using LorEvolve.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace LorEvolve.Api.Features.Admin;
 
@@ -17,14 +18,14 @@ namespace LorEvolve.Api.Features.Admin;
 public sealed partial class PlatformAdminProvisioning(
     LorEvolveDatabaseInitializer database,
     IServiceScopeFactory scopes,
-    IConfiguration configuration,
+    IOptions<PlatformAdminOptions> options,
     ILogger<PlatformAdminProvisioning> logger) : IHostedService
 {
     public const string OwnerUserIdKey = "PlatformAdmin:OwnerUserId";
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        var ownerId = configuration[OwnerUserIdKey]?.Trim();
+        var ownerId = options.Value.OwnerUserId?.Trim();
         if (string.IsNullOrEmpty(ownerId))
         {
             return;
