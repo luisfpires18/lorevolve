@@ -8,19 +8,22 @@ namespace LorEvolve.Api.Features.Media;
 /// feature: a client that has words for "image storage is unavailable" has them everywhere, and the web app's
 /// dictionary needs a single entry.
 ///
-/// The exception's own message is LorEvolve's sentence and is safe to show (see <see cref="MediaStorageException"/>),
-/// so it stays the <c>detail</c>, in English, for a client that has no words for the code.
+/// The <c>detail</c> is a fixed English sentence, never the exception's text: a storage failure can carry provider,
+/// bucket or endpoint details. The callers log the exception where they catch it.
 /// </summary>
 public static class MediaProblem
 {
     /// <summary>Stable marker for the 503 when object storage is not configured or did not answer.</summary>
     public const string UnavailableCode = "image_storage_unavailable";
 
+    /// <summary>The fixed sentence every 503 and MCP storage error carries.</summary>
+    public const string UnavailableDetail = "Image storage could not complete the request. Try again later.";
+
     /// <summary>The 503.</summary>
     public static IResult Unavailable(MediaStorageException exception) =>
         Results.Problem(
             title: "Image storage is unavailable.",
-            detail: exception.Message,
+            detail: UnavailableDetail,
             statusCode: StatusCodes.Status503ServiceUnavailable,
             extensions: new Dictionary<string, object?> { ["code"] = UnavailableCode });
 }

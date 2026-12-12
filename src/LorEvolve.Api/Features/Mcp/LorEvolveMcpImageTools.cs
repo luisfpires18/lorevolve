@@ -332,7 +332,7 @@ public sealed partial class LorEvolveMcpImageTools(
                 LogStorageFailure(logger, entryId, exception);
             }
 
-            return Error("storage_unavailable", exception.Message);
+            return Error("storage_unavailable", MediaProblem.UnavailableDetail);
         }
 
         string contentType;
