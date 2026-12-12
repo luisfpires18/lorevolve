@@ -348,7 +348,7 @@ public sealed partial class LorEvolveMcpImageTools(
                     return Error("image_unreadable", "This picture could not be decoded for a preview.");
                 }
 
-                (bytes, contentType, width, height) = (preview.Bytes, encoding == PngFormat ? "image/png" : "image/webp", preview.Width, preview.Height);
+                (bytes, contentType, width, height) = (preview.Bytes, encoding == PngFormat ? ImageContentTypes.Png : ImageContentTypes.Webp, preview.Width, preview.Height);
                 break;
             }
 
@@ -356,7 +356,7 @@ public sealed partial class LorEvolveMcpImageTools(
             {
                 using var source = new MemoryStream(bytes, writable: false);
                 var measured = await ImagePreparation.MeasureAsync(source, cancellationToken);
-                (contentType, width, height) = ("image/webp", measured?.Width ?? 0, measured?.Height ?? 0);
+                (contentType, width, height) = (ImageContentTypes.Webp, measured?.Width ?? 0, measured?.Height ?? 0);
                 break;
             }
 

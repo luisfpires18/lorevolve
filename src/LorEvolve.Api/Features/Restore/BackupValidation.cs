@@ -1003,7 +1003,7 @@ internal static partial class BackupValidation
 
         private void CheckArtwork(BackupUniverseArtwork artwork)
         {
-            if (artwork.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            if (!ImageContentTypes.IsStoredOriginal(artwork.ContentType))
             {
                 Add(BackupIssueCodes.InvalidImage, "The universe's artwork is a picture of a kind LorEvolve does not store.");
                 return;
@@ -2290,7 +2290,7 @@ internal static partial class BackupValidation
         /// </summary>
         private void CheckStoredPicture(BackupFieldImage image, string expected, ImageFrame frame, string what)
         {
-            if (image.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            if (!ImageContentTypes.IsStoredOriginal(image.ContentType))
             {
                 Add(BackupIssueCodes.InvalidImage, $"{what} has a field picture of a kind LorEvolve does not store.");
                 return;
@@ -2334,7 +2334,7 @@ internal static partial class BackupValidation
 
         private void CheckImage(Guid entityId, string name, BackupEntityImage image, string what)
         {
-            if (image.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            if (!ImageContentTypes.IsStoredOriginal(image.ContentType))
             {
                 Add(BackupIssueCodes.InvalidImage, $"{what} has a picture of a kind LorEvolve does not store.");
                 return;
@@ -3703,7 +3703,7 @@ internal static partial class BackupValidation
         private void CheckMapImage(BackupMap map, string what)
         {
             var image = map.Image;
-            if (image.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            if (!ImageContentTypes.IsStoredOriginal(image.ContentType))
             {
                 Add(BackupIssueCodes.InvalidImage, $"{what} has a picture of a kind LorEvolve does not store.");
                 return;
@@ -4055,7 +4055,7 @@ internal static partial class BackupValidation
 
         private void CheckAppearanceImage(BackupEntity entity, BackupAppearanceImage image, string label)
         {
-            if (image.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            if (!ImageContentTypes.IsStoredOriginal(image.ContentType))
             {
                 Add(BackupIssueCodes.InvalidImage, $"{label} has a picture of a kind LorEvolve does not store.");
                 return;
