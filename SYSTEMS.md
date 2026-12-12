@@ -15,6 +15,7 @@ Repository index. Paths and one-line responsibilities only.
 | `graphify-out/` | Generated knowledge graph. Gitignored, manual-only; rebuild with `python -m graphify update .`. |
 | `.mcp.json` | Issue #29: the project's Claude Code MCP servers (Microsoft Learn, Context7, OpenAI docs, Chrome DevTools isolated). No secrets. GitHub is the `gh` CLI, not a server. |
 | `docs/tooling/` | Agent tooling trial notes (RTK and Graphify evaluation); `claude-code-mcp.md`, the MCP setup, owner steps and verification (#29). |
+| `docs/tooling/rtk-and-graphify.md` | RTK hook and Graphify usage details; the RTK permission rules stay in `CLAUDE.md`. |
 | `docs/security/alpha-security-assessment.md` | Issue #33: the first-alpha security and privacy assessment - findings with evidence, severity, exploitability, boundary, mitigation and residual risk; verified controls; owner runtime checks; the final regression after #11 and #54. |
 | `docs/recovery/universe-recovery.md` | Issue #11: backup vs readable export, exactly what each holds and leaves out, picture paths, restore steps, compatibility and size limits, what is tested and what is not promised. |
 | `docs/recovery/database-backups.md` | Issue #54: what a database backup holds and what it does not (picture bytes, key ring), the facts it rests on, owner setup (bucket, lock, scoped token, settings), status and log lines, retention proposal and cost, failure modes, the restore drill with measured numbers, the production restore procedure, media recovery exactly. |
