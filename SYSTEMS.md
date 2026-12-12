@@ -365,7 +365,20 @@ This file is long: search it with Grep for a file or feature name; do not read i
 | `Features/Restore/BackupRestoreLimits.cs` | Every bound on an upload: file, decompressed, document, picture, entries, rows, JSON depth, staging lifetime and budget. |
 | `Features/Restore/BackupIssues.cs` | A refusal's kind, its stable codes, the one exception reading throws, and the capped list of problems. |
 | `Features/Restore/BackupArchiveReader.cs` (+ `.Entries.cs`, `.Document.cs`; `BackupFormatSupport.cs`, `OpenedBackup.cs`, split #665) | Opening an upload as hostile input: ZIP or version 1-2 JSON by its bytes, the end record counted first, safe names, no links or doubles, bounded exact-size reads, the envelope's version before the payload; the supported version range. |
-| `Features/Restore/BackupValidation.cs` | Structural validation of a parsed backup - ids, references in the file, enums, column bounds, unique indexes, orders, article documents, pictures decoded by the upload gate - with no write. |
+| `Features/Restore/BackupValidation.cs` | Structural validation of a parsed backup (the entry point `ValidateAsync`, the shared text helpers and accent and fingerprint patterns), with no write. The checks live in the `BackupValidation.*.cs` partial files below: ids, references in the file, enums, column bounds, unique indexes, orders, article documents, pictures decoded by the upload gate. |
+| `Features/Restore/BackupValidation.Images.cs` | The picture checks: artwork, entry images, appearance images, field images and audio, map images, each decoded in full by the upload gate. |
+| `Features/Restore/BackupValidation.Counts.cs` | `CountRecords`: how many rows a restore of a file would write, for the row limit. |
+| `Features/Restore/BackupValidation.Content.cs` | `ContentChecks` core: the nested class with its id sets, `Run` (the order every area is checked in), and the shared helpers (`Register`, `Text`, `Reference`, `Add`). |
+| `Features/Restore/BackupValidation.Universe.cs` | `ContentChecks`: type templates, the universe row, artwork, eras and the calendar. |
+| `Features/Restore/BackupValidation.Types.cs` | `ContentChecks`: type hierarchy, knowledge, groups, field targets, types and tags. |
+| `Features/Restore/BackupValidation.Projects.cs` | `ContentChecks`: projects, Cinema sagas, Comic collections, project seasons and project entries. |
+| `Features/Restore/BackupValidation.Entities.cs` | `ContentChecks`: entries, their progression, forms, appearances, revisions and article revisions. |
+| `Features/Restore/BackupValidation.Media.cs` | `ContentChecks`: entry field images and audio, stored pictures and entry images. |
+| `Features/Restore/BackupValidation.Relationships.cs` | `ContentChecks`: relationship types, relationships and timeline entries. |
+| `Features/Restore/BackupValidation.Stories.cs` | `ContentChecks`: stories, scenes, beats and manuscripts. |
+| `Features/Restore/BackupValidation.Ideas.cs` | `ContentChecks`: ideas, idea boards and board cards. |
+| `Features/Restore/BackupValidation.Rules.cs` | `ContentChecks`: world rules, system rules, Systems and machines, validation terms, dismissed conflicts and findings. |
+| `Features/Restore/BackupValidation.Maps.cs` | `ContentChecks`: maps, calibration and map images. |
 | `Features/Restore/BackupNormalization.cs` | Reading a payload as its version defines it, and normalizing versions 1-12 into the current shape as each migration did. |
 | `Features/Restore/BackupRestoreStaging.cs` | Validated uploads waiting for their restore: random tokens, one per account, a shared budget, expiry, cleanup. |
 | `Features/Restore/UniverseRestore.cs`, `UniverseRestore.ComicLegacy.cs`, `UniverseRestore.CinemaLegacy.cs` | The new ids for everything in a backup, and writing it as a new universe: pictures first under new keys, then one transaction of rows, the lore index, Canon with dismissals re-applied; sweeping on failure. The partial writes a backup's legacy season, episode, page and panel rows and converts a Comic's inside the same transaction (#666). A Film's or Series' are converted after the commit, so that can never fail a restore (#670). |
