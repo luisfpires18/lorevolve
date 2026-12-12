@@ -51,7 +51,7 @@ Stop-LorEvolve.cmd
 ## Where things live
 | Need | Go to |
 | --- | --- |
-| A file or a responsibility | `SYSTEMS.md` |
+| A file or a responsibility | `SYSTEMS.md` (large: `Grep SYSTEMS.md` for the file or feature name, do not read it whole) |
 | An architecture decision | `docs/architecture/decisions/README.md` |
 | Backend conventions | `.claude/skills/aspnet-core-guidance/SKILL.md` |
 | Any UI change | `docs/design/ui-components.md` |

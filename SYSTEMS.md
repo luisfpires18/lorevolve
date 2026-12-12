@@ -2,6 +2,8 @@
 
 Repository index. Paths and one-line responsibilities only.
 
+This file is long: search it with Grep for a file or feature name; do not read it end to end.
+
 ## Root
 
 | Path | Responsibility |
