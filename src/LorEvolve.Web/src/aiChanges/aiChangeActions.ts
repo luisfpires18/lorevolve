@@ -79,6 +79,7 @@ export function aiChangeActions({
         .then((count) => {
           if (!watch.signal.aborted) setApplied(count)
         })
+        // Progress polling is cosmetic and repeats every 500 ms; the approve call reports real failures.
         .catch(() => undefined)
     }, 500)
     try {

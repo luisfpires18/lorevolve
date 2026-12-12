@@ -61,6 +61,7 @@ export function LoreStatus({
         <LoadError
           message={t('lore.page.typesFailed')}
           onRetry={() => {
+            // A failed retry keeps the typesFailed error above on screen, so nothing more to show.
             refreshTypes().catch(() => undefined)
           }}
           retryLabel={t('lore.page.retryTypes')}
