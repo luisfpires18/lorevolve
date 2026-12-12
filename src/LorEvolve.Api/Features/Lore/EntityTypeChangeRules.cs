@@ -5,7 +5,7 @@ namespace LorEvolve.Api.Features.Lore;
 
 /// <summary>
 /// The refusals for moving an entry to another entity type: the rules an update checks before it changes the type.
-/// Domain rules, apart from the HTTP mapping in <see cref="EntityEndpoints"/>.
+/// Each rule returns the refusal result itself (a problem response), or null when the move is allowed.
 /// </summary>
 public static class EntityTypeChangeRules
 {

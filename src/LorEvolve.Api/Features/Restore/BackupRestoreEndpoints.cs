@@ -321,7 +321,7 @@ public static partial class BackupRestoreEndpoints
 
             return Results.Problem(
                 title: "The backup's pictures could not be stored.",
-                detail: $"{unavailable.Message} Nothing was restored, and the backup is still waiting - try again.",
+                detail: $"{MediaProblem.UnavailableDetail} Nothing was restored, and the backup is still waiting - try again.",
                 statusCode: StatusCodes.Status503ServiceUnavailable,
                 extensions: new Dictionary<string, object?> { ["code"] = StorageCode });
         }

@@ -86,7 +86,7 @@ public sealed partial class AppEmail(IHttpClientFactory clients, IOptionsMonitor
             client.BaseAddress = new Uri("https://api.resend.com/");
             client.Timeout = TimeSpan.FromSeconds(15);
         });
-        services.AddOptions<EmailOptions>().BindConfiguration(SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<EmailOptions>().BindConfiguration(SectionName);
         services.AddSingleton<AppEmail>();
         return services;
     }
