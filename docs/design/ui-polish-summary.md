@@ -90,7 +90,7 @@ Codex round counts (read from the PR comments) and the one spec run named at the
     taller or shorter each; the largest local move is 1.97px; on a phone the universe home's contents list ends 27.5px
     lower; the picture viewer's caption in dark is 7 colour levels darker; body text now follows the browser's own
     font size setting.
-  - Per screen numbers: `docs/design/evidence/563/changes.md` and `shifts.md`.
+  - Per screen numbers: in the pull request of #578 (`changes.md` and `shifts.md`).
 - **Shared parts instead of copies** (#575). 10 places now use one shared part: 7 identical CSS blocks merged (idea and
   rule excerpt, idea and rule form, gallery, pin icon, pan and zoom layer, lore card meta, the hidden file input on
   `.visually-hidden`), `QuietNote` in 2 places (Types groups empty, crop dialog upload), `CheckField` in 1 (a type's
@@ -134,7 +134,7 @@ Codex round counts (read from the PR comments) and the one spec run named at the
 
 ## What was left
 
-- **524 raw values** (#578), each with its reason in `docs/design/evidence/563/left-values.md`: no token within about
+- **524 raw values** (#578), each with its reason in the pull request of #578 (`left-values.md`): no token within about
   1px (2px for 1rem and over), inside `calc()` or `clamp()`, family tree, timeline and drawn illustration geometry,
   hairlines, `em` sizes, local stacking, washes over a picture that no token holds in both themes, and the 13 reverted
   swaps. The article h3 was put back raw in #582.

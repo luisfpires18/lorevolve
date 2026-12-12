@@ -24,7 +24,7 @@ What was done about each row, and what waits for the owner: [ui-polish-summary.m
 
 ## Evidence
 
-The screenshots of the plainest defects are in `docs/design/evidence/562/`, named `before-<screen>-<width>-<theme>.png`:
+The screenshots of the plainest defects were kept on the pull request of #562 (named `before-<screen>-<width>-<theme>.png`):
 the phone sidebar drawer, Comic arcs at 390, Types at 1440, New entry at 390, the new moment and new map drawers, an
 idea page, World Logic, the System editor and Story structure at 390. The other screenshots stay outside the
 repository; each fixing PR commits the before and after of what it fixes.
@@ -216,7 +216,7 @@ repository; each fixing PR commits the before and after of what it fixes.
 ## Placeholders on inputs (#567)
 
 Owner rule, 2026-11-22: "Avoid placeholders on inputs". The label names the field, so the placeholder goes.
-Fixed in #584 (part 2 of #567): 91 uses removed, 13 field uses kept (no visible label), listed in `uiContract/placeholders.test.ts`; evidence in `docs/design/evidence/567/placeholders/`.
+Fixed in #584 (part 2 of #567): 91 uses removed, 13 field uses kept (no visible label), listed in `uiContract/placeholders.test.ts`; evidence is in the pull request of #584.
 
 - 93 `placeholder=` uses in 66 workspace files (27 in `components/`, 8 in `components/worldLogic`, 6 in
   `components/lore`, 5 in `components/ideas`, 4 in `components/timeline`).
@@ -228,7 +228,7 @@ Fixed in #584 (part 2 of #567): 91 uses removed, 13 field uses kept (no visible 
 ## Off-scale values and duplicated code (#563, #564)
 
 Measured by script over `src/LorEvolve.Web/src/styles/*.css` against the tokens in `001-foundation.css`. The full
-tables, with file and line, are in `docs/design/evidence/562/inventory-values.md` and `inventory-duplicates.md`. Workspace only; the portal is out of
+tables, with file and line, are in the pull request of #562 (`inventory-values.md` and `inventory-duplicates.md`). Workspace only; the portal is out of
 scope and not listed.
 
 | Kind | Raw uses in the workspace | Note |
@@ -244,7 +244,7 @@ scope and not listed.
 Most off-scale values: `128-projects-2.css` (46), `081-ideas.css` (34), `025-universe-search-bar.css` (30),
 `085-family-tree.css` (29).
 
-Fixed in #574 (21 values) and #578 (440 values); left: 524 raw uses, each with its reason in `docs/design/evidence/563/left-values.md`.
+Fixed in #574 (21 values) and #578 (440 values); left: 524 raw uses, each with its reason in the pull request of #578 (`left-values.md`).
 
 Duplicated UI code: 16 places in workspace markup where a page draws what a shared component already provides, 21
 groups of identical CSS rule blocks and 5 near-identical pairs. Fixed in #575: 10 replaced by shared parts (7 CSS merges, `QuietNote` twice, `CheckField` once); left: the rest, each with its reason in #575.

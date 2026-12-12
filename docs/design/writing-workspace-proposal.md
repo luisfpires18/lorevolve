@@ -6,7 +6,7 @@ no input placeholders. A fix that would need a new layout is listed as an owner 
 
 Evidence lives on the draft release `evidence-599-writing-workspace`
 (https://github.com/luisfpires18/lorevolve/releases/tag/evidence-599-writing-workspace). "Before" files are
-`before-<scenario>-<width>.png`, captured at `715a2963` before C1 (manifest: `docs/design/evidence/599-before-manifest.json`).
+`before-<scenario>-<width>.png`, captured at `715a2963` before C1 (manifest: in git history, `docs/design/evidence/599-before-manifest.json`).
 "After" files are `after-<scenario>-<width>.png`, captured at the C4 head; the PR for #658 lists each with its
 SHA-256, commit and viewport. Widths are 1440 and 390. All are full-page captures of a local stack with a fresh
 database.
