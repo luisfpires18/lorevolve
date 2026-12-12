@@ -36,7 +36,6 @@ Repository index. Paths and one-line responsibilities only.
 | `hooks/rtk-safe-hook.ps1` | Permission-neutral wrapper around `rtk hook claude`: keeps the rewrite, strips every permission decision. |
 | `skills/aspnet-core-guidance/` | Backend conventions for `src/LorEvolve.Api`. |
 | `skills/graphify/` | Graphify skill and references. |
-| `skills/phase-workflow/` | How a meaningful change is run: plan, validate, wrap up. |
 
 ## `src/LorEvolve.Api` - ASP.NET Core host
 
