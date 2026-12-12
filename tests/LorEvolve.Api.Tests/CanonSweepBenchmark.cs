@@ -18,7 +18,7 @@ namespace LorEvolve.Api.Tests;
 
 /// <summary>
 /// A measurement, not a check (issue 55, W3): how long a Canon rule sweep and one gated save take as a universe grows. It
-/// does nothing unless <c>LOREVOLVE_BENCH=1</c>, so the suite never pays for it. Entries are half Canon and half Draft and every
+/// is skipped unless <c>LOREVOLVE_BENCH=1</c>, so the suite never pays for it. Entries are half Canon and half Draft and every
 /// relationship is Canon, so the status rules have real work; nothing is dated, so the lifespan and timeline rules load their
 /// rows and find nothing - a floor, not a ceiling.
 /// </summary>

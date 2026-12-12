@@ -230,8 +230,9 @@ public sealed class UniverseArtworkTests(LorEvolveApiFactory factory) : IClassFi
         var universe = await CreateUniverse(owner, "Artwork exif");
 
         using var image = new Image<Rgba32>(800, 500);
-        image.Metadata.ExifProfile = new SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifProfile();
-        image.Metadata.ExifProfile.SetValue(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifTag.ImageDescription, "Taken at home, 51.5N 0.1W");
+        var exif = new SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifProfile();
+        exif.SetValue(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifTag.ImageDescription, "Taken at home, 51.5N 0.1W");
+        image.Metadata.ExifProfile = exif;
         using var buffer = new MemoryStream();
         await image.SaveAsJpegAsync(buffer);
 

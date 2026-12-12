@@ -16,7 +16,7 @@ namespace LorEvolve.Api.Tests;
 
 /// <summary>
 /// A measurement, not a check (performance audit 2026-10-29): how long the common reads take, and how many queries each
-/// runs, in a universe of 2,000 entries. It does nothing unless <c>LOREVOLVE_BENCH=1</c>, so the suite never pays for it.
+/// runs, in a universe of 2,000 entries. It is skipped unless <c>LOREVOLVE_BENCH=1</c>, so the suite never pays for it.
 /// Rows go in through the DbContext like <see cref="CanonSweepBenchmark"/>, which bypasses the C# search reindex, so the
 /// search index backfill is timed right after the seed: the cost a start pays for 2,000 unindexed rows.
 /// </summary>

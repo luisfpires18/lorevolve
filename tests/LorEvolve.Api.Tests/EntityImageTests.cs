@@ -1586,8 +1586,9 @@ public sealed class EntityImageTests(LorEvolveApiFactory factory) : IClassFixtur
 
     private static void Orient(Image image, ushort orientation)
     {
-        image.Metadata.ExifProfile = new ExifProfile();
-        image.Metadata.ExifProfile.SetValue(ExifTag.Orientation, orientation);
+        var exif = new ExifProfile();
+        exif.SetValue(ExifTag.Orientation, orientation);
+        image.Metadata.ExifProfile = exif;
     }
 
     /// <summary>
