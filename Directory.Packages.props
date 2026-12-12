@@ -4,7 +4,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="ASP.NET Core">
@@ -17,7 +17,7 @@
     <!-- R2 speaks the S3 API. Apache-2.0, and the only mature signer worth trusting. -->
     <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
     <!-- Fully managed: no native asset to carry onto a Linux App Service. See ADR 0019. -->
-    <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
+    <PackageVersion Include="SixLabors.ImageSharp" Version="3.2.1" />
   </ItemGroup>
 
   <ItemGroup Label="MCP">

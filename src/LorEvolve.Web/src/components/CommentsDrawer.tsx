@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useCallback } from 'react'
 import { QueryTabList, TabPanel } from './QueryTabs'
 import { ReviewSuggestions } from './ReviewSuggestions'
-import { listComments, type CommentSubject } from '../comments/api'
+import { listComments, type CommentSubject, type CommentThread } from '../comments/api'
 import { useI18n } from '../i18n'
+import { useAsyncRead } from '../lib/useAsyncRead'
 import { Drawer } from './Drawer'
 import type { Change } from '../lib/editConflict'
 import { useUniverseAccess } from '../universes/access'
@@ -63,28 +64,24 @@ export function CommentsDrawer<T>({
     draftError,
     replyError,
     setReplyError,
-    threads,
-    setThreads,
-    failed,
-    setFailed,
   } = state
 
   const isDirty = draft.trim() !== '' || (replyTo !== null && reply.trim() !== '')
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    listComments(path, controller.signal)
-      .then(setThreads)
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
-      })
-
-    return () => controller.abort()
-  }, [path])
+  const read = useCallback((signal: AbortSignal) => listComments(path, signal), [path])
+  const { load, setLoad } = useAsyncRead(read)
+  const threads = load.kind === 'ready' ? load.value : null
+  const failed = load.kind === 'error'
+  const setThreads = (update: (current: CommentThread[] | null) => CommentThread[] | null) =>
+    setLoad((now) => {
+      if (now.kind !== 'ready') return now
+      const value = update(now.value)
+      return value === null ? now : { kind: 'ready', value }
+    })
 
   const { suggest, post, postReply, resolve } = commentsDrawerActions({
     ...state,
+    setThreads,
     universeId,
     path,
     t,

@@ -71,10 +71,7 @@ const READ_HOMES = new Set([
 const HAND_READS = new Set([
   'src/aiChanges/useAiChangeReads.ts',
   'src/chronology/useChronologyEditorState.ts',
-  'src/components/CommentsDrawer.tsx',
   'src/components/ContentPublication.tsx',
-  'src/components/EraRelations.tsx',
-  'src/components/KnowledgeView.tsx',
   'src/components/LoreFieldFilters.tsx',
   'src/components/MomentPick.tsx',
   'src/components/NameLinker.tsx',

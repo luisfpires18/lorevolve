@@ -24,6 +24,7 @@ export function commentsDrawerActions({
   setReplyError,
   setThreads,
 }: ReturnType<typeof useCommentsDrawerState> & {
+  setThreads: (update: (current: CommentThread[] | null) => CommentThread[] | null) => void
   universeId: string
   path: string
   t: ReturnType<typeof useI18n>['t']

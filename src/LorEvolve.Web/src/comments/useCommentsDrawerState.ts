@@ -1,9 +1,8 @@
 import { useId, useState } from 'react'
-import type { CommentThread } from './api'
 
 export type ReviewTab = 'comments' | 'suggestions'
 
-/** The review drawer's two ids and its states: the tab, the drafts, what is busy, the errors and the threads. */
+/** The review drawer's two ids and its states: the tab, the drafts, what is busy, the errors. */
 export function useCommentsDrawerState() {
   const headingId = useId()
   const newId = useId()
@@ -15,8 +14,6 @@ export function useCommentsDrawerState() {
   const [message, setMessage] = useState<string | null>(null)
   const [draftError, setDraftError] = useState<string | null>(null)
   const [replyError, setReplyError] = useState<string | null>(null)
-  const [threads, setThreads] = useState<CommentThread[] | null>(null)
-  const [failed, setFailed] = useState(false)
   return {
     headingId,
     newId,
@@ -36,9 +33,5 @@ export function useCommentsDrawerState() {
     setDraftError,
     replyError,
     setReplyError,
-    threads,
-    setThreads,
-    failed,
-    setFailed,
   }
 }

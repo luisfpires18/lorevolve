@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { t, useI18n } from '../i18n'
 import { confirmAction } from '../lib/confirm'
+import { useAsyncRead } from '../lib/useAsyncRead'
 import { useUniverseAccess } from '../universes/access'
 import { deleteKnowledgeRecord, listKnowledge, type KnowledgeRecord } from '../knowledge/api'
 import type { Side } from '../knowledge/recordDraft'
@@ -29,35 +30,22 @@ export function KnowledgeView({ universeId, entityId, entityName }: KnowledgeVie
   const { tx } = useI18n()
   const access = useUniverseAccess()
   const headingId = useId()
-  const [knows, setKnows] = useState<KnowledgeRecord[] | null>(null)
-  const [about, setAbout] = useState<KnowledgeRecord[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [reads, setReads] = useState(0)
   const [editing, setEditing] = useState<{ side: Side; record: KnowledgeRecord | null } | null>(
     null,
   )
   const [message, setMessage] = useState<string | null>(null)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    Promise.all([
-      listKnowledge(universeId, { knowerId: entityId }, controller.signal),
-      listKnowledge(universeId, { subjectId: entityId }, controller.signal),
-    ])
-      .then(([mine, others]) => {
-        setKnows(mine)
-        setAbout(others)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
-      })
-    return () => controller.abort()
-  }, [universeId, entityId, reads])
-
-  const reload = () => {
-    setFailed(false)
-    setReads((current) => current + 1)
-  }
+  const read = useCallback(
+    (signal: AbortSignal) =>
+      Promise.all([
+        listKnowledge(universeId, { knowerId: entityId }, signal),
+        listKnowledge(universeId, { subjectId: entityId }, signal),
+      ]),
+    [universeId, entityId],
+  )
+  // A write re-reads quietly, keeping the lists shown; a re-read that fails says so.
+  const { load, retry, refresh } = useAsyncRead(read, { keepOnFailure: false })
+  const reload = refresh
 
   async function remove(record: KnowledgeRecord) {
     if (
@@ -79,8 +67,6 @@ export function KnowledgeView({ universeId, entityId, entityName }: KnowledgeVie
       setMessage(t('ai.knowledge.remove.failed'))
     }
   }
-
-  const isLoading = knows === null || about === null
 
   return (
     <section
@@ -109,19 +95,19 @@ export function KnowledgeView({ universeId, entityId, entityName }: KnowledgeVie
 
       {message ? <FormMessage testId="knowledge-error">{message}</FormMessage> : null}
 
-      {failed ? (
+      {load.kind === 'error' ? (
         <LoadError
           message={t('ai.knowledge.loadFailed')}
-          onRetry={reload}
+          onRetry={retry}
           retryLabel={t('ai.knowledge.retry')}
           testId="knowledge-load-error"
         />
-      ) : isLoading ? (
+      ) : load.kind !== 'ready' ? (
         <ReadingNote role="status">{t('ai.knowledge.reading')}</ReadingNote>
       ) : (
         <>
           <RecordList
-            records={knows}
+            records={load.value[0]}
             side="knows"
             universeId={universeId}
             emptyText={t('ai.knowledge.emptyKnows', { name: entityName })}
@@ -150,7 +136,7 @@ export function KnowledgeView({ universeId, entityId, entityName }: KnowledgeVie
             }
           />
           <RecordList
-            records={about}
+            records={load.value[1]}
             side="about"
             universeId={universeId}
             emptyText={t('ai.knowledge.emptyAbout', { name: entityName })}
