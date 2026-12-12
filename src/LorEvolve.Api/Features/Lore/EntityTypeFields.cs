@@ -1,5 +1,6 @@
 using LorEvolve.Api.Data;
 using LorEvolve.Api.Features.CanonIntegrity;
+using LorEvolve.Api.Features.EntityFields;
 using Microsoft.EntityFrameworkCore;
 using static LorEvolve.Api.Features.Lore.EntityTypeEndpoints;
 
@@ -297,9 +298,7 @@ internal static class EntityTypeFields
         return Results.Ok(types.First(type => type.Id == typeId));
     }
 
-    private static HashSet<string> KeptOptions(IReadOnlyList<string> options) => new(
-        options.Where(option => !string.IsNullOrWhiteSpace(option)).Select(option => option.Trim()),
-        StringComparer.OrdinalIgnoreCase);
+    private static HashSet<string> KeptOptions(IReadOnlyList<string> options) => new(FieldRules.CleanOptions(options), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// What refuses an edit of an active field, its version aside: its shape, a kind change over values it holds now or in an
@@ -499,17 +498,10 @@ internal static class EntityTypeFields
             return;
         }
 
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var order = 0;
 
-        foreach (var raw in options)
+        foreach (var value in FieldRules.CleanOptions(options))
         {
-            var value = raw?.Trim();
-            if (string.IsNullOrWhiteSpace(value) || !seen.Add(value))
-            {
-                continue;
-            }
-
             order++;
             definition.Options.Add(new EntityFieldOption
             {
