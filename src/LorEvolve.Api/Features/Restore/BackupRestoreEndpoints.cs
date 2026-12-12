@@ -397,7 +397,7 @@ public static partial class BackupRestoreEndpoints
             statusCode: StatusCodes.Status404NotFound,
             extensions: new Dictionary<string, object?> { ["code"] = ExpiredCode });
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "A backup was refused: {Rejection}, {IssueCount} problem(s).")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A backup was refused: {Rejection}, {IssueCount} problem(s).")]
     private static partial void LogRejected(ILogger logger, BackupRejection rejection, int issueCount);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "A backup was restored as universe {UniverseId}.")]

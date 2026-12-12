@@ -179,7 +179,7 @@ public static partial class AuthEndpoints
         }
 
         await signInManager.SignInAsync(user, isPersistent: true);
-        AccountCreated(log, user.Id, user.UserName!, invitedEmail is not null);
+        AccountCreated(log, user.Id, invitedEmail is not null);
         return Results.Ok(ToResponse(user));
     }
 
@@ -232,13 +232,13 @@ public static partial class AuthEndpoints
 
         if (!signIn.Succeeded)
         {
-            SignInRefused(log, user.Id, user.UserName!, signIn.IsLockedOut ? "locked out" : "wrong password");
+            SignInRefused(log, user.Id, signIn.IsLockedOut ? "locked out" : "wrong password");
             return InvalidCredentialsProblem();
         }
 
         if (user.BlockedAt is not null)
         {
-            SignInRefused(log, user.Id, user.UserName!, "blocked");
+            SignInRefused(log, user.Id, "blocked");
             return Results.Problem(
                 title: "Account blocked",
                 detail: "This account has been blocked by a LorEvolve administrator.",
@@ -251,7 +251,7 @@ public static partial class AuthEndpoints
         var signedInAt = clock.GetUtcNow().UtcDateTime;
         await db.Users.Where(row => row.Id == user.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.LastSignInAt, signedInAt), cancellationToken);
-        SignedIn(log, user.Id, user.UserName!);
+        SignedIn(log, user.Id);
         return Results.Ok(ToResponse(user));
     }
 
@@ -261,14 +261,14 @@ public static partial class AuthEndpoints
     /// </summary>
     private static ILogger Log(ILoggerFactory loggers) => loggers.CreateLogger("LorEvolve.Auth");
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Account created: {UserId} ({UserName}), by invitation: {Invited}.")]
-    private static partial void AccountCreated(ILogger logger, string userId, string userName, bool invited);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Account created: {UserId}, by invitation: {Invited}.")]
+    private static partial void AccountCreated(ILogger logger, string userId, bool invited);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Signed in: {UserId} ({UserName}).")]
-    private static partial void SignedIn(ILogger logger, string userId, string userName);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Signed in: {UserId}.")]
+    private static partial void SignedIn(ILogger logger, string userId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in refused for {UserId} ({UserName}): {Reason}.")]
-    private static partial void SignInRefused(ILogger logger, string userId, string userName, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in refused for {UserId}: {Reason}.")]
+    private static partial void SignInRefused(ILogger logger, string userId, string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in refused: no account matches what was typed.")]
     private static partial void SignInRefusedUnknown(ILogger logger);

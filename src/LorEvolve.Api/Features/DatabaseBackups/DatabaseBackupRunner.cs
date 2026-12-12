@@ -308,7 +308,7 @@ public sealed partial class DatabaseBackupRunner(
             }
             catch (IOException exception)
             {
-                LogCleanupFailed(logger, exception, workDirectory);
+                LogCleanupFailed(logger, exception);
             }
         }
     }
@@ -472,6 +472,6 @@ public sealed partial class DatabaseBackupRunner(
     [LoggerMessage(Level = LogLevel.Warning, Message = "An unverified backup object could not be removed and will be swept later: {Key}")]
     private static partial void LogStrayLeft(ILogger logger, Exception exception, string key);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A database backup working folder could not be removed: {Directory}")]
-    private static partial void LogCleanupFailed(ILogger logger, Exception exception, string directory);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A database backup working folder could not be removed.")]
+    private static partial void LogCleanupFailed(ILogger logger, Exception exception);
 }

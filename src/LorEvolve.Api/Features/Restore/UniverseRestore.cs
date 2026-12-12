@@ -2711,6 +2711,6 @@ internal sealed partial class UniverseRestore(
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "Orphaned media object left behind at '{ObjectKey}' after a restore that did not complete. Nothing references it and it is safe to delete.")]
+        Message = "Orphaned media object left behind, file name '{ObjectKey}' after a restore that did not complete. Nothing references it and it is safe to delete.")]
     private static partial void LogOrphanedObject(ILogger logger, string objectKey, Exception exception);
 }
