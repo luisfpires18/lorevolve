@@ -177,8 +177,6 @@ internal static partial class BackupValidation
             CheckArchiveHoldsOnlyPictures();
         }
 
-        // ---------- Type templates (version 50, #281) ----------
-
         /// <summary>
         /// A LorEvolve archive is the document and the pictures the document names. Anything else was put there by
         /// something other than LorEvolve, and is refused rather than silently skipped.
