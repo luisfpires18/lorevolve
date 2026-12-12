@@ -271,7 +271,7 @@ internal sealed partial class AiChangeChecker
     }
 
     /// <summary>The pending changes of one kind before this one, archives aside: what a name must not collide with.</summary>
-    private static IEnumerable<AiChangeWork> Earlier(IReadOnlyList<AiChangeWork> works, AiChangeWork work, AiChangeResource resource) =>
+    internal static IEnumerable<AiChangeWork> Earlier(IReadOnlyList<AiChangeWork> works, AiChangeWork work, AiChangeResource resource) =>
         works.Where(other => other != work
             && other.IsPending
             && other.Sequence < work.Sequence

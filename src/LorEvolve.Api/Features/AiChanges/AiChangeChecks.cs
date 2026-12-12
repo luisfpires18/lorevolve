@@ -503,6 +503,9 @@ internal sealed partial class AiChangeChecker(LorEvolveDbContext db, Guid univer
                 case (_, AiChangeAction.Reorder):
                     await CheckOrderAsync(work, works, cancellationToken);
                     break;
+                case var _ when AiChangeKinds.Find(work.Resource) is { } kind:
+                    await kind.CheckAsync(db, universeId, work, works, cancellationToken);
+                    break;
                 case (AiChangeResource.Article, _):
                     await CheckArticleAsync(work, cancellationToken);
                     break;
@@ -547,9 +550,6 @@ internal sealed partial class AiChangeChecker(LorEvolveDbContext db, Guid univer
                     break;
                 case (AiChangeResource.Chronology, _):
                     await CheckChronologyAsync(work, cancellationToken);
-                    break;
-                case (AiChangeResource.ValidationTerm, _):
-                    await CheckTermAsync(work, works, cancellationToken);
                     break;
                 case (AiChangeResource.Progression, _):
                     await CheckProgressionAsync(work, cancellationToken);

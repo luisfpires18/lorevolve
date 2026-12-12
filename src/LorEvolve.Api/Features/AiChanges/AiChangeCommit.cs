@@ -384,6 +384,9 @@ internal static class AiChangeCommit
             case OrderValues order:
                 return Done(await ReorderAsync(db, universeId, work.Resource, order, Id, cancellationToken), order.Story.Id);
 
+            case var _ when AiChangeKinds.Find(work.Resource) is { } kind:
+                return await kind.CommitAsync(db, universeId, work, cancellationToken);
+
             case ArticleValues article:
                 var entityId = Id(article.Entry);
                 var (written, _) = (await AiChangeSnapshots.ArticleAsync(db, universeId, entityId, cancellationToken)) ?? (string.Empty, 0);
@@ -675,11 +678,6 @@ internal static class AiChangeCommit
 
                 return (universeId, null);
 
-            case TermValues term:
-                return work.Action == AiChangeAction.Create
-                    ? Made<ValidationTermResponse>(await ValidationTermEndpoints.CreateCoreAsync(db, universeId, new ValidationTermRequest(term.Kind, term.Name), cancellationToken), detail => detail.Id)
-                    : Done(await ValidationTermEndpoints.RenameCoreAsync(db, universeId, target!.Value, new ValidationTermRenameRequest(term.Name), cancellationToken), target);
-
             case MediaValues media:
                 return await AttachAsync(db, clock, universeId, approverId, work, media, holds.GetValueOrDefault(work.OperationId), cancellationToken);
 
@@ -962,9 +960,9 @@ internal static class AiChangeCommit
         return null;
     }
 
-    private static (Guid? Id, IResult? Problem) Done(IResult result, Guid? id) => Succeeded(result) ? (id, null) : (null, result);
+    internal static (Guid? Id, IResult? Problem) Done(IResult result, Guid? id) => Succeeded(result) ? (id, null) : (null, result);
 
-    private static (Guid? Id, IResult? Problem) Made<T>(IResult result, Func<T, Guid> id) =>
+    internal static (Guid? Id, IResult? Problem) Made<T>(IResult result, Func<T, Guid> id) =>
         Succeeded(result) && result is IValueHttpResult { Value: T made } ? (id(made), null) : (null, result);
 
     private static bool Succeeded(IResult result) =>
