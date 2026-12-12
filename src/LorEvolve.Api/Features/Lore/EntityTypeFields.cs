@@ -449,7 +449,7 @@ internal static class EntityTypeFields
     /// <summary>The 409 for a field edit made over a version that is no longer current.</summary>
     private static IResult FieldChanged(int currentVersion) =>
         EditVersion.Changed(
-            FieldChangedCode,
+            EntityTypeEndpoints.FieldChangedCode,
             "Field changed",
             "This field was changed after it was opened here. Nothing was saved.",
             currentVersion);
