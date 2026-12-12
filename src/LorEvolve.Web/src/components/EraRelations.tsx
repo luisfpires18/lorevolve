@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
+import { useAsyncRead } from '../lib/useAsyncRead'
 import { listEntityRelationships } from '../relationships/api'
 import { Validity, type RelationshipView } from '../relationships/types'
 import { LoadingNote } from './LoadingNote'
@@ -23,30 +24,21 @@ export function EraRelations({
   eraId: string
 }) {
   const { t, tn } = useI18n()
-  const [read, setRead] = useState<{ eraId: string; views: RelationshipView[] | 'failed' } | null>(
-    null,
+  const read = useCallback(
+    (signal: AbortSignal) => listEntityRelationships(universeId, entityId, signal, { eraId }),
+    [universeId, entityId, eraId],
   )
+  const { load } = useAsyncRead(read)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    listEntityRelationships(universeId, entityId, controller.signal, { eraId })
-      .then((views) => setRead({ eraId, views }))
-      .catch(() => {
-        if (!controller.signal.aborted) setRead({ eraId, views: 'failed' })
-      })
-    return () => controller.abort()
-  }, [universeId, entityId, eraId])
-
-  const views = read?.eraId === eraId ? read.views : null
-
-  if (views === null) {
+  if (load.kind === 'loading') {
     return <LoadingNote>{t('time.eraRelations.reading')}</LoadingNote>
   }
 
-  if (views === 'failed') {
+  if (load.kind !== 'ready') {
     return <FormMessage>{t('time.eraRelations.failed')}</FormMessage>
   }
 
+  const views = load.value
   const holding = views.filter((view) => view.validity !== Validity.Unplaced)
   const unplaced = views.filter((view) => view.validity === Validity.Unplaced)
 
