@@ -47,6 +47,12 @@ playwright/.cache/
 appsettings.Local.json
 appsettings.*.Local.json
 secrets.json
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json
+.claude/settings.local.json
 
 # ---------- Editors / OS ----------
 .idea/
