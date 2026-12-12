@@ -247,7 +247,7 @@ Checked on 2026-11-15 against every open PR and every remote branch.
   `dev` before each merge. #159 adds no migration (section 2.2), which removes that risk entirely for the one task
   where it would have mattered.
 - `feat/ai-help-off-by-default` (local only, one commit `3f32588`, "New universes start with AI help off", listed in
-  `.ai/STATE.md` under "Committed, not on dev"): this is the one real conflict. It changes the default of the flag M4
+  the project state notes under "Committed, not on dev"): this is the one real conflict. It changes the default of the flag M4
   keeps. It is the owner's to merge or drop, and M4 neither merges nor deletes it. If it is ever merged after M4, its
   wording will need the same rewrite as `aiHelpHint`.
 - `feat/desktop-edition` (PR #76) is large but assistant-free.
@@ -362,6 +362,6 @@ build output). Nothing was deleted for matching a search. These are the matches 
 Removed in this task: the `Assistant` block in `appsettings.json`, `Assistant:Provider` in
 `appsettings.Development.json`, `docs/deployment/assistant-limits-and-cost.md` whole, the `Assistant__*` paragraph in
 `docs/deployment/azure-dev.md` and the row in `docs/deployment/azure-prod.md`, 20 rows of `SYSTEMS.md` and the assistant
-clauses in 13 more, two pointers in `.ai/STATE.md`, the assistant step in the maps checklist and the drawer in the PWA
+clauses in 13 more, two pointers in the project state notes, the assistant step in the maps checklist and the drawer in the PWA
 checklist's "how to read `display-mode`", and the alpha page's promise of a built-in assistant. No `Assistant__*`
 setting is needed to boot: `appsettings.json` names none.

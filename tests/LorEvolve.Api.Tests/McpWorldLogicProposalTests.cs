@@ -16,8 +16,8 @@ using static LorEvolve.Api.Tests.PlotTestClient;
 namespace LorEvolve.Api.Tests;
 
 /// <summary>
-/// World Logic rule definitions and Systems staged through AI Changes review (ADR 0072 addendum,
-/// <c>docs/architecture/audits/2026-11-15-systems-and-rules-through-review-plan.md</c>): proposed over MCP, approved by a
+/// World Logic rule definitions and Systems staged through AI Changes review (ADR 0072 addendum):
+/// proposed over MCP, approved by a
 /// person, and written through the routes' own create, update, link and unlink, so what lands is what the API would
 /// have left. Nothing is written at staging, an author's later edit is never overwritten, and neither resource is removed.
 /// </summary>
