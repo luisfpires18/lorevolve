@@ -7,8 +7,8 @@ namespace LorEvolve.Api.Features.AiChanges;
 /// <summary>
 /// The checks of schema changes (ADR 0062), run where every other change's run: at staging, on every read, and inside every
 /// approval. Each is what the Types screen's own save refuses - the same validators and, for an existing type, the same
-/// read-only refusals the write path asks (<see cref="EntityTypeEndpoints.FieldAddRefusalAsync"/>,
-/// <see cref="EntityTypeEndpoints.FieldEditRefusalAsync"/>, leaving a group links rely on) - plus what a batch needs: names
+/// read-only refusals the write path asks (<see cref="EntityTypeFields.FieldAddRefusalAsync"/>,
+/// <see cref="EntityTypeFields.FieldEditRefusalAsync"/>, leaving a group links rely on) - plus what a batch needs: names
 /// unique across the batch too, a parent that never puts a type inside itself, and references to types and groups this
 /// proposal creates.
 /// </summary>
@@ -82,7 +82,7 @@ internal sealed partial class AiChangeChecker
         // Moving out from under a type that link fields are limited to, while links rely on it, is refused by the save (Issue
         // #61); said here too. A new parent this proposal creates sits under the stored type its chain ends at.
         if (parentFits && stored is not null && work.TargetId is { } moved
-            && await EntityTypeEndpoints.LeavingBranchRefusalAsync(db, _typeParents, moved, stored.Name, StoredParent(newParentId, pendingNewParent), cancellationToken) is { } stranded)
+            && await EntityTypeFields.LeavingBranchRefusalAsync(db, _typeParents, moved, stored.Name, StoredParent(newParentId, pendingNewParent), cancellationToken) is { } stranded)
         {
             Refusal(work, stranded, "parent");
         }
@@ -196,7 +196,7 @@ internal sealed partial class AiChangeChecker
 
         if (work.Action == AiChangeAction.Create)
         {
-            if (await EntityTypeEndpoints.FieldAddRefusalAsync(db, universeId, typeId!.Value, asStored, cancellationToken) is { } refused)
+            if (await EntityTypeFields.FieldAddRefusalAsync(db, universeId, typeId!.Value, asStored, cancellationToken) is { } refused)
             {
                 Refusal(work, refused, "field");
             }
@@ -229,7 +229,7 @@ internal sealed partial class AiChangeChecker
             work.Problem(AiChangeCodes.Invalid, "This field already links to entries, so it can't be limited to a type or group that doesn't exist yet.", "field");
         }
 
-        if (await EntityTypeEndpoints.FieldEditRefusalAsync(db, universeId, typeId!.Value, definition, asStored, cancellationToken) is { } editRefused)
+        if (await EntityTypeFields.FieldEditRefusalAsync(db, universeId, typeId!.Value, definition, asStored, cancellationToken) is { } editRefused)
         {
             Refusal(work, editRefused, "field");
         }

@@ -375,7 +375,7 @@ internal static class AiChangeCommit
                     AiChangeResource.Idea => await IdeaEndpoints.DeleteCoreAsync(db, approverId, target!.Value, cancellationToken),
 
                     // A field is archived, never deleted: it keeps every value and comes back with a restore (Issue #39).
-                    AiChangeResource.LoreField => await EntityTypeEndpoints.ArchiveFieldCoreAsync(
+                    AiChangeResource.LoreField => await EntityTypeFields.ArchiveFieldCoreAsync(
                         db, universeId, ((FieldValues)work.Before!).Type.Id!.Value, target!.Value, cancellationToken),
                     _ => throw new InvalidOperationException($"A {work.Resource} change is never a removal."),
                 };
@@ -630,9 +630,9 @@ internal static class AiChangeCommit
                     work.BaseVersion);
                 return work.Action == AiChangeAction.Create
                     ? Made<EntityTypeResponse>(
-                        await EntityTypeEndpoints.AddFieldCoreAsync(db, universeId, ofType, defined, cancellationToken),
+                        await EntityTypeFields.AddFieldCoreAsync(db, universeId, ofType, defined, cancellationToken),
                         detail => detail.Fields.Single(added => added.Name == field.Name).Id)
-                    : Done(await EntityTypeEndpoints.UpdateFieldCoreAsync(universeId, ofType, target!.Value, defined, db, cancellationToken), target);
+                    : Done(await EntityTypeFields.UpdateFieldCoreAsync(universeId, ofType, target!.Value, defined, db, cancellationToken), target);
 
             case GroupValues group:
                 return work.Action == AiChangeAction.Create

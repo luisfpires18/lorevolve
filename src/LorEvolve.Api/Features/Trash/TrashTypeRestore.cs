@@ -61,7 +61,7 @@ internal static class TrashTypeRestore
 
             var options = field.Options.OrderBy(option => option.DisplayOrder).Select(option => option.Value).ToList();
             var added = project is null
-                ? await EntityTypeEndpoints.AddFieldCoreAsync(db, universeId, newId, new FieldDefinitionRequest(
+                ? await EntityTypeFields.AddFieldCoreAsync(db, universeId, newId, new FieldDefinitionRequest(
                     field.Name, field.Kind, field.IsRequired, field.DisplayOrder, field.DefaultValue, options, field.Semantic,
                     target, field.TargetGroupId, null, field.ImageShape), cancellationToken)
                 : await ProjectEntityTypeEndpoints.AddFieldCoreAsync(db, project, newId, new ProjectEntityFieldRequest(
