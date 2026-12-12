@@ -126,12 +126,14 @@ public static class CanonIntegrityEndpoints
         Guid conflictId,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken) =>
         TransitionAsync(
             universeId,
             conflictId,
             principal,
             db,
+            clock,
             CanonConflictStatus.Dismissed,
 
             // A dismissal suppresses a live issue. This one is gone, so there would be
@@ -144,12 +146,14 @@ public static class CanonIntegrityEndpoints
         Guid conflictId,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CancellationToken cancellationToken) =>
         TransitionAsync(
             universeId,
             conflictId,
             principal,
             db,
+            clock,
             CanonConflictStatus.Pending,
 
             // Reopening a resolved conflict would claim the issue is live when the last
@@ -167,6 +171,7 @@ public static class CanonIntegrityEndpoints
         Guid conflictId,
         ClaimsPrincipal principal,
         LorEvolveDbContext db,
+        TimeProvider clock,
         CanonConflictStatus target,
         string refusal,
         CancellationToken cancellationToken)
@@ -193,7 +198,7 @@ public static class CanonIntegrityEndpoints
         if (conflict.Status != target)
         {
             conflict.Status = target;
-            conflict.UpdatedAt = DateTime.UtcNow;
+            conflict.UpdatedAt = clock.GetUtcNow().UtcDateTime;
             await db.SaveChangesAsync(cancellationToken);
         }
 
