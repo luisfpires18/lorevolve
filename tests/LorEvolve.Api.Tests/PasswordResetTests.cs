@@ -27,8 +27,8 @@ public sealed partial class PasswordResetTests
     [Fact]
     public async Task A_reset_link_works_once_and_ends_every_session()
     {
-        var resend = new RecordingHandler(HttpStatusCode.OK);
-        using var api = Host(resend, configured: true);
+        var (api, resend) = Start(configured: true);
+        using var _ = api;
         var (session, _) = await Account(api, "reset-owner");
         var anonymous = api.CreateClient();
 
@@ -54,8 +54,8 @@ public sealed partial class PasswordResetTests
     [Fact]
     public async Task Any_address_gets_the_same_answer_and_asking_again_soon_sends_nothing_more()
     {
-        var resend = new RecordingHandler(HttpStatusCode.OK);
-        using var api = Host(resend, configured: true);
+        var (api, resend) = Start(configured: true);
+        using var _ = api;
         await Account(api, "reset-quiet");
         var client = api.CreateClient();
 
@@ -63,8 +63,7 @@ public sealed partial class PasswordResetTests
         Assert.Equal(HttpStatusCode.NoContent, (await Forgot(client, "reset-quiet@example.test")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Forgot(client, "reset-quiet@example.test")).StatusCode);
         await LinkAsync(resend, 1);
-        await Task.Delay(300);
-        Assert.Single(resend.Bodies);
+        await AssertNoMoreAsync(resend, 1);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await Forgot(client, "not an address")).StatusCode);
     }
@@ -72,8 +71,8 @@ public sealed partial class PasswordResetTests
     [Fact]
     public async Task A_blocked_account_cannot_reset_and_nothing_is_sent_without_email_settings()
     {
-        var resend = new RecordingHandler(HttpStatusCode.OK);
-        using var api = Host(resend, configured: true);
+        var (api, resend) = Start(configured: true);
+        using var _ = api;
         var (admin, _) = await Admin(api, "reset-admin-a");
         var (_, memberId) = await Account(api, "reset-blocked");
         var client = api.CreateClient();
@@ -86,19 +85,18 @@ public sealed partial class PasswordResetTests
         Assert.Contains(PasswordReset.InvalidLink, await refused.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"/api/admin/users/{memberId}/password-reset-email", null)).StatusCode);
 
-        var quiet = new RecordingHandler(HttpStatusCode.OK);
-        using var unconfigured = Host(quiet, configured: false);
+        var (unconfigured, quiet) = Start(configured: false);
+        using var _unconfigured = unconfigured;
         await Account(unconfigured, "reset-unset");
         Assert.Equal(HttpStatusCode.NoContent, (await Forgot(unconfigured.CreateClient(), "reset-unset@example.test")).StatusCode);
-        await Task.Delay(300);
-        Assert.Empty(quiet.Bodies);
+        await AssertNoMoreAsync(quiet, 0);
     }
 
     [Fact]
     public async Task An_admin_emails_an_account_its_reset_link_and_the_send_is_recorded()
     {
-        var resend = new RecordingHandler(HttpStatusCode.OK);
-        using var api = Host(resend, configured: true);
+        var (api, resend) = Start(configured: true);
+        using var _ = api;
         var (admin, adminId) = await Admin(api, "reset-admin-b");
         var (member, memberId) = await Account(api, "reset-member");
 
@@ -123,8 +121,8 @@ public sealed partial class PasswordResetTests
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("/api/admin/users/no-such-user/password-reset-email", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsync($"/api/admin/users/{adminId}/password-reset-email", null)).StatusCode);
 
-        var quiet = new RecordingHandler(HttpStatusCode.OK);
-        using var unconfigured = Host(quiet, configured: false);
+        var (unconfigured, quiet) = Start(configured: false);
+        using var _unconfigured = unconfigured;
         var (otherAdmin, _) = await Admin(unconfigured, "reset-admin-c");
         var (_, otherId) = await Account(unconfigured, "reset-member-c");
         var off = await otherAdmin.PostAsync($"/api/admin/users/{otherId}/password-reset-email", null);
@@ -146,10 +144,30 @@ public sealed partial class PasswordResetTests
             await Task.Delay(50);
         }
 
-        var body = JsonDocument.Parse(resend.Bodies[count - 1]);
+        var bodies = resend.Bodies;
+        Assert.True(bodies.Count >= count, $"Expected {count} email(s) within 5 seconds, but {bodies.Count} arrived.");
+        var body = JsonDocument.Parse(bodies[count - 1]);
         var match = LinkPattern().Match(body.RootElement.GetProperty("text").GetString()!);
         Assert.True(match.Success);
         return (Uri.UnescapeDataString(match.Groups[1].Value), Uri.UnescapeDataString(match.Groups[2].Value), body);
+    }
+
+    /// <summary>Absence cannot be awaited: poll for a bounded time, stopping early if an extra email shows up, then assert none did.</summary>
+    private static async Task AssertNoMoreAsync(RecordingHandler resend, int expected)
+    {
+        for (var attempt = 0; resend.Bodies.Count <= expected && attempt < 10; attempt++)
+        {
+            await Task.Delay(30);
+        }
+
+        Assert.Equal(expected, resend.Bodies.Count);
+    }
+
+    /// <summary>A host whose outgoing email lands in the returned handler; <paramref name="configured"/> false leaves the email settings out.</summary>
+    private static (WebApplicationFactory<Program> Api, RecordingHandler Resend) Start(bool configured)
+    {
+        var resend = new RecordingHandler(HttpStatusCode.OK);
+        return (Host(resend, configured), resend);
     }
 
     [GeneratedRegex(@"https://lorevolve\.example/reset-password#user=([^&\s]+)&token=(\S+)")]
