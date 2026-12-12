@@ -188,7 +188,7 @@ public static partial class NodeImageEndpoints
                     store,
                     cancellationToken,
                     new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                    new PendingMediaObject(cropKey, cropped, "image/webp"));
+                    new PendingMediaObject(cropKey, cropped, ImageContentTypes.Webp));
             }
             catch (MediaStorageUnavailableException exception)
             {
@@ -385,7 +385,7 @@ public static partial class NodeImageEndpoints
         try
         {
             using var cropped = new MemoryStream(prepared.Thumbnail, writable: false);
-            await store.PutAsync(cropKey, cropped, "image/webp", cancellationToken);
+            await store.PutAsync(cropKey, cropped, ImageContentTypes.Webp, cancellationToken);
         }
         catch (MediaStorageUnavailableException exception)
         {
@@ -535,7 +535,7 @@ public static partial class NodeImageEndpoints
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
 
-        return Results.Stream(stored.Content, cropId is null ? image.ContentType : "image/webp", enableRangeProcessing: false);
+        return ImageResults.Stream(stored.Content, image.ContentType, derived: cropId is not null);
     }
 
     [LoggerMessage(

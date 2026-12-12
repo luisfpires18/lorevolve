@@ -267,7 +267,7 @@ public static partial class CoverEndpoints
                     store,
                     cancellationToken,
                     new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                    new PendingMediaObject(cardKey, card, "image/webp"));
+                    new PendingMediaObject(cardKey, card, ImageContentTypes.Webp));
             }
             catch (MediaStorageUnavailableException exception)
             {
@@ -461,7 +461,7 @@ public static partial class CoverEndpoints
         try
         {
             using var card = new MemoryStream(prepared.Thumbnail, writable: false);
-            await store.PutAsync(cardKey, card, "image/webp", cancellationToken);
+            await store.PutAsync(cardKey, card, ImageContentTypes.Webp, cancellationToken);
         }
         catch (MediaStorageUnavailableException exception)
         {
@@ -603,7 +603,7 @@ public static partial class CoverEndpoints
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
 
-        return Results.Stream(stored.Content, cardId is null ? cover.ContentType : "image/webp", enableRangeProcessing: false);
+        return ImageResults.Stream(stored.Content, cover.ContentType, derived: cardId is not null);
     }
 
     // ---------- For the lists that show covers ----------

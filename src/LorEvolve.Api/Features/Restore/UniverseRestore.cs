@@ -482,7 +482,7 @@ internal sealed partial class UniverseRestore(
                     store,
                     cancellationToken,
                     new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-                    new PendingMediaObject(cropKey, cropBytes, "image/webp"));
+                    new PendingMediaObject(cropKey, cropBytes, ImageContentTypes.Webp));
 
                 _fieldImages.Add(new EntityFieldImage
                 {
@@ -533,7 +533,7 @@ internal sealed partial class UniverseRestore(
                 store,
                 cancellationToken,
                 new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-                new PendingMediaObject(cropKey, cropBytes, "image/webp"));
+                new PendingMediaObject(cropKey, cropBytes, ImageContentTypes.Webp));
 
             _nodeImages.Add(new ProjectNodeImage
             {
@@ -623,7 +623,7 @@ internal sealed partial class UniverseRestore(
             store,
             cancellationToken,
             new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-            new PendingMediaObject(cardKey, cardBytes, "image/webp"));
+            new PendingMediaObject(cardKey, cardBytes, ImageContentTypes.Webp));
 
         var cover = create();
         cover.SubjectId = subjectId;
@@ -678,7 +678,7 @@ internal sealed partial class UniverseRestore(
                 store,
                 cancellationToken,
                 new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-                new PendingMediaObject(displayKey, displayBytes, "image/webp"));
+                new PendingMediaObject(displayKey, displayBytes, ImageContentTypes.Webp));
 
             if (map.Calibration is { } calibration)
             {
@@ -783,7 +783,7 @@ internal sealed partial class UniverseRestore(
                         store,
                         cancellationToken,
                         new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-                        new PendingMediaObject(thumbnailKey, thumbnailBytes, "image/webp"));
+                        new PendingMediaObject(thumbnailKey, thumbnailBytes, ImageContentTypes.Webp));
 
                     _appearanceImages.Add(new EntityAppearanceImage
                     {
@@ -853,7 +853,7 @@ internal sealed partial class UniverseRestore(
                     store,
                     failed.Token,
                     new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-                    new PendingMediaObject(thumbnailKey, thumbnailBytes, "image/webp"));
+                    new PendingMediaObject(thumbnailKey, thumbnailBytes, ImageContentTypes.Webp));
 
                 rows[entity.Id] = new EntityImage
                 {
@@ -948,7 +948,7 @@ internal sealed partial class UniverseRestore(
             store,
             cancellationToken,
             new PendingMediaObject(originalKey, originalBytes, validated.ContentType),
-            new PendingMediaObject(cardKey, cardBytes, "image/webp"));
+            new PendingMediaObject(cardKey, cardBytes, ImageContentTypes.Webp));
 
         return new UniverseArtwork
         {
