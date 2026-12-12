@@ -945,7 +945,6 @@ Repository index. Paths and one-line responsibilities only.
 | `design/LOREVOLVE_VISUAL_REFACTOR.md` | The visual design contract for the refactor (Tasks 002-007): audit findings, principles, tokens, components, cards, actions, responsive and accessibility rules, and the task plan. |
 | `design/ui-components.md` | One-page catalogue: for each UI need, the component, helper or class to use, plus the token names. Read before any UI change; a new class or component adds its row here. Enforced by `uiContract.test.ts`. |
 | `design/PRODUCT_VOICE.md` | How LorEvolve's own copy is written (demo page, labels, empty states, errors, emails): who speaks, the rules, examples to change and to leave alone. |
-| `history/` | Archived, unmaintained records: `state-archive-2026-10.md` (STATE.md before the trim), `design/` (decided plans), `testing/` (one-time manual passes for merged phases). |
 | `deployment/azure-dev.md` | The DEV runbook: topology, setup, deploy, limitations, troubleshooting. |
 | `deployment/azure-prod.md` | The PROD runbook (`lorevolve.com`): what differs from DEV, first setup, release, rollback. |
 | `deployment/cloudflare-r2.md` | The R2 runbook: bucket, token, config keys, the SDK upload flags R2 needs, and what a backup does not hold. |

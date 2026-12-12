@@ -233,7 +233,7 @@ its line. It is obsolete once the feature goes. `docs/deployment/azure-dev.md:22
 #160's.
 
 ADR 0045 must be marked superseded rather than deleted (`docs/architecture/decisions/README.md` indexes it), and ADR
-0047's two entry points become one. Audits and history under `docs/architecture/audits/` and `docs/history/` are records
+0047's two entry points become one. Audits under `docs/architecture/audits/` are records
 of what was true at the time and are not edited.
 
 ## 5. Conflicting in-flight work
@@ -351,7 +351,7 @@ build output). Nothing was deleted for matching a search. These are the matches 
 | `aiChanges/api.ts`, `words.ts` | the `AiChangeSource` map and the label chosen from it | The web side of the same two rows |
 | `src/LorEvolve.Web/src/pages/UniverseWorkspace.tsx`, `styles.css` | a line each saying the assistant's button stood here until M4 | Explains a layout that was built around it |
 | `docs/architecture/decisions/0045-universe-assistant.md` and its row in `README.md` | the decision, now marked retired, with what it decided that is kept | A decision record is not rewritten; ADR 0047, 0048, 0061 and 0062 name the assistant the same way, as the record of what was decided then |
-| `docs/architecture/audits/*`, `docs/history/*` | dated records, including this file and the 2026-10 and 2026-11 audits | Records of what was true when written |
+| `docs/architecture/audits/*` | dated records, including this file and the 2026-10 and 2026-11 audits | Records of what was true when written |
 | `docs/testing/maps-checklist.md`, `docs/testing/mcp-only-ai-checklist.md` | one line each saying the built-in assistant is gone, so the check is through a connected app | Tells whoever runs the checklist why it changed |
 | `tests/LorEvolve.Api.Tests/AiChangeTestClient.cs` and the suites using it | staging with `AiChangeSource.Assistant` | Exercises the kept value on every run |
 | `tests/LorEvolve.Api.Tests/RetiredAssistantRoutesTests.cs`, `AssistantRetirementPersistenceTests.cs` | the retirement's own tests | They are the proof it happened |
