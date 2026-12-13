@@ -6,7 +6,7 @@
   schemes. One accent, an ink blue, for links, focus and "you are here"; the primary action is ink.
   A world's own artwork, when its owner has given it one, sits in the upper page as atmosphere and
   fades into the working surface; LorEvolve itself shows no stock pictures (ADR 0068). The design contract is
-  docs/design/LOREVOLVE_VISUAL_REFACTOR.md; its section 9.3 is this token sheet, section 22 the polish pass.
+  docs/design/ui-components.md; this file is the token sheet.
 
   Tokens first, then the shared patterns every screen draws from (buttons, fields, menus, views,
   rows, callouts, bars), then each screen. A screen's own rule may still carry a raw size or gap

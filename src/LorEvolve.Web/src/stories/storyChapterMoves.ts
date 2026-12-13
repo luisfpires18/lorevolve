@@ -1,4 +1,4 @@
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { moveChapterToArc, reorderChapters, reorderPlotArcs } from './api'
 import { arcLabel } from './format'
 import type { Chapter, PlotArc, StoryDetail } from './types'
@@ -77,7 +77,7 @@ export function storyChapterMoves({
       )
     } catch (error: unknown) {
       showStory(story)
-      setMessage(error instanceof ApiError ? error.message : t('stories.page.orderFailed'))
+      setMessage(messageFromError(error, t('stories.page.orderFailed')))
     } finally {
       isMoving.current = false
     }
@@ -103,7 +103,7 @@ export function storyChapterMoves({
       )
       reload()
     } catch (error: unknown) {
-      setMessage(error instanceof ApiError ? error.message : t('stories.page.chapterMoveFailed'))
+      setMessage(messageFromError(error, t('stories.page.chapterMoveFailed')))
     } finally {
       isMoving.current = false
     }
@@ -140,7 +140,7 @@ export function storyChapterMoves({
       )
     } catch (error: unknown) {
       showStory(story)
-      setMessage(error instanceof ApiError ? error.message : t('stories.page.orderFailed'))
+      setMessage(messageFromError(error, t('stories.page.orderFailed')))
     } finally {
       isMoving.current = false
     }

@@ -1,6 +1,6 @@
 import { approveChanges, getApprovalProgress, rejectChanges } from './api'
 import { ChangeStatus, type Change, type Proposal } from './types'
-import { ApiError, networkFailure } from '../lib/api'
+import { ApiError, messageFromError, networkFailure } from '../lib/api'
 import type { WorkspaceContext } from '../pages/UniverseWorkspace'
 import type { useI18n } from '../i18n'
 import type { useAiChangeState } from './useAiChangeState'
@@ -79,6 +79,7 @@ export function aiChangeActions({
         .then((count) => {
           if (!watch.signal.aborted) setApplied(count)
         })
+        // Progress polling is cosmetic and repeats every 500 ms; the approve call reports real failures.
         .catch(() => undefined)
     }, 500)
     try {
@@ -105,8 +106,7 @@ export function aiChangeActions({
       } else {
         approval.current = null
         setFeedback({
-          text:
-            error instanceof ApiError ? error.message : t('review.aiChange.feedback.applyFailed'),
+          text: messageFromError(error, t('review.aiChange.feedback.applyFailed')),
           isError: true,
         })
         setReads((count) => count + 1)
@@ -133,8 +133,7 @@ export function aiChangeActions({
       )
     } catch (error: unknown) {
       setFeedback({
-        text:
-          error instanceof ApiError ? error.message : t('review.aiChange.feedback.rejectFailed'),
+        text: messageFromError(error, t('review.aiChange.feedback.rejectFailed')),
         isError: true,
       })
       setReads((count) => count + 1)

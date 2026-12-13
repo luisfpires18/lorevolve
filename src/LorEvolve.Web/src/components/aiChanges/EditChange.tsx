@@ -8,7 +8,7 @@ import {
 } from '../../aiChanges/types'
 import { Field } from '../Field'
 import { useI18n } from '../../i18n'
-import { ApiError } from '../../lib/api'
+import { messageFromError } from '../../lib/api'
 import { payloadKey } from '../../lib/drawerGuard'
 import { CANON_LABELS, CanonStatus, type CanonStatusValue } from '../../lore/types'
 import { FormActions } from '../FormActions'
@@ -65,7 +65,7 @@ export function EditChange({
         await editChange(universeId, proposal.proposal.id, change.id, proposal.revision, draft),
       )
     } catch (problem: unknown) {
-      setError(problem instanceof ApiError ? problem.message : t('review.aiChange.edit.failed'))
+      setError(messageFromError(problem, t('review.aiChange.edit.failed')))
       setSaving(false)
     }
   }

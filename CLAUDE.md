@@ -34,26 +34,24 @@ Full convention: `docs/architecture/branching.md`.
 Start-LorEvolve.cmd
 Stop-LorEvolve.cmd
 
-# Project checks: Debug build, pending-migration check, web typecheck, lint, format, unit tests, line limit
+# Project checks: Debug build, pending-migration check, web typecheck, lint, format, web unit tests, line limit
 .ai/checks.sh
 ```
-- Not in `.ai/checks.sh`: `tests/LorEvolve.Api.Tests`, Playwright (`tests/LorEvolve.E2E`), the Release build.
-- Never run the whole API test project or the whole Playwright suite locally. CI (`ci.yml`) runs both, sharded, on every PR.
+- Not in `.ai/checks.sh`: `tests/LorEvolve.Api.Tests`, Playwright (`tests/LorEvolve.E2E`), the Release build. Never run the whole API test project or the whole Playwright suite locally; CI (`ci.yml`) runs both, sharded, on every PR.
 - Locally: the API test classes of every touched area (`dotnet test --filter`) and the focused plus neighbouring Playwright specs. A change to shared code (the DbContext, auth, startup, migrations) widens the filter to the classes that use it.
 - Playwright writes to the developer's own database unless `LOREVOLVE_E2E_DB` is set. See `tests/LorEvolve.E2E/README.md`.
 - Schema change: `dotnet ef migrations has-pending-model-changes --project src/LorEvolve.Api --configuration Debug --no-build` must pass; add the migration if one is owed.
 
 ## Tooling
-- RTK: the `PreToolUse` hook `.claude/hooks/rtk-safe-hook.ps1` prefixes simple Bash commands with `rtk ` to compress output; compound commands run unfiltered. Binary: `%USERPROFILE%\.local\bin\rtk.exe`. Full output: `rtk proxy <command>`.
+- RTK (output compression hook) and Graphify (optional, manual): details in `docs/tooling/rtk-and-graphify.md`.
 - RTK never decides permissions. Never wire `rtk hook claude` in directly and never add a blanket `Bash(rtk *)` allow rule.
 - Use `Read`, `Grep` and `Glob` for repository work, not `rtk read`, `rtk grep` or `rtk find`.
-- Graphify is optional and manual: `python -m graphify <command>`, output in `graphify-out/` (gitignored). Usage: `.claude/skills/graphify/SKILL.md`.
-- MCP servers are in `.mcp.json`; setup in `docs/tooling/claude-code-mcp.md`. Check a docs server before guessing an API that may have moved. Never put universe content, keys or personal data in a docs query.
+- MCP servers are in `.mcp.json`; setup in `docs/tooling/claude-code-mcp.md`. Never put universe content, keys or personal data in a docs query.
 
 ## Where things live
 | Need | Go to |
 | --- | --- |
-| A file or a responsibility | `SYSTEMS.md` |
+| A file or a responsibility | `SYSTEMS.md` (large: `Grep SYSTEMS.md` for the file or feature name, do not read it whole) |
 | An architecture decision | `docs/architecture/decisions/README.md` |
 | Backend conventions | `.claude/skills/aspnet-core-guidance/SKILL.md` |
 | Any UI change | `docs/design/ui-components.md` |

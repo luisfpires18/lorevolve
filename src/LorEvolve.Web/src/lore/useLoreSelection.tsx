@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { useI18n } from '../i18n'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { discardDraft } from '../lib/localDrafts'
 import type { SelectionItem } from '../lib/selectionState'
@@ -67,8 +67,7 @@ export function useLoreSelection({
   const stranded = useRef({ scope, keys: new Set<string>() })
   const [problem, setProblem] = useState<{ text: string; scope: string } | null>(null)
 
-  const reason = (error: unknown) =>
-    error instanceof ApiError ? error.message : t('lore.page.trash.tryAgain')
+  const reason = (error: unknown) => messageFromError(error, t('lore.page.trash.tryAgain'))
 
   /** Select all: every entry the list matches, on every page, that the caller may move to the Trash. */
   async function selectAll() {

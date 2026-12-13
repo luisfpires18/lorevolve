@@ -4,7 +4,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { CoverDrawer } from '../components/CoverDrawer'
 import { pictureUrl, projectCoverStore, storyCoverStore } from '../covers/api'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { StoryForm } from '../components/StoryForm'
 import { listAllProjects } from '../projects/api'
 import { lifecycleLabel, projectRowPath, storyProjectPath } from '../projects/sections'
@@ -89,7 +89,7 @@ export default function StoriesPage() {
       )
     } catch (error: unknown) {
       setState({ kind: 'ready', value: { stories: before, others: state.value.others } })
-      setMoveError(error instanceof ApiError ? error.message : t('stories.browse.moveFailed'))
+      setMoveError(messageFromError(error, t('stories.browse.moveFailed')))
     } finally {
       isMoving.current = false
     }

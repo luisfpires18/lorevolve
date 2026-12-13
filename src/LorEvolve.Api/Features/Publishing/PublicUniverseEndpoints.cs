@@ -306,7 +306,7 @@ public static partial class PublicUniverseEndpoints
         }
 
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        return Results.Stream(stored.Content, "image/webp", enableRangeProcessing: false);
+        return Results.Stream(stored.Content, ImageContentTypes.Webp, enableRangeProcessing: false);
     }
 
     /// <summary>The allow-listed columns and nothing else, straight from the query.</summary>

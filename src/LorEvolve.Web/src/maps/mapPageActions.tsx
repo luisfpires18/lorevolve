@@ -1,5 +1,5 @@
 import { Quoted } from '../components/NameList'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { deleteMap, deletePin, mapsPath, updatePin } from './api'
 import type { MapDetail, MapPin } from './types'
@@ -76,7 +76,7 @@ export function mapPageActions({
       })
       pinSaved(saved)
     } catch (error: unknown) {
-      setFailure(error instanceof ApiError ? error.message : t('places.mapPage.moveFailed'))
+      setFailure(messageFromError(error, t('places.mapPage.moveFailed')))
       refresh()
     }
   }

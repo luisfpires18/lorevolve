@@ -740,7 +740,7 @@ public static partial class MapEndpoints
         // Private and immutable: the asset id is in the path and never reused (ADR 0019).
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        return Results.Stream(stored.Content, display ? "image/webp" : image.ContentType, enableRangeProcessing: false);
+        return ImageResults.Stream(stored.Content, image.ContentType, derived: display);
     }
 
     // ---------- Pins ----------
@@ -998,7 +998,7 @@ public static partial class MapEndpoints
                 store,
                 cancellationToken,
                 new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                new PendingMediaObject(displayKey, display, "image/webp"));
+                new PendingMediaObject(displayKey, display, ImageContentTypes.Webp));
             return null;
         }
         catch (MediaStorageUnavailableException exception)

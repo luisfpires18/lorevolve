@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { IMAGE_MAX_BYTES } from '../lib/imageCrop'
 import {
@@ -34,9 +34,7 @@ export function useAppearanceImages({
     try {
       await action()
     } catch (error: unknown) {
-      setMessage(
-        error instanceof ApiError ? error.message : t('progression.appearanceList.saveFailed'),
-      )
+      setMessage(messageFromError(error, t('progression.appearanceList.saveFailed')))
     } finally {
       setWorking(null)
       onPicturesChanged()

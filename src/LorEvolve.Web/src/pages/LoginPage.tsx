@@ -5,7 +5,7 @@ import { Field } from '../components/Field'
 import { FormMessage } from '../components/FormMessage'
 import { returnPath } from '../auth/returnPath'
 import { useAuth } from '../auth/useAuth'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { useI18n } from '../i18n'
 import { Button } from '../components/Button'
 
@@ -33,7 +33,7 @@ export default function LoginPage() {
       await logIn({ usernameOrEmail, password })
       await navigate(destination, { replace: true })
     } catch (error: unknown) {
-      setMessage(error instanceof ApiError ? error.message : t('auth.login.unavailable'))
+      setMessage(messageFromError(error, t('auth.login.unavailable')))
       setIsSubmitting(false)
     }
   }

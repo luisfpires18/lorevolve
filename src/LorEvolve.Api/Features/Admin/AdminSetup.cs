@@ -57,6 +57,7 @@ public static class AdminSetup
             .RequireAuthenticatedUser()
             .AddRequirements(new PlatformAdminRequirement()));
         services.AddScoped<IAuthorizationHandler, PlatformAdminHandler>();
+        services.AddOptions<PlatformAdminOptions>().BindConfiguration("PlatformAdmin");
         services.AddHostedService<PlatformAdminProvisioning>();
         return services;
     }

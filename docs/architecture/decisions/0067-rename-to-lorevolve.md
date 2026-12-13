@@ -1,6 +1,6 @@
 # ADR 0067 - The product is LorEvolve; what was stored as Lorex is still read
 
-Status: accepted (2026-10-27). Outside steps: done 2026-10-29 (the `TODO_rename.md` checklist is deleted; see `STATE.md`).
+Status: accepted (2026-10-27). Outside steps: done 2026-10-29 (the rename checklist is deleted; tracked in the roadmap issues).
 
 ## Context
 
@@ -30,7 +30,7 @@ are the owner's new art (`assets/brand/`).
 
 **Kept, not renamed:** the IndexedDB database `lorex-recovery`. It holds unsaved writing, and a new name would leave it
 behind with nothing to read it. Hosted resource names - the GitHub repository, the Azure app and resource group, the R2
-buckets, the DEV database file - change only when the owner carries out `TODO_rename.md`; until
+buckets, the DEV database file - change only when the owner carries out the rename checklist tracked in the roadmap issues; until
 then the configuration and runbooks name them as they are.
 
 ## Consequences

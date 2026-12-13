@@ -278,7 +278,7 @@ public static partial class AiChangeMediaEndpoints
                     store,
                     cancellationToken,
                     new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                    new PendingMediaObject(thumbnailKey, thumbnail, "image/webp"));
+                    new PendingMediaObject(thumbnailKey, thumbnail, ImageContentTypes.Webp));
             }
         }
         catch (MediaStorageUnavailableException exception)

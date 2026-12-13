@@ -190,7 +190,7 @@ public static partial class ProfileImageEndpoints
                 store,
                 cancellationToken,
                 new PendingMediaObject(originalKey, bytes, prepared.ContentType),
-                new PendingMediaObject(thumbnailKey, thumbnail, "image/webp"));
+                new PendingMediaObject(thumbnailKey, thumbnail, ImageContentTypes.Webp));
         }
         catch (MediaStorageUnavailableException exception)
         {
@@ -365,7 +365,7 @@ public static partial class ProfileImageEndpoints
         try
         {
             using var thumbnail = new MemoryStream(prepared.Thumbnail, writable: false);
-            await store.PutAsync(thumbnailKey, thumbnail, "image/webp", cancellationToken);
+            await store.PutAsync(thumbnailKey, thumbnail, ImageContentTypes.Webp, cancellationToken);
         }
         catch (MediaStorageUnavailableException exception)
         {
@@ -558,9 +558,7 @@ public static partial class ProfileImageEndpoints
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
 
-        var contentType = thumbnailId is null ? image.ContentType : "image/webp";
-
-        return Results.Stream(stored.Content, contentType, enableRangeProcessing: false);
+        return ImageResults.Stream(stored.Content, image.ContentType, derived: thumbnailId is not null);
     }
 
     // ---------- Shared ----------

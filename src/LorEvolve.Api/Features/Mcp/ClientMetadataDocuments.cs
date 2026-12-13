@@ -185,7 +185,7 @@ internal sealed partial class ClientMetadataDocuments(
         if (!lease.IsAcquired)
         {
             var standing = When(properties, ClientRules.StaleUntilProperty) > now;
-            LogRefused(logger, url.Host, standing
+            LogRefused(logger, standing
                 ? "was not fetched again while fetches are rationed; its last document stands within its grace"
                 : "was not fetched: too many client documents are being fetched right now");
             return standing ? null : "LorEvolve is busy checking other apps. Try connecting again in a minute.";
@@ -194,7 +194,7 @@ internal sealed partial class ClientMetadataDocuments(
         var (document, freshness, problem) = await FetchAsync(url, cancellationToken);
         if (document is null)
         {
-            LogRefused(logger, url.Host, problem!);
+            LogRefused(logger, problem!);
             return "LorEvolve couldn't read this app's details from its publisher, so it can't be connected.";
         }
 
@@ -448,8 +448,8 @@ internal sealed partial class ClientMetadataDocuments(
             && !(v6[0] == 0x20 && v6[1] == 0x02);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Client metadata document from {Host} refused: it {Problem}.")]
-    private static partial void LogRefused(ILogger logger, string host, string problem);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A client metadata document was refused: it {Problem}.")]
+    private static partial void LogRefused(ILogger logger, string problem);
 }
 
 /// <summary>

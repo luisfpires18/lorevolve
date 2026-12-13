@@ -1,7 +1,7 @@
 # UI components
 
 One page. Read it before any UI change, and reuse a row before writing something new.
-The design contract is `LOREVOLVE_VISUAL_REFACTOR.md` section 5. This page lists what exists.
+The component system contract is the last section of this page. The rest lists what exists.
 
 Paths are under `src/LorEvolve.Web/src/`. A class names the file and line of its first rule under `styles/`.
 
@@ -253,3 +253,49 @@ Three screens confirm in place of their button instead of through `confirmAction
 Add a class or a component only when no row above fits. Add its row to this page in the same PR.
 
 `uiContract.test.ts` and, from #409, `uiContract/actions.test.ts` and `uiContract/wording.test.ts`, and from #410 `uiContract/states.test.ts`, from #411 `uiContract/lists.test.ts`, from #412 `uiContract/heads.test.ts`, from #413 `uiContract/cards.test.ts`, from #414 `uiContract/controls.test.ts` from #415 `uiContract/fields.test.ts` from #416 `uiContract/drawers.test.ts` and from #417 `uiContract/smallParts.test.ts` and from #456 `uiContract/menuItems.test.ts` and `uiContract/callouts.test.ts` (run by `npm test`) hold the line. It fails on a class with no rule under `styles/`, a new hand-written `<dialog`, a `label > span.field__label` field, a `field__label` outside `Field.tsx`, more literal `font-size` values than the stylesheet has now, any `window.prompt`, `window.alert` or `window.confirm` under `src/`, a raw `.button` or `.iconbutton` class outside `Button` and `IconButton`, and a `buttonClass()` or `iconButtonClass()` call outside its fixed list of non-button elements (the file-picker labels and `ActionMenu`'s trigger). The #409 guards add: no hand-written `form__actions` row, the shared Cancel and Close read only by `FormActions` and a short list, `Plus` imported only by `NewButton` and a short list, every menu item through `ActionMenuItem`, with an icon (the #456 guard in `menuItems.test.ts`, which also sends a menu with Edit then Remove to `RowMenu`), a Delete button that is danger or danger-quiet, no plain `Button` labelled New or Add, Cancel and Close once per language in `shell.actions`, and a busy label that ends in an ellipsis. The #411 guards add: the pages of a list only in `Pager`, no `onClick` naming a load-more handler, `type="search"` only in `SearchField` and the two header bars, `setTimeout` only in `useDebouncedValue` and a short list of clocks, and Previous, Next and Show more written once per language in `shell`. The #412 guards add: `<h1` only in the shared heads and a short list, no hand-made head, crumb or titled-block class, `className="views"` only in `ViewLinks`, no heading carrying a retired block-heading class, the tab title set only by the shells and a short list, and every `PageHeader` inside a project passing `level`. The #414 guards add: the `.segmented` family only in `SegmentedControl` and no `.canon` or `.canon__step`, `aria-pressed` only in `SegmentedControl`, `ViewChips` and a listed set of toggles, `CANON_ORDER` only in `CanonStatusPicker` and the two selects, `ArrowUp` and `ArrowDown` imported only by `MoveItems`, `ArrowLeft` only by `Crumb`, `Pager`, `MoveItems` and a short list, the zoom icons and classes only in `ZoomControls`, `aria-expanded` only in `DisclosureButton` and a listed set, the inline confirm classes (template-built ones included) only in `InlineConfirm`, the group chip classes only in `ViewChips`, and the move words once per language in `shell.actions`. The #415 guards (`uiContract/fields.test.ts`) add: `field__error` only in `Field`, `CheckField`, `CharCount` and three listed rows, no bare `role="alert"` paragraph or span, every textarea and select styled as a field carrying `--area` or `--select`, those two rules only in `styles/005-forms.css`, the `check` label only in `CheckField`, `FieldInput` and a listed set of rows, a count's `used` words only in `CharCount` and the storage uses, a spread `SegmentedControl` or `CanonStatusPicker` only in `SegmentedField` and `CanonStatusPicker`, the `%` mark only in `PercentField`, a save's field-error count only in `useFormSave` and three listed files, the image size check only in `useImagePick` and the appearance list, no `' *'` mark, `requiredLabel` key, hand-made kind list or `ValueField`, and no placeholder showing an example value. From #567, `uiContract/placeholders.test.ts`: a field with a label shows no placeholder (the owner's rule, "Avoid placeholders on inputs"); an allow-list holds the fields with no visible label. Its allowlists only shrink: fix a file, then remove it from the list. From #456 stage 16, `uiContract/cssTwins.test.ts` keeps a column with one gap, a column list, the drawer and confirm title, the too-long count and a shelf card's picture each written once (a copy of the block fails), and `uiContract/deadCss.test.ts` keeps every class in `styles/` written by some code, or listed in its template-built families with the reason. From #456 stage 19, `uiContract/reads.test.ts` keeps `useLocalDraft` with `useFormSave` in one file only in `ideas/useRecordEditor.ts`.
+
+## Component system
+
+### What exists after the refactor
+
+| Component | Form | Responsibility | Replaces | Used by |
+| --- | --- | --- | --- | --- |
+| PageHeader | React | Crumb, the screen's `h1`, a one-line lede, actions, a local-nav slot, a toolbar slot | 12 title classes and their head wrappers | Lore, Stories, Timeline, both Ideas screens, World Rules, Family Tree, Canon, Trash, Types, Settings, Universes, Profile, Overview |
+| Button family | CSS classes | Primary, secondary, text, danger; md and sm | ~5 contextual re-skins of `.button--quiet`; per-container `a.button` fixes | Everywhere |
+| IconButton | CSS class | An icon-only action with `aria-label` and `title` | Ad hoc icon tools | ↑ ↓ reorder, ⋯ triggers, drawer close, the story bar on a phone |
+| ActionMenu | React | A ⋯ disclosure listing an item's secondary and destructive actions | Tool rows | Scene, chapter, arc, beat, relation, entry and story headers, idea and rule editors, the moment drawer |
+| ViewSwitcher | CSS pattern (`.views`) | Routed links between views of one object | `.entryviews`, `.storyviews` | Entry, Story |
+| Segmented | CSS pattern | An `aria-pressed` choice among two to four values | `.segmented`, `.canon`, the drawer segmented controls | Universes, Ideas, Canon, Lore status, the entry status control, the moment drawer |
+| TypeSwitcher | React (evolves `TypeFilterBar`) | Lore's local navigation, held in the URL | `TypeFilterBar` | Lore, Overview's type row |
+| EntityTile | React | An entry's square: its thumbnail, or its type's tinted icon | `EntityPortrait`, family-tree circles, POV portraits, chip icons, timeline and trash dots | Cards, rows, chips, family nodes, search, pickers |
+| StatusBadge | React | Glyph and word: ○ Idea, ◐ Draft, ● Canon; for stories ○ Planning, ◐ Drafting, ● Complete | `.dossier__canon`, status chips on relations, trash, family nodes; story status | Cards, rows, timeline, relations, trash, family, story header |
+| EntityCard | React (evolves) | The Lore grid card | The current dossier | Lore |
+| UniverseCard | React (evolves) | A universe with its spine | The current plate | Universes |
+| ListRow | CSS pattern | A whole-row link: title, excerpt, meta, a trailing badge or action | Per-screen row styles | Stories, Ideas, World Rules, Trash, History, Canon, Relations |
+| EmptyState | React | A line, a hint, one action | Inline `.empty` markup in 17 files | Every list and view |
+| Callout | CSS pattern | A tinted info, warning or danger message with an icon and an optional action | The six left-rule panels | Canon refusals, rule checks, the family circle, settings caution, restore |
+| ActionBar | CSS pattern | Sticky status and actions for documents and drawers | The five save bars | Article editor, manuscript, idea, rule, entry edit and create, drawers |
+| Field | CSS (existing `Field` component) | Label, hint, boxed control, error; `.field__input--title` for document titles | Ruled inputs | Every form |
+| Skeleton | CSS | Static shapes where a list is about to be | "Reading the archive…" | Lore grid, Stories list |
+
+**ActionMenu** extracts the disclosure `AccountMenu` already uses - a button with `aria-expanded`,
+a list of buttons and links, Escape closing and returning focus, a press outside closing - rather
+than `role="menu"`, for the reason `AccountMenu` records. Items say whose they are ("Delete scene:
+The door that should be shut"). A destructive item is last, after a divider, in `--danger` with
+its icon.
+
+### Rejected as unnecessary abstraction
+
+| Candidate | Why not |
+| --- | --- |
+| Card base component, Surface, Panel | Tokens (`--raised`, `--radius-md`, `--shadow-1`) give the shared look; a hierarchy would couple EntityCard and UniverseCard for nothing. |
+| CardGrid | One CSS rule (`.cardgrid`). |
+| SearchBar, FilterBar | The universe search is unique; filters differ per screen; the toolbar is a layout class. |
+| SectionHeader, PageActions | Slots of PageHeader, or a heading beside a `.button`. |
+| EntityTypeSwitcher | The same thing as TypeSwitcher. |
+| A Button React component | Classes already serve both `<button>` and `<Link>`; a component would need two render paths. |
+| A generic InlineTabs / LocalNav | Views (routes) and filters (pressed state) are different semantics; one component would blur them. |
+| Modal, ConfirmDialog | Destructive confirmation goes through `confirmAction` and `ConfirmHost` (ADR 0049). |
+| Tooltip | `title` plus `aria-label` covers icon buttons. |
+| Toasts | Save status lives in the ActionBar; no global notification system. |
+| A token pipeline, Storybook | Custom properties stay in the foundation part, `styles/001-foundation.css`; shared patterns go in the "Shared surfaces" section. The file split itself was done by #391 under tracker #380: `styles.css` is now the ordered `@import` list of the files under `styles/`. |

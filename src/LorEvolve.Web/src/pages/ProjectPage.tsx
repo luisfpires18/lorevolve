@@ -10,6 +10,7 @@ import { projectMetaSpans } from '../projects/projectMeta'
 import { ProjectKind } from '../projects/types'
 import { documentTitle, useWholeTitle } from '../lib/useDocumentTitle'
 import { t, useI18n } from '../i18n'
+import { saveProject } from '../projects/api'
 import { useProjectRead } from '../projects/useProjectRead'
 import { NewProject } from '../components/projects/NewProject'
 import { ProjectBody } from '../components/projects/ProjectBody'
@@ -52,7 +53,7 @@ function Project({ inUniverse, view }: { inUniverse: boolean; view?: string }) {
   // The universe's workspace, when the route is inside one. The account-level route has none.
   const workspace = useOutletContext<WorkspaceContext | undefined>()
   const access = useUniverseAccess()
-  const { schemaVersion, setSchemaVersion, read, retry } = useProjectRead({
+  const { schemaVersion, setSchemaVersion, read, retry, refresh } = useProjectRead({
     projectId,
     inUniverse,
     universeId,
@@ -185,6 +186,26 @@ function Project({ inUniverse, view }: { inUniverse: boolean; view?: string }) {
       projectId={project.id}
       projectName={project.name}
       universe={project.universe}
+      onRename={
+        access.editContent
+          ? // A save stores the whole project, so every other field goes back as read.
+            async (name) => {
+              await saveProject(project.id, {
+                name,
+                kind: project.kind,
+                lifecycle: project.lifecycle,
+                subtype: project.subtype,
+                format: project.format,
+                summary: project.summary,
+                universeId: project.universe.id,
+                expectedVersion: project.version,
+              })
+              refresh()
+              // The sidebar lists projects by name.
+              workspace?.refreshProjects().catch(() => undefined)
+            }
+          : undefined
+      }
       sections={sections}
       facts={{
         lede: meta,

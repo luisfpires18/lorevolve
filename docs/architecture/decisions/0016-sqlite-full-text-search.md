@@ -8,7 +8,7 @@ Status: accepted (2026-09-10), amended 2026-09-13 (the article's own row, and ex
 Entity search was `LIKE '%term%'` over the name, the aliases and the summary. The article - the
 place an author actually writes lore - was not searched at all, because it is stored as a Tiptap
 document and a `LIKE` over that JSON would match `paragraph`, `type` and `content` as readily as
-prose. The follow-up was recorded in `STATE.md` from the moment the editor shipped.
+prose. The follow-up was recorded in the roadmap issues from the moment the editor shipped.
 
 `LIKE` also cannot rank. With the article indexed, a common name appears in dozens of entries,
 and the entry actually *called* that name has to come first or the feature is worse than not

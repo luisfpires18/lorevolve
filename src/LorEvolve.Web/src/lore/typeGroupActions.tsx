@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { t as translate, type useI18n } from '../i18n'
-import { ApiError } from '../lib/api'
+import { ApiError, messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import {
   createEntityTypeGroup,
@@ -114,7 +114,7 @@ export function typeGroupActions({
     } catch (error: unknown) {
       setProblem({
         groupId: group.id,
-        text: error instanceof ApiError ? error.message : t('entityTypes.groupsPanel.deleteFailed'),
+        text: messageFromError(error, t('entityTypes.groupsPanel.deleteFailed')),
         fields: fieldsOf(error),
       })
     } finally {
@@ -158,7 +158,7 @@ export function typeGroupActions({
     } catch (error: unknown) {
       setProblem({
         groupId: moved,
-        text: error instanceof ApiError ? error.message : t('entityTypes.groupsPanel.moveFailed'),
+        text: messageFromError(error, t('entityTypes.groupsPanel.moveFailed')),
         fields: [],
       })
       // Back to the order the server holds, which another tab may have changed meanwhile.

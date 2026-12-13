@@ -29,14 +29,9 @@ public sealed class ReadPathBenchmark(LorEvolveApiFactory factory, ITestOutputHe
     private const int Runs = 20;
     private const int FieldsPerType = 6;
 
-    [Fact]
+    [BenchFact]
     public async Task The_common_reads_take()
     {
-        if (Environment.GetEnvironmentVariable("LOREVOLVE_BENCH") != "1")
-        {
-            return;
-        }
-
         var client = factory.CreateClient();
         const string name = "bench-reads";
         var email = $"{name}-{Guid.NewGuid():n}@example.test";

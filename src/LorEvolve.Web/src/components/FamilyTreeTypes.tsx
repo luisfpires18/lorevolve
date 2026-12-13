@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { setEntityTypeGroupFamilyTree } from '../lore/typesApi'
 import type { EntityType, EntityTypeGroup } from '../lore/typeDefinitions'
 import { useI18n } from '../i18n'
@@ -54,11 +54,12 @@ export function FamilyTreeTypes({
       onChanged(await setEntityTypeGroupFamilyTree(universeId, group.id, enabled))
     } catch (error: unknown) {
       setMessage(
-        error instanceof ApiError
-          ? error.message
-          : t(enabled ? 'places.familyTypes.groupNotOn' : 'places.familyTypes.groupNotOff', {
-              name: group.name,
-            }),
+        messageFromError(
+          error,
+          t(enabled ? 'places.familyTypes.groupNotOn' : 'places.familyTypes.groupNotOff', {
+            name: group.name,
+          }),
+        ),
       )
     } finally {
       setPending(null)

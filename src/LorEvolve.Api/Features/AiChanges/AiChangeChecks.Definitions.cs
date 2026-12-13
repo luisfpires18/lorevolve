@@ -1,13 +1,12 @@
 using LorEvolve.Api.Features.Chronology;
 using LorEvolve.Api.Features.Relationships;
-using LorEvolve.Api.Features.RuleValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace LorEvolve.Api.Features.AiChanges;
 
 /// <summary>
-/// The checks of the definitions phase 2 of issue 59 added (ADR 0062): relationship kinds, the reckoning, event kinds and
-/// methods - each held to its own screen's validators and uniqueness, and to one more rule an AI is held to and a person is
+/// The checks of the definitions phase 2 of issue 59 added (ADR 0062): relationship kinds and the reckoning (event kinds and
+/// methods are checked in <see cref="AiChangeTermKind"/>) - each held to its own screen's validators and uniqueness, and to one more rule an AI is held to and a person is
 /// not: nothing already dated or linked may be reinterpreted. A kind in use keeps its direction; existing date periods and
 /// months keep their order and stay; a period that dates anything keeps the way its years count; a calendar does not start
 /// over simple dates already using months. A person still does all of that by hand, where the Chronology and Types screens
@@ -126,40 +125,6 @@ internal sealed partial class AiChangeChecker
         else if (!stored.SequenceEqual(existing))
         {
             work.Problem(AiChangeCodes.Unsupported, $"Existing {noun}s keep their order here: moving one moves everything dated in it. Reorder them by hand in Chronology.", field);
-        }
-    }
-
-    private async Task CheckTermAsync(AiChangeWork work, IReadOnlyList<AiChangeWork> works, CancellationToken cancellationToken)
-    {
-        var term = (TermValues)work.Proposed;
-        if (work.Action == AiChangeAction.Update)
-        {
-            var stored = await AiChangeSnapshots.TermAsync(db, universeId, work.TargetId!.Value, cancellationToken);
-            if (stored is null)
-            {
-                work.Problem(AiChangeCodes.NotFound, "This event kind or method isn't in this universe any more.");
-                return;
-            }
-
-            if (!AiChangeSnapshots.Same(stored, work.Before))
-            {
-                work.Conflict("Someone renamed this after the AI suggested this change, so it can't be applied. Reject it, or ask for the change again.");
-            }
-        }
-
-        work.Problems(ValidationTermEndpoints.ValidateName(term.Name, term.Kind));
-        var normalized = ValidationTerm.Normalize(term.Name);
-        if (await db.ValidationTerms.AsNoTracking().AnyAsync(
-                other => other.UniverseId == universeId && other.Kind == term.Kind && other.NormalizedName == normalized && other.Id != work.TargetId,
-                cancellationToken))
-        {
-            work.Problem(AiChangeCodes.Duplicate, $"This universe already has {(term.Kind == ValidationTermKind.EventKind ? "an event kind" : "a method")} called {term.Name}.", "name");
-        }
-        else if (Earlier(works, work, AiChangeResource.ValidationTerm).Any(other => other.Proposed is TermValues earlier
-                     && earlier.Kind == term.Kind
-                     && ValidationTerm.Normalize(earlier.Name) == normalized))
-        {
-            work.Problem(AiChangeCodes.Duplicate, $"Another change in this proposal also names {term.Name}.", "name");
         }
     }
 }

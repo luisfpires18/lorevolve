@@ -100,7 +100,7 @@ there.
 
 - **A type used only by trashed entries cannot be deleted, and there is no way to free it**
   except restoring the entry, moving it to another type, and trashing it again. That is the
-  price of deferring permanent deletion, and it is recorded as an owner decision in `STATE.md`
+  price of deferring permanent deletion, and it is recorded as an owner decision in the roadmap issues
   rather than papered over. The refusal names the Trash so the author is not told to move
   something invisible.
 - Nothing shrinks. A universe's row count only ever grows until the universe itself is deleted,

@@ -152,7 +152,7 @@ public static partial class UniverseExportEndpoints
 
             return Results.Problem(
                 title: "That backup could not be completed.",
-                detail: unavailable.Message,
+                detail: MediaProblem.UnavailableDetail,
                 statusCode: StatusCodes.Status503ServiceUnavailable,
                 extensions: new Dictionary<string, object?> { ["code"] = MediaMissingCode });
         }

@@ -1,4 +1,4 @@
-import { ApiError } from '../lib/api'
+import { messageFromError } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { isChangedElsewhere } from '../lib/editConflict'
 import type { EntityDetail } from '../lore/types'
@@ -64,7 +64,7 @@ export function progressionActions({
         setMessage(t('progression.view.changedElsewhere'))
         void load()
       } else {
-        setMessage(error instanceof ApiError ? error.message : t('progression.view.saveFailed'))
+        setMessage(messageFromError(error, t('progression.view.saveFailed')))
       }
     } finally {
       setBusy(false)
