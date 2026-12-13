@@ -46,6 +46,8 @@ const projects = {
     saving: 'A guardar…',
     leave: 'Sair sem guardar?',
     add: 'Adicionar',
+    rename: 'Mudar o nome',
+    renameFailed: 'Não foi possível guardar esse nome.',
   },
   shelf: {
     moved: '“{name}” é agora o {n} de {total}.',

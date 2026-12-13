@@ -269,6 +269,24 @@ test.describe('Project sections', () => {
     }
   })
 
+  test('a game, series, film, comic and writing project can each be renamed', async ({ page }) => {
+    test.slow()
+    await signUp(page)
+    const world = await universe(page)
+
+    for (const kind of [0, 1, 2, 3, 4]) {
+      const one = await project(page, world.id, kind)
+      const name = unique('Renamed ')
+      await page.goto(`/app/universes/${world.id}/projects/${one.id}`)
+      await page.getByTestId('project-rename').click()
+      await page.getByTestId('project-rename-drawer-name').fill(name)
+      await page.getByTestId('project-rename-drawer-save').click()
+      await expect(page.getByTestId('project-name')).toHaveText(name)
+      await page.reload()
+      await expect(page.getByTestId('project-name')).toHaveText(name)
+    }
+  })
+
   test('an old overview address redirects for every kind', async ({ page }) => {
     await signUp(page)
     const world = await universe(page)

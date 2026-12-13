@@ -63,7 +63,7 @@ export function useProjectRead({
     [projectId, inUniverse, universeId],
   )
   // `key`: another id shows loading in the same render; a stale answer must not draw, or Navigate, for one frame.
-  const { load, retry } = useAsyncRead(readProject, { key: projectId })
+  const { load, retry, refresh } = useAsyncRead(readProject, { key: projectId })
 
   const read: LoadState | null =
     !projectId || load.kind === 'loading' || load.kind === 'missing'
@@ -71,5 +71,5 @@ export function useProjectRead({
       : load.kind === 'error'
         ? { kind: 'failed', for: projectId }
         : { ...load.value, for: projectId }
-  return { schemaVersion, setSchemaVersion, read, retry }
+  return { schemaVersion, setSchemaVersion, read, retry, refresh }
 }

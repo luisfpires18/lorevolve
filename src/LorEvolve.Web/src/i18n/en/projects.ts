@@ -48,6 +48,8 @@ const projects = {
     saving: 'Saving…',
     leave: 'Leave without saving?',
     add: 'Add',
+    rename: 'Rename',
+    renameFailed: 'That name could not be saved.',
   },
   shelf: {
     moved: '“{name}” is now {n} of {total}.',

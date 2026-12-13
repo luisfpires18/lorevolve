@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Button } from './Button'
+import { NameSummaryDrawer } from './NameSummaryDrawer'
 import { PageHeader } from './PageHeader'
 import { Section } from './Section'
 import { ViewChips } from './ViewChips'
@@ -19,6 +21,7 @@ export function ProjectShell({
   universe,
   sections,
   facts,
+  onRename,
   children,
 }: {
   projectId: string
@@ -32,8 +35,12 @@ export function ProjectShell({
    * were double navigation.
    */
   facts?: { lede: ReactNode; summary: ReactNode }
+  /** Saves a new name. Given to whoever may change the project: the head then has a Rename button. */
+  onRename?: (name: string) => Promise<unknown>
   children: ReactNode
 }) {
+  const [renaming, setRenaming] = useState(false)
+
   return (
     <>
       {facts ? (
@@ -42,6 +49,17 @@ export function ProjectShell({
             title={<bdi>{projectName}</bdi>}
             titleTestId="project-name"
             lede={facts.lede}
+            actions={
+              onRename ? (
+                <Button
+                  tone="secondary"
+                  data-testid="project-rename"
+                  onClick={() => setRenaming(true)}
+                >
+                  {t('projects.common.rename')}
+                </Button>
+              ) : null
+            }
           />
           {facts.summary}
           <ViewChips
@@ -55,6 +73,26 @@ export function ProjectShell({
             }))}
           />
         </Section>
+      ) : null}
+      {renaming && onRename ? (
+        <NameSummaryDrawer
+          testId="project-rename-drawer"
+          eyebrow={<bdi>{projectName}</bdi>}
+          title={t('projects.common.rename')}
+          initial={{ name: projectName, summary: null }}
+          words={{
+            save: t('projects.common.save'),
+            saving: t('projects.common.saving'),
+            name: t('projects.common.name'),
+            leave: t('projects.common.leave'),
+            failed: t('projects.common.renameFailed'),
+          }}
+          onClose={() => setRenaming(false)}
+          onSave={async ({ name }) => {
+            await onRename(name)
+            setRenaming(false)
+          }}
+        />
       ) : null}
       {children}
     </>
